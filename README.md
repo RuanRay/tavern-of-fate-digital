@@ -3,7 +3,7 @@
 3～6 人同一客廳的派對桌遊：電腦接電視當大螢幕（Phaser 4），每人用手機瀏覽器當控制器（Vue 3），一台 Node.js 權威伺服器（Socket.IO）負責全部規則。
 
 - 規則唯一來源：`docs/rules/命運酒館_設計文件_最終版_修訂1.docx`
-- 技術規格：`docs/spec/命運酒館_數位化技術規格書_v2.5.md`
+- 技術規格：`docs/spec/命運酒館_數位化技術規格書_v2.6.md`
 - AI agent 開發規範：根目錄 `CLAUDE.md` 與 `docs/agent/`
 - 任務卡：`docs/tasks/`
 

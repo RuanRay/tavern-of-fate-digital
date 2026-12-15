@@ -20,9 +20,9 @@
 
 ---
 
-# 規格書摘錄（v2.5，自動產生，勿手改）
+# 規格書摘錄（v2.6，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.5 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.6 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 2. 系統拓撲與連線
 
@@ -80,6 +80,9 @@
 | 恢復存檔、放棄存檔 | — | ✓ | — |
 | 存檔管理（列出、刪除、設定保留天數）、清除全部戰績 | — | ✓ | — |
 | 暫停／繼續遊戲、提前結束遊戲 | — | ✓ | — |
+| 調整大螢幕音量與靜音 | — | ✓ | ✓（鍵盤 M 鍵靜音） |
+| 申請中途加入（尚未入座的手機） | ✓ | — | — |
+| 核准或拒絕中途加入 | — | ✓ | — |
 | 回報問題 | ✓ | ✓ | ✓（只回傳截圖） |
 | 查看、刪除自己的戰績；換手機接上自己的戰績 | ✓ | ✓ | — |
 | 重設他人的戰績 PIN（公開顯示） | — | ✓ | — |
@@ -149,6 +152,10 @@ export interface ClientToServerEvents {
   C2S_HOST_PAUSE: (msg: { clientMsgId: string; payload: { paused: boolean } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_END_GAME: (msg: { clientMsgId: string; payload: { confirm: 'END' } | { cancel: true } }, ack: (r: CommandResult) => void) => void;
   C2S_BUG_REPORT: (msg: { clientMsgId: string; payload: { description: string; screenshotPng?: string } }, ack: (r: CommandResult) => void) => void; // screenshotPng：base64，上限 2 MB
+  // 音量（§11.5）與中途加入（§13.11）
+  C2S_HOST_SET_AUDIO: (msg: { clientMsgId: string; payload: Partial<AudioSettings> }, ack: (r: CommandResult) => void) => void;
+  C2S_REQUEST_MIDGAME_JOIN: (msg: { clientMsgId: string; payload: { roomPin: string; nickname: string; seatPin: string; profileId?: string } }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_ANSWER_JOIN: (msg: { clientMsgId: string; payload: { requestId: string; approve: boolean; insertAfterPlayerId?: string } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_CLEAR_ALL_RECORDS: (msg: { clientMsgId: string; payload: { confirm: 'CLEAR' } }, ack: (r: CommandResult) => void) => void;
 }
 ```
@@ -169,11 +176,18 @@ export interface ServerToClientEvents {
   S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
   S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
+  S2C_AUDIO_SETTINGS: (payload: AudioSettings) => void; // 送大螢幕與房主手機
+  S2C_JOIN_REQUEST: (payload: { requestId: string; nickname: string; expiresAt: number }) => void; // 只送房主
+  S2C_JOIN_PENDING: (payload: { requestId: string; status: 'WAITING_HOST' | 'WAITING_TURN_END' | 'REJECTED' | 'EXPIRED' }) => void; // 只送申請者
   S2C_MY_RECORDS: (payload: PlayerRecordSummary) => void; // 只送本人
   S2C_PROFILE_TRANSFER_CODE: (payload: { code: string; expiresAt: number }) => void; // 只送舊手機本人
   S2C_PROFILE_LIST: (payload: { profiles: { profileId: string; nickname: string; lastSeenAt: number }[] }) => void;
   S2C_PROFILE_LINKED: (payload: { profileId: string; nickname: string; mergedGames: number }) => void; // 新手機改存此 profileId
 }
+```
+
+```ts
+export interface AudioSettings { master: number; music: number; sfx: number; muted: boolean } // 0～100
 ```
 
 指令失敗一律透過 acknowledgement 的 `CommandResult` 回傳，不另發錯誤事件。
@@ -408,6 +422,44 @@ data/
 - 遷移後的第一步不能撤銷（§13.6）。
 - **無法遷移**（例如跨越太多版本或檔案損毀）：存檔清單標示「無法讀取」與原因，不自動刪除，仍可手動刪除或匯出。
 - 每次發布新版前，CI 以 `test/fixtures/saves/` 中各舊版本的存檔樣本跑遷移測試；版本號每次改動 `schemaVersion` 都要新增一份樣本。
+
+### 13.11 中途加入新玩家
+
+**已定案方向（2026-12-15）**：開局後可加入新玩家，總人數上限 6。新玩家的開局資源採「追趕補償」（下方表格；待設計者確認，試玩後再調平衡）。
+
+#### 流程
+
+1. 新玩家掃大螢幕的 QR Code，輸入房間 PIN、暱稱、自設座位 PIN，送出 `C2S_REQUEST_MIDGAME_JOIN`；可選擇接上自己的戰績（§13.7）。
+2. 房主手機收到申請（`S2C_JOIN_REQUEST`），選擇核准或拒絕，並選擇插入位置（預設：插在起始玩家之前，也就是每一輪最後行動）。申請 3 分鐘未處理即失效。
+3. 核准後等到**目前玩家的回合結束（TURN_END）**才加入，不打斷進行中的結算、決策與對決；申請者手機顯示「等待本回合結束」。
+4. 加入時以 `SYSTEM` 身分寫入動作 `PLAYER_JOIN`（含暱稱、插入位置），所以存檔、撤銷與重播都能重現；新玩家的角色、道具由 `state.rng` 決定。
+5. 大螢幕播放加入演出並公告「X 加入了酒館」；新玩家依座位順序正常輪到。
+
+#### 不能加入的時機
+
+- 已滿 6 人。
+- 已進入最後一輪（`isFinalRound`）或遊戲已結束。
+- 遊戲暫停中可以申請，但要等繼續後的 TURN_END 才加入。
+
+#### 開局資源（追趕補償）
+
+| 項目 | 內容 |
+| --- | --- |
+| 角色 | 從尚未使用的角色中隨機抽 1 張（6 人上限，角色一定夠） |
+| 位置 | 起點（第 0 格），不觸發經過或停留效果，不領起點收入 |
+| 生命／醉意／魂火 | 生命為角色開局生命（全滿）；醉意 0；魂火 0 |
+| 晶石 | 在場所有活人目前晶石的平均值（無條件捨去），至少 5；再加上角色晶石調整 |
+| 道具 | 從道具牌庫頂抽 2 張；抽到聖物時，聖物放回牌庫原位置下方第 3 張，再補抽 |
+| 酒館、大牌 | 無 |
+| 技能 | 視為已重置 |
+
+#### 對其他規則的影響
+
+- **月相軌終點**依新人數重新決定（§6.2：3 人 9、4 人 12、5 人 10、6 人 12），從下一次 `MOON_ADVANCE` 起適用；若目前位置已達新終點，下一次推進時立即翻星座。
+- **淘汰勝利候選人**（§6.6）：有新的活人加入，視同有人復活，清除候選紀錄。
+- **分數勝利**與**戰績**：中途加入者照常計分、可以獲勝；戰績標記「中途加入」。
+- **「下家」「上家」、順時針結算**一律依加入後的新座位順序。
+- 玩家帶走手機離開的座位仍用全自動代行（§13.5）；新玩家也可以選擇改用換機接管（§13.2）接手代行中的座位，而不是新增座位。
 
 ### 15.4 一鍵回報問題
 

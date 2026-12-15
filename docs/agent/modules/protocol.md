@@ -23,9 +23,9 @@
 
 ---
 
-# 規格書摘錄（v2.5，自動產生，勿手改）
+# 規格書摘錄（v2.6，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.5 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.6 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 3. 身分、權限與安全
 
@@ -54,6 +54,9 @@
 | 恢復存檔、放棄存檔 | — | ✓ | — |
 | 存檔管理（列出、刪除、設定保留天數）、清除全部戰績 | — | ✓ | — |
 | 暫停／繼續遊戲、提前結束遊戲 | — | ✓ | — |
+| 調整大螢幕音量與靜音 | — | ✓ | ✓（鍵盤 M 鍵靜音） |
+| 申請中途加入（尚未入座的手機） | ✓ | — | — |
+| 核准或拒絕中途加入 | — | ✓ | — |
 | 回報問題 | ✓ | ✓ | ✓（只回傳截圖） |
 | 查看、刪除自己的戰績；換手機接上自己的戰績 | ✓ | ✓ | — |
 | 重設他人的戰績 PIN（公開顯示） | — | ✓ | — |
@@ -123,6 +126,10 @@ export interface ClientToServerEvents {
   C2S_HOST_PAUSE: (msg: { clientMsgId: string; payload: { paused: boolean } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_END_GAME: (msg: { clientMsgId: string; payload: { confirm: 'END' } | { cancel: true } }, ack: (r: CommandResult) => void) => void;
   C2S_BUG_REPORT: (msg: { clientMsgId: string; payload: { description: string; screenshotPng?: string } }, ack: (r: CommandResult) => void) => void; // screenshotPng：base64，上限 2 MB
+  // 音量（§11.5）與中途加入（§13.11）
+  C2S_HOST_SET_AUDIO: (msg: { clientMsgId: string; payload: Partial<AudioSettings> }, ack: (r: CommandResult) => void) => void;
+  C2S_REQUEST_MIDGAME_JOIN: (msg: { clientMsgId: string; payload: { roomPin: string; nickname: string; seatPin: string; profileId?: string } }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_ANSWER_JOIN: (msg: { clientMsgId: string; payload: { requestId: string; approve: boolean; insertAfterPlayerId?: string } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_CLEAR_ALL_RECORDS: (msg: { clientMsgId: string; payload: { confirm: 'CLEAR' } }, ack: (r: CommandResult) => void) => void;
 }
 ```
@@ -143,11 +150,18 @@ export interface ServerToClientEvents {
   S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
   S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
+  S2C_AUDIO_SETTINGS: (payload: AudioSettings) => void; // 送大螢幕與房主手機
+  S2C_JOIN_REQUEST: (payload: { requestId: string; nickname: string; expiresAt: number }) => void; // 只送房主
+  S2C_JOIN_PENDING: (payload: { requestId: string; status: 'WAITING_HOST' | 'WAITING_TURN_END' | 'REJECTED' | 'EXPIRED' }) => void; // 只送申請者
   S2C_MY_RECORDS: (payload: PlayerRecordSummary) => void; // 只送本人
   S2C_PROFILE_TRANSFER_CODE: (payload: { code: string; expiresAt: number }) => void; // 只送舊手機本人
   S2C_PROFILE_LIST: (payload: { profiles: { profileId: string; nickname: string; lastSeenAt: number }[] }) => void;
   S2C_PROFILE_LINKED: (payload: { profileId: string; nickname: string; mergedGames: number }) => void; // 新手機改存此 profileId
 }
+```
+
+```ts
+export interface AudioSettings { master: number; music: number; sfx: number; muted: boolean } // 0～100
 ```
 
 指令失敗一律透過 acknowledgement 的 `CommandResult` 回傳，不另發錯誤事件。
@@ -324,7 +338,7 @@ export interface GameState {
   turnStep: TurnStep;             // §6.2 的狀態名稱
   rng: { algo: 'sfc32'; s: [number, number, number, number] };
 
-  playerCount: 3 | 4 | 5 | 6;
+  playerCount: 3 | 4 | 5 | 6;        // 中途加入時會增加（§13.11）
   turnOrder: string[];
   startingPlayerId: string;
   turnOwnerId: string;

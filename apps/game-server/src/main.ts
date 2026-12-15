@@ -1,0 +1,31 @@
+import { fileURLToPath } from 'node:url';
+import { resolveDataDir } from './data-dir.ts';
+import { listLanAddresses } from './lan.ts';
+import { startGameServer } from './server.ts';
+
+const isDev = process.env['NODE_ENV'] !== 'production';
+const port = Number(process.env['PORT'] ?? 3000);
+const dataDir = resolveDataDir();
+
+const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const server = await startGameServer({
+  port,
+  allowCors: isDev,
+  staticMounts: isDev
+    ? []
+    : [
+        { prefix: '/screen/', dir: fromHere('../../screen-client/dist') },
+        { prefix: '/', dir: fromHere('../../mobile-controller/dist') },
+      ],
+});
+
+const screenPort = isDev ? 5173 : server.port;
+const mobilePort = isDev ? 5174 : server.port;
+const lan = listLanAddresses();
+
+console.log(`\n命運酒館伺服器已啟動（埠 ${server.port}，資料目錄 ${dataDir}）`);
+console.log(`大螢幕（在這台電腦用瀏覽器全螢幕開啟）：`);
+console.log(`  http://localhost:${screenPort}/screen/?key=${server.screenKey}`);
+console.log(`手機（同一個 Wi-Fi）：`);
+if (lan.length === 0) console.log('  找不到區網 IP，請確認已連上 Wi-Fi');
+for (const a of lan) console.log(`  http://${a.address}:${mobilePort}/   （${a.interfaceName}）`);

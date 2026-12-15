@@ -1,0 +1,24 @@
+{
+  "name": "@tavern/game-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "權威伺服器：連線、權限、存檔、投影（規格書 §2、§3、§4、§13）",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tavern/catalog": "workspace:*",
+    "@tavern/game-rules": "workspace:*",
+    "@tavern/protocol": "workspace:*",
+    "socket.io": "4.8.4",
+    "zod": "4.6.7",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.4"
+  }
+}

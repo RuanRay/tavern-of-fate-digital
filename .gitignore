@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.turbo/
+coverage/
+# §13.7 資料目錄：存檔與跨局資料不進版本控制
+data/
+*.log
+.env
+.DS_Store

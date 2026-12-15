@@ -1,0 +1,13 @@
+{
+  "name": "@tavern/game-rules",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "規則引擎：可序列化 reducer",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": { "@tavern/protocol": "workspace:*", "@tavern/catalog": "workspace:*" }
+}

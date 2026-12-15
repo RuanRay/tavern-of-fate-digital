@@ -1,0 +1,27 @@
+{
+  "name": "@tavern/mobile-controller",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "玩家手機：Vue 3 + Tailwind（規格書 §12）",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort --host",
+    "build": "vite build",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tavern/catalog": "workspace:*",
+    "@tavern/protocol": "workspace:*",
+    "@tavern/ui-tokens": "workspace:*",
+    "socket.io-client": "4.8.4",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-vue": "6.1.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.3",
+    "vue-tsc": "3.4.1"
+  }
+}

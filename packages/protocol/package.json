@@ -1,0 +1,13 @@
+{
+  "name": "@tavern/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "通訊合約：訊息型別、Zod schema、fixtures（P1-01 完成後凍結）",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": { "zod": "4.6.7" }
+}

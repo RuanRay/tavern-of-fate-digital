@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #14101f;
+  --color-parchment: #f3e6c8;
+  --color-gold: #d4a64a;
+}
+
+html,
+body {
+  background: var(--color-night);
+  color: var(--color-parchment);
+  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}

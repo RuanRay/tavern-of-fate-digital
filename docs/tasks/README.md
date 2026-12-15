@@ -1,0 +1,15 @@
+# 任務卡
+
+每張任務卡一個檔案：`<階段>-<編號>-<簡稱>.md`，例如 `P1-07-dice-window.md`。
+格式見 `../agent/01_開發流程.md` §4；待辦總表見 `../agent/05_任務拆解.md`。
+
+開啟包已完成的任務：
+
+| 編號 | 內容 | 狀態 |
+| --- | --- | --- |
+| P0-01 | monorepo：pnpm、Turborepo、TypeScript strict、ESLint、Prettier、Vitest | 完成 |
+| P0-02 | CLAUDE.md、docs（規則、規格書、agent 文件） | 完成 |
+| P0-03 | CI：typecheck、lint、test、依賴方向、受保護路徑 | 完成 |
+| P0-04 | 空殼套件與 `pnpm dev`：伺服器、大螢幕、手機可連線 | 完成 |
+
+下一步：P1-01（protocol 合約）、P1-02（catalog schema 與 GameState 型別），兩者都需人類審查後凍結。

@@ -17,6 +17,8 @@ export interface GameServerOptions {
   staticMounts?: StaticMount[];
   /** 開發時 Vite 在其他埠，允許跨來源；正式版同源，不需要 */
   allowCors?: boolean;
+  /** 只供端對端測試固定大螢幕密鑰；正常執行時每次啟動隨機產生 */
+  screenKey?: string;
 }
 
 export interface GameServer {
@@ -32,7 +34,7 @@ const LOCALHOST = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const HelloSchema = CommandEnvelopeSchema(z.object({}).strict());
 
 export async function startGameServer(options: GameServerOptions): Promise<GameServer> {
-  const screenKey = randomBytes(16).toString('hex');
+  const screenKey = options.screenKey ?? randomBytes(16).toString('hex');
   const mounts = options.staticMounts ?? [];
 
   const http = createServer((req, res) => {
@@ -63,16 +65,26 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
 
   io.on('connection', (socket) => {
     const role = (socket.data as { role: 'SCREEN' | 'MOBILE' }).role;
-    socket.emit('S2C_SERVER_INFO', { protocolVersion: PROTOCOL_VERSION, role, serverTime: Date.now() });
+    socket.emit('S2C_SERVER_INFO', {
+      protocolVersion: PROTOCOL_VERSION,
+      role,
+      serverTime: Date.now(),
+    });
 
     socket.on('C2S_HELLO', (msg, ack) => {
       if (typeof ack !== 'function') return;
       const parsed = HelloSchema.safeParse(msg);
-      ack(parsed.success ? { ok: true, stateVersion: 0 } : { ok: false, code: 'INVALID', message: '格式錯誤' });
+      ack(
+        parsed.success
+          ? { ok: true, stateVersion: 0 }
+          : { ok: false, code: 'INVALID', message: '格式錯誤' },
+      );
     });
   });
 
-  await new Promise<void>((resolve) => http.listen(options.port, options.host ?? '0.0.0.0', resolve));
+  await new Promise<void>((resolve) =>
+    http.listen(options.port, options.host ?? '0.0.0.0', resolve),
+  );
   const port = (http.address() as AddressInfo).port;
 
   return {

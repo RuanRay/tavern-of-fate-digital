@@ -23,6 +23,15 @@ export default tseslint.config(
   {
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
+    // 版面交給 Prettier，關閉與它衝突的 Vue 排版規則
+    rules: {
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+      'vue/multiline-html-element-content-newline': 'off',
+      'vue/html-self-closing': 'off',
+      'vue/html-indent': 'off',
+      'vue/html-closing-bracket-newline': 'off',
+    },
   },
   {
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
@@ -59,7 +68,11 @@ export default tseslint.config(
       ],
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['node:*', 'fs', 'path', 'os', 'http'], message: '規則引擎不得做 I/O' }] },
+        {
+          patterns: [
+            { group: ['node:*', 'fs', 'path', 'os', 'http'], message: '規則引擎不得做 I/O' },
+          ],
+        },
       ],
     },
   },

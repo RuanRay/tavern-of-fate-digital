@@ -28,7 +28,10 @@ export interface PrintList {
 
 /** 解析 docs/rules/印刷清單.csv（欄位：編號,名稱,等級,類別,張數,檔名；最後一列為合計） */
 export function parsePrintList(csv: string): PrintList {
-  const lines = csv.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  const lines = csv
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .filter((l) => l.trim() !== '');
   const [header, ...body] = lines;
   if (header?.trim() !== '編號,名稱,等級,類別,張數,檔名') {
     throw new Error(`印刷清單欄位不符：${header ?? '(空白)'}`);

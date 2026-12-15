@@ -9,7 +9,11 @@ let server: GameServer;
 const clients: Client[] = [];
 
 function open(auth: Record<string, string>): Client {
-  const c: Client = connect(`http://127.0.0.1:${server.port}`, { auth, transports: ['websocket'], reconnection: false });
+  const c: Client = connect(`http://127.0.0.1:${server.port}`, {
+    auth,
+    transports: ['websocket'],
+    reconnection: false,
+  });
   clients.push(c);
   return c;
 }
@@ -24,7 +28,9 @@ afterEach(async () => {
 
 describe('game-server 連線', () => {
   it('手機連線後收到伺服器資訊', async () => {
-    const info = await new Promise<ServerInfo>((resolve) => open({}).on('S2C_SERVER_INFO', resolve));
+    const info = await new Promise<ServerInfo>((resolve) =>
+      open({}).on('S2C_SERVER_INFO', resolve),
+    );
     expect(info.role).toBe('MOBILE');
   });
 
@@ -36,7 +42,9 @@ describe('game-server 連線', () => {
   });
 
   it('screenKey 錯誤時拒絕連線', async () => {
-    const err = await new Promise<Error>((resolve) => open({ screenKey: 'wrong' }).on('connect_error', resolve));
+    const err = await new Promise<Error>((resolve) =>
+      open({ screenKey: 'wrong' }).on('connect_error', resolve),
+    );
     expect(err.message).toBe('FORBIDDEN');
   });
 

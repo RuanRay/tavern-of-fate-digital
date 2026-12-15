@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ITEM_CARD_TOTAL, ITEM_PRICE_BY_RARITY, ITEM_TEMPLATE_COUNT, parsePrintList } from '../src/index.ts';
+import {
+  ITEM_CARD_TOTAL,
+  ITEM_PRICE_BY_RARITY,
+  ITEM_TEMPLATE_COUNT,
+  parsePrintList,
+} from '../src/index.ts';
 
 const csvPath = fileURLToPath(new URL('../../../docs/rules/印刷清單.csv', import.meta.url));
 const { rows, declaredTotal } = parsePrintList(readFileSync(csvPath, 'utf8'));

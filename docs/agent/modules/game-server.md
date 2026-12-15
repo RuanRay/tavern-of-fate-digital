@@ -20,9 +20,9 @@
 
 ---
 
-# 規格書摘錄（v2.4，自動產生，勿手改）
+# 規格書摘錄（v2.5，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.4 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.5 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 2. 系統拓撲與連線
 
@@ -79,6 +79,8 @@
 | 對決回報不一致時裁決 | 房主為當事人時由指定玩家（§10.4） | ✓ | — |
 | 恢復存檔、放棄存檔 | — | ✓ | — |
 | 存檔管理（列出、刪除、設定保留天數）、清除全部戰績 | — | ✓ | — |
+| 暫停／繼續遊戲、提前結束遊戲 | — | ✓ | — |
+| 回報問題 | ✓ | ✓ | ✓（只回傳截圖） |
 | 查看、刪除自己的戰績；換手機接上自己的戰績 | ✓ | ✓ | — |
 | 重設他人的戰績 PIN（公開顯示） | — | ✓ | — |
 | 演出播放完成回報（`C2S_SCRIPT_ACK`） | — | — | ✓ |
@@ -103,7 +105,7 @@ socket.emit('C2S_ACTION', { clientMsgId, payload }, (res: CommandResult) => { ..
 
 export type CommandResult =
   | { ok: true; stateVersion: number }
-  | { ok: false; code: 'FORBIDDEN' | 'STALE' | 'INVALID' | 'NOT_YOUR_TURN'; message: string };
+  | { ok: false; code: 'FORBIDDEN' | 'STALE' | 'INVALID' | 'NOT_YOUR_TURN' | 'PAUSED'; message: string };
 
 // 伺服器 → 客戶端
 socket.emit('S2C_VIEW', { stateVersion, publicView, privateView });
@@ -143,6 +145,10 @@ export interface ClientToServerEvents {
   C2S_LIST_PROFILES: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void; // 只回暱稱與最後出現日期，以 S2C_PROFILE_LIST 回傳
   C2S_LINK_PROFILE: (msg: { clientMsgId: string; payload: { transferCode: string } | { profileId: string; profilePin: string } }, ack: (r: CommandResult) => void) => void; // 新手機接上原本的戰績
   C2S_HOST_RESET_PROFILE_PIN: (msg: { clientMsgId: string; payload: { profileId: string; newPin: string } }, ack: (r: CommandResult) => void) => void;
+  // 遊戲控制與維運（§13.8、§13.9、§15.4）
+  C2S_HOST_PAUSE: (msg: { clientMsgId: string; payload: { paused: boolean } }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_END_GAME: (msg: { clientMsgId: string; payload: { confirm: 'END' } | { cancel: true } }, ack: (r: CommandResult) => void) => void;
+  C2S_BUG_REPORT: (msg: { clientMsgId: string; payload: { description: string; screenshotPng?: string } }, ack: (r: CommandResult) => void) => void; // screenshotPng：base64，上限 2 MB
   C2S_HOST_CLEAR_ALL_RECORDS: (msg: { clientMsgId: string; payload: { confirm: 'CLEAR' } }, ack: (r: CommandResult) => void) => void;
 }
 ```
@@ -162,6 +168,7 @@ export interface ServerToClientEvents {
   S2C_SEAT_REVOKED: (payload: { reason: 'TAKEOVER' }) => void; // 只送被接管的舊裝置
   S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
+  S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
   S2C_MY_RECORDS: (payload: PlayerRecordSummary) => void; // 只送本人
   S2C_PROFILE_TRANSFER_CODE: (payload: { code: string; expiresAt: number }) => void; // 只送舊手機本人
   S2C_PROFILE_LIST: (payload: { profiles: { profileId: string; nickname: string; lastSeenAt: number }[] }) => void;
@@ -241,6 +248,17 @@ DUEL_ANNOUNCE ──▶ PRE_DUEL_ITEMS（雙方依序決定是否使用戰前道
 - 雙方回報不一致，或 60 秒內只有一方回報 → 由裁決者決定：一般為房主；**房主是對決當事人時，改由座位順序中房主之後第一位「非當事人、在線」的玩家裁決**（已確認，2026-12-14）。若沒有符合條件的在線玩家，等待 30 秒後由伺服器擲 D8 決定（單數攻方勝、雙數守方勝）。裁決結果在大螢幕公開顯示。
 - **斷線不判負**：當事人斷線時對決暫停，大螢幕顯示「等待重連」；裁決者可選擇等待或直接裁決。
 - 對決進行中不套用決策超時，避免線下遊戲還沒玩完就被判定。
+
+### 12.6 遊戲事件紀錄
+
+派對中常有人在倒酒或聊天時錯過剛發生的事，手機提供「紀錄」分頁。
+
+- **來源**：伺服器把引擎事件（§5.1 `events`）轉成一句話的紀錄，例如「阿明對小華使用了『盜運骰』，小華的骰子從 7 變成 2」。文字由 `ui-tokens/strings` 的模板產生，卡名使用卡表原文。
+- **隱私**：每筆紀錄分成公開與私有。公開紀錄所有人可見；私有紀錄（例如「你抽到了『解酒草』」）只出現在本人手機。產生後同樣經過外洩檢查（INV-09）。
+- **演出同步**：會在大螢幕揭曉的事件，紀錄與 `S2C_VIEW` 一樣等演出播放到該步才出現（§11.4）。
+- **內容**：`publicView.log` 帶最近 50 筆公開紀錄，`privateView.log` 帶本人最近 50 筆私有紀錄；兩者以伺服器序號合併顯示，最新在上。點一筆可展開卡面原文。
+- **大螢幕**：左下角顯示最近 3 筆公開紀錄，8 秒後淡出。
+- **完整紀錄**：所有紀錄跟著存檔保存；結算畫面與手機可看整局紀錄。
 
 ## 13. 存檔、換機與超時
 
@@ -328,6 +346,7 @@ DUEL_ANNOUNCE ──▶ PRE_DUEL_ITEMS（雙方依序決定是否使用戰前道
 ```
 data/
 ├── saves/<gameId>/      # 單局存檔：actions.jsonl、snapshot.json、meta.json
+├── reports/             # 問題回報（§15.4）
 ├── tavern.db            # 跨局資料（SQLite）
 └── settings.json        # 主機設定：存檔保留天數、上次選用的網卡與埠
 ```
@@ -363,6 +382,44 @@ data/
 - **戰績刪除**：每位玩家可在手機上刪除自己的玩家資料與戰績（`C2S_DELETE_MY_RECORDS`）；房主可清除全部戰績，需輸入「CLEAR」確認。
 - **磁碟保護**：可用空間低於 200 MB 時，大廳顯示警告，並提示房主清理舊存檔；寫入失敗時遊戲照常進行，但大螢幕提示「目前無法存檔」。
 - 撤銷（§13.6）與重播所需的動作紀錄保留到該存檔被刪除為止。
+
+### 13.8 房主暫停遊戲
+
+- 房主手機頂部有「暫停」按鈕；房主不在線時依 §13.3 由暫代者操作。
+- 暫停時：所有決策倒數、對決等待計時、擲骰視窗計時全部凍結；大螢幕顯示「暫停中」覆蓋層與暫停時長；所有玩家指令回 `CommandResult { ok: false, code: 'PAUSED' }`（`C2S_BUG_REPORT`、戰績查詢、換機接管除外）。
+- 繼續時：凍結的倒數從暫停當下的剩餘秒數接續，但至少補回 10 秒，讓回來的人有時間看清楚。
+- 暫停不是遊戲動作，不寫入動作紀錄、不影響重播；暫停狀態與開始時間記在伺服器 session，存檔時一併寫入 `meta.json`，還原後一律處於暫停，由房主按繼續。
+- 一般玩家可在手機按「請求暫停」，房主手機收到通知；是否暫停由房主決定。
+
+### 13.9 提前結束遊戲
+
+- 房主在手機選「提前結束」並輸入「END」確認後，大螢幕顯示 10 秒倒數「房主即將結束本局」，期間房主可取消。
+- 倒數結束時，以 `SYSTEM` 身分寫入動作 `END_GAME_EARLY`：先結算完當下的效果堆疊與待決事項（待決事項依 §13.4 預設選項代行），再依 §6.6「分數勝利」的計分方式，以當下狀態計分（只算活人；同分醉意低者勝）。
+- 勝利類型記為 `EARLY_END`，戰績照常寫入（§13.7），結算畫面標示「提前結束」。
+- 全員都是亡魂時無法計分，結果為「無人獲勝」。
+
+### 13.10 舊版存檔相容
+
+程式更新後仍要能繼續更新前的存檔。
+
+- `meta.json` 記錄 `appVersion`、`engineVersion`、`saveFormatVersion`；`GameState` 帶 `schemaVersion`（§8.5）。
+- **狀態遷移**：`schemaVersion` 每次變更都要在 `packages/game-rules/src/migrations/` 新增 `vN→vN+1` 轉換函式與測試（以舊版存檔樣本為輸入）。讀檔時依序套用到最新版。
+- **動作紀錄**：重播只保證在**同一個 `engineVersion`** 下結果相同。讀到不同版本的存檔時，只讀最新快照並遷移，不重播其後的動作紀錄；因此快照時間點之後的動作會遺失（最多一個玩家回合），還原畫面會先提示「此存檔來自舊版本，將從最近的回合開始繼續」。
+- 遷移後的第一步不能撤銷（§13.6）。
+- **無法遷移**（例如跨越太多版本或檔案損毀）：存檔清單標示「無法讀取」與原因，不自動刪除，仍可手動刪除或匯出。
+- 每次發布新版前，CI 以 `test/fixtures/saves/` 中各舊版本的存檔樣本跑遷移測試；版本號每次改動 `schemaVersion` 都要新增一份樣本。
+
+### 15.4 一鍵回報問題
+
+實機試玩時，玩家發現問題當下就能回報，開發者事後可精確重現。
+
+1. 任何玩家或房主在手機選單按「回報問題」，填一句描述（可空白），送出 `C2S_BUG_REPORT`；可附自己手機畫面的截圖。
+2. 伺服器同時請大螢幕回傳當下畫面截圖（`S2C_SCREEN_SNAPSHOT_REQUEST`，Phaser 以 renderer snapshot 取得），最多等 3 秒。
+3. 伺服器在 `<資料目錄>/reports/<時間>-<gameId>/` 寫入：描述與回報者、`appVersion`／`engineVersion`、本局初始種子、最新快照與完整動作紀錄、事件紀錄、伺服器最近 500 行日誌、各連線的裝置資訊（User-Agent、連線狀態）、兩張截圖。
+4. 回報**不中斷遊戲**，也不寫入動作紀錄；大螢幕只顯示 2 秒小提示「已記錄問題回報」。
+5. 回報資料夾只存在主機電腦，**種子不會傳給任何客戶端**（INV-09 照舊）；房主可在大廳「存檔管理」看到回報清單並匯出為 zip。
+6. `tools/simulator --replay <報告資料夾>` 可直接重播到回報當下。
+7. 回報資料夾與存檔適用同一保留天數（§13.7）。
 
 ### 16.3 執行與打包
 

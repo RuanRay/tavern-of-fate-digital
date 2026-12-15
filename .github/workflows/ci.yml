@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   check:
@@ -31,9 +32,39 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: 格式
+        run: pnpm format:check
       - name: 依賴方向
         run: pnpm depcheck
+      - name: 套件弱點（high 以上）
+        run: pnpm audit
       - name: 測試
         run: pnpm test
-      - name: 建置前端
-        run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 中文字型（截圖需要）
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - name: 安裝瀏覽器
+        run: pnpm --filter @tavern/e2e exec playwright install --with-deps chromium webkit
+      - name: 端對端與截圖測試
+        run: pnpm e2e
+      - name: 上傳報告與截圖
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/__screenshots__/
+          retention-days: 14

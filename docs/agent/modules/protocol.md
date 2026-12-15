@@ -23,9 +23,9 @@
 
 ---
 
-# 規格書摘錄（v2.4，自動產生，勿手改）
+# 規格書摘錄（v2.5，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.4 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.5 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 3. 身分、權限與安全
 
@@ -53,6 +53,8 @@
 | 對決回報不一致時裁決 | 房主為當事人時由指定玩家（§10.4） | ✓ | — |
 | 恢復存檔、放棄存檔 | — | ✓ | — |
 | 存檔管理（列出、刪除、設定保留天數）、清除全部戰績 | — | ✓ | — |
+| 暫停／繼續遊戲、提前結束遊戲 | — | ✓ | — |
+| 回報問題 | ✓ | ✓ | ✓（只回傳截圖） |
 | 查看、刪除自己的戰績；換手機接上自己的戰績 | ✓ | ✓ | — |
 | 重設他人的戰績 PIN（公開顯示） | — | ✓ | — |
 | 演出播放完成回報（`C2S_SCRIPT_ACK`） | — | — | ✓ |
@@ -77,7 +79,7 @@ socket.emit('C2S_ACTION', { clientMsgId, payload }, (res: CommandResult) => { ..
 
 export type CommandResult =
   | { ok: true; stateVersion: number }
-  | { ok: false; code: 'FORBIDDEN' | 'STALE' | 'INVALID' | 'NOT_YOUR_TURN'; message: string };
+  | { ok: false; code: 'FORBIDDEN' | 'STALE' | 'INVALID' | 'NOT_YOUR_TURN' | 'PAUSED'; message: string };
 
 // 伺服器 → 客戶端
 socket.emit('S2C_VIEW', { stateVersion, publicView, privateView });
@@ -117,6 +119,10 @@ export interface ClientToServerEvents {
   C2S_LIST_PROFILES: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void; // 只回暱稱與最後出現日期，以 S2C_PROFILE_LIST 回傳
   C2S_LINK_PROFILE: (msg: { clientMsgId: string; payload: { transferCode: string } | { profileId: string; profilePin: string } }, ack: (r: CommandResult) => void) => void; // 新手機接上原本的戰績
   C2S_HOST_RESET_PROFILE_PIN: (msg: { clientMsgId: string; payload: { profileId: string; newPin: string } }, ack: (r: CommandResult) => void) => void;
+  // 遊戲控制與維運（§13.8、§13.9、§15.4）
+  C2S_HOST_PAUSE: (msg: { clientMsgId: string; payload: { paused: boolean } }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_END_GAME: (msg: { clientMsgId: string; payload: { confirm: 'END' } | { cancel: true } }, ack: (r: CommandResult) => void) => void;
+  C2S_BUG_REPORT: (msg: { clientMsgId: string; payload: { description: string; screenshotPng?: string } }, ack: (r: CommandResult) => void) => void; // screenshotPng：base64，上限 2 MB
   C2S_HOST_CLEAR_ALL_RECORDS: (msg: { clientMsgId: string; payload: { confirm: 'CLEAR' } }, ack: (r: CommandResult) => void) => void;
 }
 ```
@@ -136,6 +142,7 @@ export interface ServerToClientEvents {
   S2C_SEAT_REVOKED: (payload: { reason: 'TAKEOVER' }) => void; // 只送被接管的舊裝置
   S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
+  S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
   S2C_MY_RECORDS: (payload: PlayerRecordSummary) => void; // 只送本人
   S2C_PROFILE_TRANSFER_CODE: (payload: { code: string; expiresAt: number }) => void; // 只送舊手機本人
   S2C_PROFILE_LIST: (payload: { profiles: { profileId: string; nickname: string; lastSeenAt: number }[] }) => void;
@@ -223,7 +230,7 @@ export type TileType =
   | 'GRAVEYARD' | 'TEMPLE' | 'BLACK_MARKET' | 'DRUNK_ALLEY' | 'CASINO';
 export type DieType = 'D4' | 'D8' | 'D12';   // 一般 D8；侏儒骰 D4；巨人骰 D12
 export type MinigameId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-export type VictoryType = 'RELIC_ESCORT' | 'ELIMINATION' | 'HIGHEST_SCORE';
+export type VictoryType = 'RELIC_ESCORT' | 'ELIMINATION' | 'HIGHEST_SCORE' | 'EARLY_END' | 'NO_WINNER';  // EARLY_END、NO_WINNER：§13.9
 ```
 
 ### 8.2 卡牌位置（zone）

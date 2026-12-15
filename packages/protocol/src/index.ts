@@ -35,7 +35,10 @@ export type HandshakeAuth = { sessionToken?: string } | { screenKey: string };
 // P1-01 會在這兩個介面加入規格書 §4.2、§4.3 的全部事件
 // eslint 不允許空介面，因此先放連線確認事件。
 export interface ClientToServerEvents {
-  C2S_HELLO: (msg: { clientMsgId: string; payload: Record<string, never> }, ack: (r: CommandResult) => void) => void;
+  C2S_HELLO: (
+    msg: { clientMsgId: string; payload: Record<string, never> },
+    ack: (r: CommandResult) => void,
+  ) => void;
 }
 export interface ServerToClientEvents {
   S2C_SERVER_INFO: (payload: ServerInfo) => void;

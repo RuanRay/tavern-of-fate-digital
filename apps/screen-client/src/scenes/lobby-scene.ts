@@ -26,8 +26,20 @@ export class LobbyScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.socket.on('S2C_SERVER_INFO', () => status.setText(`${strings.connected}｜${strings.screenWaiting}`));
-    this.socket.on('connect_error', (err) => status.setText(`${strings.disconnected}（${err.message}）`));
-    this.socket.on('disconnect', () => status.setText(strings.disconnected));
+    // data-connection 供端對端測試判斷（Phaser 畫在 canvas 上，無法讀文字）
+    const mark = (state: 'connected' | 'error' | 'disconnected') =>
+      (document.body.dataset['connection'] = state);
+    this.socket.on('S2C_SERVER_INFO', () => {
+      status.setText(`${strings.connected}｜${strings.screenWaiting}`);
+      mark('connected');
+    });
+    this.socket.on('connect_error', (err) => {
+      status.setText(`${strings.disconnected}（${err.message}）`);
+      mark('error');
+    });
+    this.socket.on('disconnect', () => {
+      status.setText(strings.disconnected);
+      mark('disconnected');
+    });
   }
 }

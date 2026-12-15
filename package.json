@@ -15,7 +15,11 @@
     "format": "prettier --write .",
     "depcheck": "depcruise packages apps --config .dependency-cruiser.cjs",
     "protected": "node scripts/check-protected-paths.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm depcheck"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm depcheck",
+    "e2e": "pnpm build && pnpm --filter @tavern/e2e e2e",
+    "e2e:update": "pnpm build && pnpm --filter @tavern/e2e e2e:update",
+    "format:check": "prettier --check .",
+    "audit": "pnpm audit --prod --audit-level high"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

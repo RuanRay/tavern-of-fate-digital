@@ -1,7 +1,8 @@
 import { networkInterfaces } from 'node:os';
 
 /** 排除 VPN、虛擬機、Docker 等虛擬介面（規格書 §16.5） */
-const VIRTUAL_NAME = /(docker|veth|br-|vethernet|vmnet|vbox|virtualbox|utun|tun|tap|tailscale|zerotier|wg|hyper-v|loopback)/i;
+const VIRTUAL_NAME =
+  /(docker|veth|br-|vethernet|vmnet|vbox|virtualbox|utun|tun|tap|tailscale|zerotier|wg|hyper-v|loopback)/i;
 
 export interface LanAddress {
   interfaceName: string;

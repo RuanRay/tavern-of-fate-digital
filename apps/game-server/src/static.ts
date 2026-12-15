@@ -32,7 +32,11 @@ function isFile(path: string): boolean {
 }
 
 /** 正式執行時由伺服器提供兩個前端頁面（同源，規格書 §16.3）。開發時改由 Vite 提供。 */
-export function serveStatic(mounts: StaticMount[], req: IncomingMessage, res: ServerResponse): boolean {
+export function serveStatic(
+  mounts: StaticMount[],
+  req: IncomingMessage,
+  res: ServerResponse,
+): boolean {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const pathname = decodeURIComponent(url.pathname);
   const mount = mounts

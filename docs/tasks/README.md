@@ -12,4 +12,6 @@
 | P0-03 | CI：typecheck、lint、test、依賴方向、受保護路徑 | 完成 |
 | P0-04 | 空殼套件與 `pnpm dev`：伺服器、大螢幕、手機可連線 | 完成 |
 
+開啟包第二版另外完成：Claude Code hooks 與自訂指令、Playwright 端對端與截圖測試（原 P2-15 的骨架）、CI 格式檢查與弱點掃描、Dependabot。
+
 下一步：P1-01（protocol 合約）、P1-02（catalog schema 與 GameState 型別），兩者都需人類審查後凍結。

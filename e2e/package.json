@@ -1,0 +1,15 @@
+{
+  "name": "@tavern/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "端對端與截圖測試（docs/agent/04_驗證與測試規範.md §8）",
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:update": "playwright test --update-snapshots",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

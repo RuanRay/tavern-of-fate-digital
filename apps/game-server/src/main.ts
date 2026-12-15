@@ -11,6 +11,10 @@ const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const server = await startGameServer({
   port,
   allowCors: isDev,
+  // 端對端測試（TAVERN_E2E=1）才允許固定 screenKey
+  ...(process.env['TAVERN_E2E'] === '1' && process.env['SCREEN_KEY']
+    ? { screenKey: process.env['SCREEN_KEY'] }
+    : {}),
   staticMounts: isDev
     ? []
     : [

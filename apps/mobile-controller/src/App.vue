@@ -35,10 +35,7 @@ const light: Record<ConnState, string> = {
       {{ strings.mobileWelcome }}
     </p>
     <div class="flex min-h-11 items-center gap-2 text-sm">
-      <span
-        class="inline-block size-3 rounded-full"
-        :class="light[state]"
-      />
+      <span class="inline-block size-3 rounded-full" :class="light[state]" />
       <span>{{ label[state] }}</span>
     </div>
   </main>

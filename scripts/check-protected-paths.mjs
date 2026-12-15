@@ -5,28 +5,18 @@
  * 用法：BASE_REF=origin/main PR_LABELS="a,b" node scripts/check-protected-paths.mjs
  */
 import { execFileSync } from 'node:child_process';
-
-const PROTECTED = [
-  /^packages\/game-rules\/test\/scenarios\//,
-  /^packages\/game-rules\/src\/invariants\.ts$/,
-  /^packages\/protocol\/src\//,
-  /^packages\/catalog\/data\/.*\.source\.json$/,
-  /^packages\/catalog\/src\/schema\.ts$/,
-  /^docs\/rules\//,
-  /^CLAUDE\.md$/,
-  /^scripts\/check-protected-paths\.mjs$/,
-  /^eslint\.config\.js$/,
-  /^\.dependency-cruiser\.cjs$/,
-  /^\.github\/workflows\//,
-];
+import { isProtected } from './protected-paths.mjs';
 
 const base = process.env.BASE_REF ?? 'origin/main';
-const labels = (process.env.PR_LABELS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const labels = (process.env.PR_LABELS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 const changed = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' })
   .split('\n')
   .filter(Boolean);
-const hits = changed.filter((f) => PROTECTED.some((re) => re.test(f)));
+const hits = changed.filter(isProtected);
 
 if (hits.length === 0) {
   console.log('受保護路徑：無變更');

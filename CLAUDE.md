@@ -13,7 +13,7 @@
 
 1. 設計文件 `docs/rules/命運酒館_設計文件_最終版_修訂1.docx`（遊戲規則唯一來源）
 2. `docs/rules/印刷清單.csv`（卡牌種類與張數唯一來源）
-3. 技術規格書 `docs/spec/命運酒館_數位化技術規格書_v2.4.md`
+3. 技術規格書 `docs/spec/命運酒館_數位化技術規格書_v2.5.md`
 4. 本次任務的任務卡（`docs/tasks/`）
 5. 現有程式碼
 
@@ -36,18 +36,18 @@
 
 ## 4. 技術棧與版本（鎖定）
 
-| 項目 | 版本 | 備註 |
-| --- | --- | --- |
-| Node.js | 22 LTS | |
-| 套件管理 | pnpm workspace + Turborepo | |
-| TypeScript | 5.x，`strict: true`、`noUncheckedIndexedAccess: true`、`exactOptionalPropertyTypes: true` | |
-| Phaser | **4.x，鎖定確切版本**（撰寫時最新 4.3.0） | 見 §5 |
-| Socket.IO | 4.x（撰寫時 4.8.x） | 伺服器與 `socket.io-client` 版本一致 |
-| Vue | 3.5.x + Tailwind CSS | 手機端 |
-| 校驗 | Zod | 卡表與網路輸入 |
-| 跨局資料 | Node 內建 `node:sqlite`（不支援時改 `better-sqlite3`） | 只在 game-server 的 storage 模組使用 |
-| 測試 | Vitest（單元／情境）、Playwright（端對端） | |
-| 桌面打包 | Electron（**階段 4 才建立**，之前不要碰） | |
+| 項目       | 版本                                                                                      | 備註                                 |
+| ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------ |
+| Node.js    | 22 LTS                                                                                    |                                      |
+| 套件管理   | pnpm workspace + Turborepo                                                                |                                      |
+| TypeScript | 5.x，`strict: true`、`noUncheckedIndexedAccess: true`、`exactOptionalPropertyTypes: true` |                                      |
+| Phaser     | **4.x，鎖定確切版本**（撰寫時最新 4.3.0）                                                 | 見 §5                                |
+| Socket.IO  | 4.x（撰寫時 4.8.x）                                                                       | 伺服器與 `socket.io-client` 版本一致 |
+| Vue        | 3.5.x + Tailwind CSS                                                                      | 手機端                               |
+| 校驗       | Zod                                                                                       | 卡表與網路輸入                       |
+| 跨局資料   | Node 內建 `node:sqlite`（不支援時改 `better-sqlite3`）                                    | 只在 game-server 的 storage 模組使用 |
+| 測試       | Vitest（單元／情境）、Playwright（端對端）                                                |                                      |
+| 桌面打包   | Electron（**階段 4 才建立**，之前不要碰）                                                 |                                      |
 
 版本在 `package.json` 一律寫**確切版本**（不加 `^`、`~`）。
 
@@ -119,6 +119,12 @@ pnpm sim --games 1000    # 模擬器（P1-16 起，之後加入 pnpm check）
 pnpm sim --replay <log.json>   # 重播（P1-16 起）
 pnpm e2e                 # Playwright（P2-15 起）
 ```
+
+## 8.1 Claude Code 自訂指令與 hooks
+
+- `/task <編號>`：依任務卡開工；`/verify`：完成前完整驗證並回報。
+- 編輯受保護檔案會被 hook 直接擋下。被擋時停下來回報，**不得改用 shell 指令或其他方式繞過**。
+- 每次編輯後 hook 會自動跑 ESLint；看到錯誤就修正，不得以註解停用規則。
 
 ## 9. 回報格式
 

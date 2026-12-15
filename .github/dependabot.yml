@@ -1,0 +1,39 @@
+# 版本全部鎖定，所以由 Dependabot 每週送出升級 PR（分組以減少數量）
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      dev-tools:
+        patterns:
+          [
+            'eslint*',
+            '@eslint/*',
+            'typescript*',
+            'prettier',
+            'vitest',
+            'turbo',
+            'dependency-cruiser',
+            '@playwright/*',
+            'vue-tsc',
+            'globals',
+            '@types/*',
+          ]
+      frontend:
+        patterns: ['vite', '@vitejs/*', 'vue', 'tailwindcss', '@tailwindcss/*']
+      realtime:
+        patterns: ['socket.io', 'socket.io-client']
+    ignore:
+      # Phaser 大版本與 TypeScript 7 需人工評估
+      - dependency-name: phaser
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

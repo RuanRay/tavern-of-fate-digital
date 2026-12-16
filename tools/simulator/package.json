@@ -1,0 +1,15 @@
+{
+  "name": "@tavern/simulator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "規則引擎模擬器（規格書 §15.3）：隨機合法動作跑完整局，檢查死鎖與不變量",
+  "scripts": {
+    "sim": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tavern/game-rules": "workspace:*",
+    "tsx": "4.23.16"
+  }
+}

@@ -11,6 +11,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/lxgw-wenkai-tc": "5.3.2",
     "@tavern/catalog": "workspace:*",
     "@tavern/protocol": "workspace:*",
     "@tavern/ui-tokens": "workspace:*",

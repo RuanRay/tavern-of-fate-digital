@@ -1,0 +1,227 @@
+/** 公開與私有投影（規格書 §4.5）。手機與大螢幕只靠這些資料畫面，不計算規則。 */
+import type { AvailableActions } from './actions.ts';
+import type { DecisionRequest } from './decision.ts';
+import type {
+  ConstellationId,
+  DieType,
+  MinigameId,
+  Orientation,
+  ReactionPref,
+  RelicId,
+  RoleId,
+  VictoryType,
+} from './enums.ts';
+import type { HouseRulesConfig } from './house-rules.ts';
+
+export interface StatusPublic {
+  id: string;
+  label: string;
+  /** 例：神罰的祭司、結盟對象 */
+  sourcePlayerId?: string;
+}
+
+export interface PlayerPublic {
+  id: string;
+  nickname: string;
+  seatIndex: number;
+  roleId: RoleId | null;
+  isHost: boolean;
+  connected: boolean;
+  /** 全自動代行中（規格書 §13.5） */
+  bot: boolean;
+  tileId: number;
+  isGhost: boolean;
+  hp: number;
+  maxHp: number;
+  drunk: number;
+  crystals: number;
+  soulFire: number;
+  itemCount: number;
+  majorCount: number;
+  /** 已公開的大牌（審判保留、女祭司逆位） */
+  publicMajors: { instanceId: string; templateId: string; orientation: Orientation }[];
+  relic: {
+    relicId: RelicId;
+    escortMode: 'DIRECT' | 'CHECKPOINT';
+    passedTempleCheckpoint: boolean;
+  } | null;
+  statuses: StatusPublic[];
+  score: number;
+  skillUsedThisLap: boolean;
+  tavernCount: number;
+  /** 同區兩間都擁有的街區 */
+  fullDistricts: string[];
+  joinedMidgame: boolean;
+}
+
+export interface MarketSlot {
+  /** 道具實例或聖物 ID */
+  id: string;
+  kind: 'ITEM' | 'RELIC';
+  templateId: string;
+  price: number;
+}
+
+export interface DicePublic {
+  rollerId: string;
+  moverId: string;
+  die: DieType;
+  stage: 'PRE_ROLL' | 'ROLLED' | 'POST_ROLL' | 'DONE';
+  raw: number | null;
+  final: number | null;
+  /** 已套用的道具紀錄，例如「盜運骰：7 → 2」 */
+  steps: { text: string }[];
+}
+
+export interface DuelPublicState {
+  duelId: string;
+  attackerId: string;
+  defenderId: string;
+  mode: 'NORMAL' | 'HONOR' | 'POWER' | 'GHOST';
+  stage: 'PICK' | 'PLAY' | 'REPORT' | 'VERDICT' | 'ROLLOFF' | 'DONE';
+  minigame: MinigameId | null;
+  minigameTitle: string;
+  minigameRules: string;
+  /** 由伺服器擲骰的小遊戲（骰子對決、騙子骰）與平手擲 D8 的點數；騙子骰開杯前為 null */
+  dice: { attacker: number | null; defender: number | null } | null;
+  reported: { attacker: boolean; defender: boolean };
+  tieCount: number;
+  adjudicatorId: string | null;
+  winnerId: string | null;
+}
+
+export interface LogEntry {
+  seq: number;
+  text: string;
+  tone: 'INFO' | 'GOOD' | 'BAD';
+  /** 點開可看卡面原文 */
+  card?: {
+    kind: 'MINOR' | 'MAJOR' | 'ITEM' | 'RELIC' | 'CONSTELLATION';
+    templateId: string;
+    orientation?: Orientation;
+  };
+}
+
+export interface FinalScoreEntry {
+  playerId: string;
+  nickname: string;
+  crystals: number;
+  tavernValue: number;
+  relicValue: number;
+  total: number;
+  drunk: number;
+  isGhost: boolean;
+  rank: number;
+}
+
+export interface GameStatsSummary {
+  durationText: string;
+  turnText: string;
+  duelCount: number;
+  totalDrinks: number;
+  topDrinkers: { playerIds: string[]; value: number };
+  topBlackouts: { playerIds: string[]; value: number };
+  perPlayer: Record<
+    string,
+    { drinks: number; blackouts: number; deaths: number; duelsWon: number; duelsLost: number }
+  >;
+  partial: boolean;
+}
+
+export interface GameResult {
+  victoryType: VictoryType;
+  winnerIds: string[];
+  scoreboard: FinalScoreEntry[];
+  stats: GameStatsSummary;
+}
+
+export interface PublicGameView {
+  turnOwnerId: string;
+  turnStep: string;
+  actionCount: number;
+  isFinalRound: boolean;
+  startingPlayerId: string;
+  moon: { position: number; max: number };
+  constellation: { active: ConstellationId; revealedCount: number; total: number };
+  players: PlayerPublic[];
+  taverns: { tileId: number; ownerId: string | null; willProtected: boolean }[];
+  traps: number[];
+  blackMarket: MarketSlot[];
+  droppedRelics: { relicId: RelicId; tileId: number }[];
+  deckCounts: { minor: number; major: number; item: number };
+  dice: DicePublic | null;
+  duel: DuelPublicState | null;
+  /** 目前在等什麼。私下決策只顯示 FATE_FLOWING，不透露是誰（規格書 §6.3、§6.7） */
+  waiting:
+    | { kind: 'FREE_ACTION'; playerId: string; window: 'A' | 'B' }
+    | { kind: 'DECISION'; playerId: string; prompt: string }
+    | { kind: 'FATE_FLOWING' }
+    | { kind: 'DUEL' }
+    | { kind: 'NONE' };
+  /** 斷片代理：誰替誰決定 */
+  proxy: { responderId: string; subjectId: string } | null;
+  result: GameResult | null;
+}
+
+export interface LobbySeat {
+  playerId: string;
+  nickname: string;
+  seatIndex: number;
+  isHost: boolean;
+  connected: boolean;
+  pickedRole: RoleId | null;
+}
+
+export interface PublicView {
+  phase: 'LOBBY' | 'IN_GAME' | 'RESUME_LOBBY' | 'GAME_OVER';
+  paused: boolean;
+  screenOnline: boolean;
+  houseRules: HouseRulesConfig;
+  lobby: {
+    roomPin: string;
+    joinUrls: string[];
+    seats: LobbySeat[];
+    canStart: boolean;
+    startBlockReason: string | null;
+    resumable: { saveId: string; savedAt: number; nicknames: string[] }[];
+  } | null;
+  game: PublicGameView | null;
+  log: LogEntry[];
+  endCountdown: { endsAt: number } | null;
+  /** 存檔恢復集結：等待歸位的座位 */
+  resumeWaiting: { seatIndex: number; nickname: string; connected: boolean }[] | null;
+}
+
+export interface PrivateView {
+  playerId: string;
+  seatIndex: number;
+  isHost: boolean;
+  items: { instanceId: string; templateId: string }[];
+  /** 盲蓋大牌：未公開時本人也不知道牌面（templateId 為 null） */
+  majors: {
+    instanceId: string;
+    isPublic: boolean;
+    templateId: string | null;
+    orientation: Orientation | null;
+  }[];
+  reactionPrefs: Record<string, ReactionPref>;
+  available: AvailableActions | null;
+  decision: DecisionRequest | null;
+  /** 騙子骰：只給本人的點數 */
+  liarDie: number | null;
+  log: LogEntry[];
+  /** 房主專用：等待核准的中途加入、待裁決的對決 */
+  host: {
+    joinRequests: { requestId: string; nickname: string; expiresAt: number }[];
+    duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+    seatStatus: {
+      seatIndex: number;
+      playerId: string;
+      nickname: string;
+      connected: boolean;
+      bot: boolean;
+    }[];
+  } | null;
+  /** 非房主的對決裁決者（房主是當事人時） */
+  duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@tavern/catalog-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "從設計文件 docx 與印刷清單抽取卡牌原文（規格書 §9.7、任務 P1-03）",
+  "scripts": {
+    "extract": "tsx src/main.ts",
+    "verify-sources": "tsx src/main.ts --check",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "4.23.16"
+  }
+}

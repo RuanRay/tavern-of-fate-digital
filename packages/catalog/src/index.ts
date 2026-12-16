@@ -1,7 +1,9 @@
 /**
- * 卡表（規格書 §9）。開啟包只放規格書已定的總數與印刷清單解析；
- * 卡表 schema 由 P1-02、原文抽取由 P1-03 建立。
+ * 卡表（規格書 §9）：schema、原文資料、查詢與棋盤索引、印刷清單解析。
  */
+export * from './schema.ts';
+export * from './data.ts';
+export * from './lookup.ts';
 export const BOARD_TILE_COUNT = 28;
 export const MOVEMENT_DIE_SIDES = 8;
 export const TAROT_MAJOR_COUNT = 22;

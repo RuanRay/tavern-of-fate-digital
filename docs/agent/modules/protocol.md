@@ -23,9 +23,9 @@
 
 ---
 
-# 規格書摘錄（v2.6，自動產生，勿手改）
+# 規格書摘錄（v2.8，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.6 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.8 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 3. 身分、權限與安全
 
@@ -147,7 +147,7 @@ export interface ServerToClientEvents {
   S2C_DUEL_STATE: (payload: DuelPublicState) => void;
   S2C_TAKEOVER_CODE: (payload: { seatIndex: number; takeoverCode: string; expiresAt: number }) => void; // 只送房主
   S2C_SEAT_REVOKED: (payload: { reason: 'TAKEOVER' }) => void; // 只送被接管的舊裝置
-  S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
+  S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[]; stats: GameStatsSummary }) => void; // stats 見 §13.12
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
   S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
   S2C_AUDIO_SETTINGS: (payload: AudioSettings) => void; // 送大螢幕與房主手機
@@ -333,7 +333,7 @@ export interface RelicState {
 
 ```ts
 export interface GameState {
-  schemaVersion: 2;
+  schemaVersion: 3;               // v2.7 起為 3（新增 stats，§13.12）
   phase: 'LOBBY' | 'SETUP' | 'IN_TURN' | 'RESUME_LOBBY' | 'GAME_OVER';
   turnStep: TurnStep;             // §6.2 的狀態名稱
   rng: { algo: 'sfc32'; s: [number, number, number, number] };
@@ -364,6 +364,7 @@ export interface GameState {
   duel: DuelState | null;
   pending: PendingDecision | null;
   effectStack: EffectFrame[];
+  stats: GameStats;               // 本局紀錄（§13.12）
 
   houseRules: HouseRulesConfig;
 }

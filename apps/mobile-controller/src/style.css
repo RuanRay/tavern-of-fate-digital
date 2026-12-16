@@ -1,14 +1,17 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-night: #14101f;
-  --color-parchment: #f3e6c8;
-  --color-gold: #d4a64a;
+  /* 與 @tavern/ui-tokens 的 colors 同步（規格書 §11.6） */
+  --color-stage: #06090d;
+  --color-panel: #262f38;
+  --color-parchment: #f3ebd6;
+  --color-gold: #c8a252;
+  --color-focus: #f2d279;
 }
 
 html,
 body {
-  background: var(--color-night);
+  background: var(--color-stage);
   color: var(--color-parchment);
-  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'LXGW WenKai TC', 'Noto Serif TC', 'PingFang TC', serif;
 }

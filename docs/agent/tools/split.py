@@ -1,5 +1,5 @@
 import re, sys
-src = open('../spec/命運酒館_數位化技術規格書_v2.6.md', encoding='utf-8').read().split('\n')
+src = open('../spec/命運酒館_數位化技術規格書_v2.8.md', encoding='utf-8').read().split('\n')
 # find body start after front matter
 i = 0
 if src[0] == '---':
@@ -29,16 +29,16 @@ def demote(text):
 MODS = {
  'protocol': ('packages/protocol', ['3','4','8']),
  'catalog': ('packages/catalog、tools/catalog-import', ['7.1','8.4','9','19.1']),
- 'game-rules': ('packages/game-rules', ['5','6','7','8','9','10','13.4','13.5','13.6','13.9','13.10','13.11','14','15']),
+ 'game-rules': ('packages/game-rules', ['5','6','7','8','9','10','13.4','13.5','13.6','13.9','13.10','13.11','13.12','14','15']),
  'game-server': ('apps/game-server', ['2','3','4','10.4','12.6','13','15.4','16.3','16.5']),
- 'screen-client': ('apps/screen-client', ['2.1','2.3','4.5','11','12.6','15.4','16.4']),
- 'mobile-controller': ('apps/mobile-controller', ['2.3','4.4','6.7','10','12','13.2','13.7','13.8','13.9','13.11','15.4']),
+ 'screen-client': ('apps/screen-client', ['2.1','2.3','4.5','11','12.6','13.12','15.4','16.4']),
+ 'mobile-controller': ('apps/mobile-controller', ['2.3','4.4','6.7','10','12','13.2','13.7','13.8','13.9','13.11','13.12','15.4']),
 }
 for name,(path,keys) in MODS.items():
     head = open(f'tools/head-{name}.md', encoding='utf-8').read().rstrip()
     body = []
     for k in keys:
         body.append(demote(get(k)).strip())
-    out = head + '\n\n---\n\n# 規格書摘錄（v2.6，自動產生，勿手改）\n\n> 以下由 `split.py` 從規格書 v2.6 原文擷取，章節編號保留原編號。規格書更新時重新產生。\n\n' + '\n\n'.join(body) + '\n'
+    out = head + '\n\n---\n\n# 規格書摘錄（v2.8，自動產生，勿手改）\n\n> 以下由 `split.py` 從規格書 v2.8 原文擷取，章節編號保留原編號。規格書更新時重新產生。\n\n' + '\n\n'.join(body) + '\n'
     open(f'modules/{name}.md','w',encoding='utf-8').write(out)
     print(name, len(out))

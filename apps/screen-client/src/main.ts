@@ -11,7 +11,7 @@ new Phaser.Game({
   parent: 'game',
   width: 1920,
   height: 1080,
-  backgroundColor: colors.night,
+  backgroundColor: colors.stage,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [new LobbyScene(socket)],
 });

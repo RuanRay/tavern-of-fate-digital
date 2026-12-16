@@ -1,16 +1,46 @@
-/** 介面共用的色彩與文字。使用者看得到的文字一律放這裡（CLAUDE.md §7）。 */
+/**
+ * 介面共用的色彩、字型與文字。使用者看得到的文字一律放這裡（CLAUDE.md §7）。
+ * 色彩依規格書 §11.6 視覺規範；用法規則（60-30-10、發光限制、文字對比）見 docs/UI規範/。
+ */
 export const colors = {
-  night: '#14101f',
-  parchment: '#f3e6c8',
-  gold: '#d4a64a',
-  wine: '#7a1f3d',
-  hp: '#d9534f',
-  drunk: '#e0a030',
-  crystal: '#5bc0de',
-  soulfire: '#9b6bd6',
-  online: '#3cb371',
+  /** 60 基底 */
+  stage: '#06090d',
+  panel: '#262f38',
+  parchment: '#f3ebd6',
+  ink: '#1e1610',
+  /** 30 輔助 */
+  bronze: '#965f15',
+  stainedGold: '#c8a252',
+  streetCups: '#2e6f7e',
+  streetSwords: '#7a4978',
+  streetCoins: '#587a56',
+  streetWands: '#8c6d46',
+  /** 10 強調：只給「現在要看的那一個」 */
+  focusGold: '#f2d279',
+  /** 狀態色：只用於數值與狀態標示，不做大面積底色 */
+  ghost: '#7fbfae',
+  dying: '#d9776b',
+  blackout: '#a98bc4',
+  crystal: '#86aecf',
+  drunk: '#d9a441',
+  reviving: '#9fe0cf',
+  /** 羊皮紙上的格子名稱 */
+  blessText: '#6b430e',
+  dangerText: '#8e2f3a',
+  /** 行動玩家卡 */
+  activeFrame: '#d9b45a',
+  activeCardTop: '#3b2e1a',
+  activeCardBottom: '#1c150e',
+  /** 連線狀態（規格書 §11.6 未列，沿用開啟包暫定值） */
+  online: '#7fa07a',
   reconnecting: '#e0c040',
   offline: '#888888',
+} as const;
+
+/** 字型：全部打包進安裝檔，離線可用（規格書 §11.6）。 */
+export const fonts = {
+  body: '"LXGW WenKai TC", "Noto Serif TC", serif',
+  screenNumber: '"Cinzel", "LXGW WenKai TC", serif',
 } as const;
 
 export const strings = {

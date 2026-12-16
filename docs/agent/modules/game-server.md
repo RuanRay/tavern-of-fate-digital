@@ -20,9 +20,9 @@
 
 ---
 
-# 規格書摘錄（v2.6，自動產生，勿手改）
+# 規格書摘錄（v2.8，自動產生，勿手改）
 
-> 以下由 `split.py` 從規格書 v2.6 原文擷取，章節編號保留原編號。規格書更新時重新產生。
+> 以下由 `split.py` 從規格書 v2.8 原文擷取，章節編號保留原編號。規格書更新時重新產生。
 
 ## 2. 系統拓撲與連線
 
@@ -173,7 +173,7 @@ export interface ServerToClientEvents {
   S2C_DUEL_STATE: (payload: DuelPublicState) => void;
   S2C_TAKEOVER_CODE: (payload: { seatIndex: number; takeoverCode: string; expiresAt: number }) => void; // 只送房主
   S2C_SEAT_REVOKED: (payload: { reason: 'TAKEOVER' }) => void; // 只送被接管的舊裝置
-  S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[] }) => void;
+  S2C_GAME_OVER: (payload: { victoryType: VictoryType; winnerIds: string[]; scoreboard: FinalScoreEntry[]; stats: GameStatsSummary }) => void; // stats 見 §13.12
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void; // 只送房主
   S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void; // 只送大螢幕：請它回傳目前畫面截圖
   S2C_AUDIO_SETTINGS: (payload: AudioSettings) => void; // 送大螢幕與房主手機
@@ -373,7 +373,7 @@ data/
 | --- | --- | --- |
 | `player_profiles` | `profileId`、暱稱、最近選用角色、建立與最後出現時間 | 再次加入時自動帶入暱稱；累計戰績 |
 | `game_results` | `gameId`、開始與結束時間、人數、勝利類型、時長、房規摘要 | 戰績與統計 |
-| `game_result_players` | `gameId`、`profileId`、座位、角色、是否獲勝、最終分數、生命、晶石、酒館數、死亡次數、斷片次數、是否曾全自動代行 | 個人戰績 |
+| `game_result_players` | `gameId`、`profileId`、座位、角色、是否獲勝、最終分數、生命、晶石、酒館數、死亡次數、斷片次數、喝酒杯數、對決勝場、對決敗場、是否曾全自動代行 | 個人戰績 |
 | `house_rule_presets` | 名稱、`HouseRulesConfig` JSON、最後使用時間 | 大廳一鍵套用上次房規 |
 
 - **玩家身分**：沒有帳號。手機第一次加入時產生隨機 `profileId`，存在手機 `localStorage`（與 `sessionToken` 分開，跨局保留），並請玩家自設 4 位數**戰績 PIN**（伺服器只存雜湊）。同一支手機再次加入時自動帶入暱稱與戰績。
@@ -384,7 +384,7 @@ data/
 - **限制**：同一局內兩個座位不能是同一份玩家資料；接上動作只能在大廳或遊戲結束後進行。
 - **忘記戰績 PIN**：房主可在「存檔管理」為該玩家資料重設 PIN，大螢幕會公開顯示「X 的戰績 PIN 已被房主重設」。
 - **寫入時機**：遊戲結束（`S2C_GAME_OVER`）時一次寫入 `game_results` 與 `game_result_players`；中途放棄的局不計入戰績。
-- **畫面**：結算畫面顯示本局結果與各玩家累計勝場；手機「我的戰績」顯示總場數、勝率、各角色勝場、最近 10 局。
+- **畫面**：結算畫面顯示本局結果、本局紀錄（§13.12）與各玩家累計勝場；手機「我的戰績」顯示總場數、勝率、各角色勝場、累計喝了、對決勝率、最近 10 局。
 - **技術**：優先使用 Node.js 內建 `node:sqlite`（不需原生模組，Electron 打包較單純）；若打包時 Electron 內建的 Node 版本不支援，改用 `better-sqlite3`。存取一律包在 `game-server` 的 `storage` 模組介面後面，規則引擎不接觸資料庫。
 - **結構版本**：資料庫內有 `schema_version`，啟動時依序執行遷移腳本；遷移前先複製一份 `tavern.db.bak`。
 
@@ -445,7 +445,7 @@ data/
 
 | 項目 | 內容 |
 | --- | --- |
-| 角色 | 從尚未使用的角色中隨機抽 1 張（6 人上限，角色一定夠） |
+| 角色 | `RANDOM`：從尚未使用的角色中隨機抽 1 張；`PICK`：新玩家從尚未使用的角色中自選（6 人上限，角色一定夠） |
 | 位置 | 起點（第 0 格），不觸發經過或停留效果，不領起點收入 |
 | 生命／醉意／魂火 | 生命為角色開局生命（全滿）；醉意 0；魂火 0 |
 | 晶石 | 在場所有活人目前晶石的平均值（無條件捨去），至少 5；再加上角色晶石調整 |
@@ -460,6 +460,57 @@ data/
 - **分數勝利**與**戰績**：中途加入者照常計分、可以獲勝；戰績標記「中途加入」。
 - **「下家」「上家」、順時針結算**一律依加入後的新座位順序。
 - 玩家帶走手機離開的座位仍用全自動代行（§13.5）；新玩家也可以選擇改用換機接管（§13.2）接手代行中的座位，而不是新增座位。
+
+### 13.12 本局紀錄（結算統計）
+
+**已定案（2026-12-16）**：結算畫面右側顯示「本局紀錄」，手機結算頁顯示每位玩家自己的數字。統計只用公開資訊，不透露任何人的手牌、偷看結果或私下的選擇。
+
+#### 統計項目
+
+| 項目 | 計算方式 | 大螢幕顯示範例 |
+| --- | --- | --- |
+| 本局時間 | 開局到 `GAME_OVER` 的實際經過時間，**扣除暫停時間**（§13.8） | 2 小時 06 分 |
+| 回合數 | 已翻開的星座張數，加上全桌行動次數（被暫停的行動也算 1 次） | 8 季・96 次行動 |
+| 對決 | 已結算的對決場數，包括亡魂對決與榮耀之鬥；平手重比仍算同一場 | 11 場 |
+| 全桌喝了 | 所有「喝 N」實際讓醉意增加的總和 | 47 杯 |
+| 最會喝 | 個人「喝了」最多的玩家 | 大熊 12 杯 |
+| 最常斷片 | 個人斷片次數最多的玩家 | 大熊 3 次 |
+
+- **「喝」怎麼算**：以醉意實際增加的量計算。被道具或技能擋掉、轉給別人的不算在原本的人身上，而是算在實際喝的人身上。醉意已滿 5 時再被要求喝，照設計文件仍算「有喝」，同樣計入。
+- **飲酒用語跟房規走**（§14 `penaltyTheme`）：`ALCOHOL_STANDARD` 顯示「喝了 N 杯」；`NON_ALCOHOL_PARTY` 顯示「受罰 N 次」；`PURE_BOARDGAME` 顯示「醉意累計 N」。
+- **並列**：最高值有多人時全部列出，例如「大熊、阿睿 各 3 次」；最高值是 0 時顯示「沒有人斷片」。
+- **對象**：中途加入的玩家從加入時起算（§13.11）；全自動代行的座位照常計算（§13.5）。
+- **撤銷**（§13.6）：統計由 reducer 更新，撤銷時跟著還原，不會重複累計。
+
+#### 狀態與訊息
+
+```ts
+export interface GameStats {
+  startedAt: number;               // 開局時間（伺服器時間）
+  pausedMs: number;                // 累計暫停毫秒數，由伺服器 session 在繼續時寫入
+  actionCount: number;             // 全桌行動次數
+  duelCount: number;               // 已結算的對決場數
+  perPlayer: Record<string, {
+    drinks: number;                // 醉意實際增加量的總和
+    blackouts: number;             // 斷片次數
+    deaths: number;                // 死亡次數
+    duelsWon: number;
+    duelsLost: number;
+  }>;
+  partial: boolean;                // 由舊存檔遷移而來、缺少前段資料時為 true
+}
+```
+
+- `GameState.stats`（§8.5）由規則引擎在對應事件發生時更新：`TURN_START` 加行動次數、`DUEL_SETTLED` 加對決場數與勝敗、`DRINK_AFTER` 加醉意增加量、斷片結算（§6.5）加斷片次數、`DEATH` 加死亡次數（事件名稱見 §9.4）。
+- `pausedMs` 不是遊戲動作（§13.8），不影響重播；存檔時跟著 `meta.json` 一起寫入。
+- `S2C_GAME_OVER` 增加 `stats` 欄位，內容是上面六個項目算好的顯示值，以及每位玩家的個人數字。
+- **舊存檔**：從 `schemaVersion` 2 遷移到 3 時，`stats` 以 0 起算並設 `partial: true`；結算畫面在本局紀錄下方註明「本局紀錄從讀檔後開始計算」。
+
+#### 畫面
+
+- **大螢幕結算畫面**：右側「本局紀錄」固定顯示上面六項，順序不變。分數勝利時，下方加一行「由分數最低的 X 朗讀結語」（設計文件的說書人腳本為選用演出，分數最低有多人時取座位號較小者）；聖物勝利與淘汰勝利改顯示「由 X 唸出許願台詞」。
+- **手機結算頁**：在自己的名次下方顯示「你本局：喝了 N 杯・斷片 N 次・對決 N 勝 N 敗・死亡 N 次」。
+- **戰績**（§13.7）：`game_result_players` 加入 `drinks`、`duels_won`、`duels_lost` 三欄；「我的戰績」增加「累計喝了」與「對決勝率」。
 
 ### 15.4 一鍵回報問題
 

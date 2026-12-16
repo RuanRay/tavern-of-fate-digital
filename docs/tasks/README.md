@@ -14,4 +14,6 @@
 
 開啟包第二版另外完成：Claude Code hooks 與自訂指令、Playwright 端對端與截圖測試（原 P2-15 的骨架）、CI 格式檢查與弱點掃描、Dependabot。
 
+開啟包第三版（2026-12-16）：文件同步到規格書 v2.8（agent 文件、modules 重新產生、需求說明含 RES-14 與新版 NFR-08、LOB-02／LOB-04 角色分配）；新增 `docs/UI規範/`（UI 設計規範與參考圖）；`ui-tokens` 色彩與字型改為規格書 §11.6 的值，大螢幕與手機骨架跟著換色。
+
 下一步：P1-01（protocol 合約）、P1-02（catalog schema 與 GameState 型別），兩者都需人類審查後凍結。

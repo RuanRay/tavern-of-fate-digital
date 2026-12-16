@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { colors, strings } from '@tavern/ui-tokens';
+import { colors, fonts, strings } from '@tavern/ui-tokens';
 import type { ScreenSocket } from '../connection.ts';
 
 /** 大廳場景（骨架）：顯示標題與連線狀態。完整版面見規格書 §11.3。 */
@@ -12,15 +12,15 @@ export class LobbyScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.add
       .text(width / 2, height / 2 - 80, strings.gameTitle, {
-        fontFamily: '"Noto Serif TC", "Microsoft JhengHei", serif',
+        fontFamily: fonts.body,
         fontSize: '120px',
-        color: colors.gold,
+        color: colors.stainedGold,
       })
       .setOrigin(0.5);
 
     const status = this.add
       .text(width / 2, height / 2 + 80, strings.connecting, {
-        fontFamily: '"Noto Sans TC", "Microsoft JhengHei", sans-serif',
+        fontFamily: fonts.body,
         fontSize: '48px',
         color: colors.parchment,
       })

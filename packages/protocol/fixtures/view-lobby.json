@@ -1,0 +1,55 @@
+{
+  "phase": "LOBBY",
+  "paused": false,
+  "screenOnline": true,
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "lobby": {
+    "roomPin": "1234",
+    "joinUrls": ["http://192.168.1.10:5174/?pin=1234"],
+    "seats": [
+      {
+        "playerId": "p1",
+        "nickname": "玩家1",
+        "seatIndex": 0,
+        "isHost": true,
+        "connected": true,
+        "pickedRole": "TEMPLAR"
+      },
+      {
+        "playerId": "p2",
+        "nickname": "玩家2",
+        "seatIndex": 1,
+        "isHost": false,
+        "connected": true,
+        "pickedRole": "RANGER"
+      },
+      {
+        "playerId": "p3",
+        "nickname": "玩家3",
+        "seatIndex": 2,
+        "isHost": false,
+        "connected": true,
+        "pickedRole": "MERCHANT"
+      },
+      {
+        "playerId": "p4",
+        "nickname": "玩家4",
+        "seatIndex": 3,
+        "isHost": false,
+        "connected": true,
+        "pickedRole": "BARD"
+      }
+    ],
+    "canStart": true,
+    "startBlockReason": null,
+    "resumable": []
+  },
+  "game": null,
+  "log": [],
+  "endCountdown": null,
+  "resumeWaiting": null
+}

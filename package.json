@@ -17,6 +17,7 @@
     "protected": "node scripts/check-protected-paths.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm guard && pnpm test && pnpm depcheck",
     "guard": "node scripts/guard.mjs",
+    "fixtures": "pnpm --filter @tavern/fixtures-gen fixtures",
     "sim": "pnpm --filter @tavern/simulator sim --",
     "e2e": "pnpm build && pnpm --filter @tavern/e2e e2e",
     "e2e:update": "pnpm build && pnpm --filter @tavern/e2e e2e:update",

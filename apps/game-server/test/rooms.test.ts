@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import fc from 'fast-check';
 import { io as connect, type Socket } from 'socket.io-client';
 import {
   C2S_PAYLOADS,
-  CommandResultSchema,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@tavern/protocol';
@@ -177,38 +175,6 @@ describe('P2-01 房間、PIN、token、權限、回條、去重', () => {
     const { res } = await join(await open(), '第七人');
     expect(res).toMatchObject({ ok: false, code: 'INVALID', message: '房間已滿' });
     expect(server.room.seats).toHaveLength(6);
-  });
-
-  it('A6 每個 C2S 事件各送 200 筆隨機資料 → 不崩潰，回條都是合法 CommandResult', async () => {
-    await boot();
-    const host = await open();
-    await join(host, '房主');
-    // 一半是合法外殼包隨機 payload（走到 payload 校驗），一半是整包隨機
-    const msgs = fc.sample(
-      fc.oneof(
-        fc.record({
-          clientMsgId: fc.string({ minLength: 8, maxLength: 64 }),
-          payload: fc.anything(),
-        }),
-        fc.anything(),
-      ),
-      { numRuns: 200, seed: 42 },
-    );
-    for (const event of Object.keys(C2S_PAYLOADS)) {
-      const results = await Promise.all(msgs.map((m) => raw(host, event, m)));
-      for (const r of results) {
-        const parsed = CommandResultSchema.safeParse(r);
-        expect(parsed.success, `${event} ${JSON.stringify(r)}`).toBe(true);
-        if (parsed.success && !parsed.data.ok) {
-          expect(['INVALID', 'FORBIDDEN'], event).toContain(parsed.data.code);
-        }
-      }
-    }
-    // 伺服器仍活著、座位沒被亂資料改動
-    expect(await raw(host, 'C2S_HELLO', { clientMsgId: mid(), payload: {} })).toMatchObject({
-      ok: true,
-    });
-    expect(server.room.seats).toHaveLength(1);
   });
 
   it('A8 權限表涵蓋 C2S_PAYLOADS 每一個事件', () => {

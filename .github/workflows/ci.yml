@@ -34,12 +34,28 @@ jobs:
         run: pnpm lint
       - name: 格式
         run: pnpm format:check
+      - name: 實作 AI 守則（禁用寫法、測試數下限）
+        run: pnpm guard
       - name: 依賴方向
         run: pnpm depcheck
       - name: 套件弱點（high 以上）
         run: pnpm audit
       - name: 測試
         run: pnpm test
+
+  simulate:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 模擬器 3～6 人各 250 局（0 死鎖、0 不變量違反）
+        run: pnpm sim --per 250
 
   e2e:
     runs-on: ubuntu-latest

@@ -14,7 +14,7 @@
 1. 設計文件 `docs/rules/命運酒館_設計文件_最終版_修訂1.docx`（遊戲規則唯一來源）
 2. `docs/rules/印刷清單.csv`（卡牌種類與張數唯一來源）
 3. 技術規格書 `docs/spec/命運酒館_數位化技術規格書_v2.8.md`
-4. 本次任務的任務卡（`docs/tasks/`）
+4. 本次任務的任務卡（`docs/tasks/`）；開工前先讀 `docs/tasks/00_實作AI守則.md` 與 `01_驗收總表.md`
 5. 現有程式碼
 
 規格書沒寫、設計文件也沒寫的規則行為，一律視為**需要人類決定**，不得自行發明。
@@ -113,7 +113,9 @@ pnpm typecheck
 pnpm lint
 pnpm depcheck            # 套件依賴方向
 pnpm build               # 建置兩個前端；之後 NODE_ENV=production pnpm --filter @tavern/game-server start 由伺服器同源提供頁面
-pnpm check               # 合併前全套：typecheck + lint + test + depcheck
+pnpm check               # 合併前全套：typecheck + lint + format + guard + test + depcheck
+pnpm guard               # 禁用寫法與測試數下限（scripts/test-baseline.json）
+pnpm sim --per 250       # 模擬器 3～6 人各 250 局
 # 以下在對應任務完成後才有：
 pnpm sim --games 1000    # 模擬器（P1-16 起，之後加入 pnpm check）
 pnpm sim --replay <log.json>   # 重播（P1-16 起）

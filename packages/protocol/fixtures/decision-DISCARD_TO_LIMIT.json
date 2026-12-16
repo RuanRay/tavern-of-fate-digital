@@ -1,0 +1,56 @@
+{
+  "decisionId": "d166",
+  "responderPlayerId": "p3",
+  "subjectPlayerId": "p3",
+  "kind": "DISCARD_TO_LIMIT",
+  "prompt": "道具超過 4 張，選 1 張棄掉",
+  "options": [
+    {
+      "id": "i41",
+      "label": "酒館地契",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_20_TAVERN_DEED"
+      }
+    },
+    {
+      "id": "i42",
+      "label": "傳送卷軸",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_35_TELEPORT_SCROLL"
+      }
+    },
+    {
+      "id": "i48",
+      "label": "盜運骰",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_14_LUCK_THIEF_DIE"
+      }
+    },
+    {
+      "id": "i79",
+      "label": "清水",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_17_CLEAR_WATER"
+      }
+    },
+    {
+      "id": "i81",
+      "label": "護符骰",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_07_AMULET_DIE"
+      }
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "i81",
+  "timeoutMs": 30000,
+  "public": false
+}

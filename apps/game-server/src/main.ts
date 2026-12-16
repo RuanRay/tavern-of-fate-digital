@@ -28,6 +28,7 @@ const mobilePort = isDev ? 5174 : server.port;
 const lan = listLanAddresses();
 
 console.log(`\n命運酒館伺服器已啟動（埠 ${server.port}，資料目錄 ${dataDir}）`);
+console.log(`房間 PIN：${server.room.pin}`);
 console.log(`大螢幕（在這台電腦用瀏覽器全螢幕開啟）：`);
 console.log(`  http://localhost:${screenPort}/screen/?key=${server.screenKey}`);
 console.log(`手機（同一個 Wi-Fi）：`);

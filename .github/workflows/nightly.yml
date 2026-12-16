@@ -1,0 +1,30 @@
+name: Nightly simulation
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 台灣時間 02:00
+  workflow_dispatch:
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 模擬器 3～6 人各 2,500 局（每晚換種子）
+        run: |
+          mkdir -p sim-out
+          pnpm --silent --filter @tavern/simulator sim --per 2500 --seed ${{ github.run_number }}000000 --out "$PWD/sim-out" --json > sim-out/summary.json
+      - name: 上傳報告與失敗檔
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-sim-${{ github.run_number }}
+          path: sim-out/
+          retention-days: 30

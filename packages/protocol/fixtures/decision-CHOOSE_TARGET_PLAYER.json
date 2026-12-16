@@ -1,0 +1,31 @@
+{
+  "decisionId": "d3",
+  "responderPlayerId": "p4",
+  "subjectPlayerId": "p4",
+  "kind": "CHOOSE_TARGET_PLAYER",
+  "prompt": "試煉之地：選擇對決對手",
+  "options": [
+    {
+      "id": "p3",
+      "label": "玩家3",
+      "playerId": "p3"
+    },
+    {
+      "id": "p2",
+      "label": "玩家2",
+      "playerId": "p2"
+    },
+    {
+      "id": "p1",
+      "label": "玩家1",
+      "playerId": "p1"
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "p3",
+  "timeoutMs": 30000,
+  "public": true
+}

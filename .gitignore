@@ -9,3 +9,6 @@ data/
 .DS_Store
 e2e/test-results/
 e2e/playwright-report/
+
+# Claude Code 個人設定
+.claude/settings.local.json

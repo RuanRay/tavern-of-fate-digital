@@ -14,9 +14,11 @@ import {
   N,
   P,
   alive,
+  clockwiseFrom,
   extremes,
   fwd,
   hasStatus,
+  isAlive,
   itemsOf,
   nick,
   untargetable,
@@ -240,8 +242,10 @@ defineOp<UseItemFrame>('ITEM_EFFECT', (s, f) => {
     case ITEM.KEG: {
       const here = p.tileId;
       const tiles = [(here + N - 1) % N, here, (here + 1) % N];
-      for (const x of alive(s))
-        if (x !== me && tiles.includes(P(s, x).tileId)) frames.push(damage(x, 2, me, '火藥桶'));
+      // 同時死亡從當前行動玩家起順時針逐一結算（規格書 §6.4；P1-42）
+      for (const x of clockwiseFrom(s, s.turnOwnerId))
+        if (x !== me && isAlive(s, x) && tiles.includes(P(s, x).tileId))
+          frames.push(damage(x, 2, me, '火藥桶'));
       break;
     }
     case ITEM.TELEPORT: {

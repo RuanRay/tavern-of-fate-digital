@@ -1,0 +1,56 @@
+{
+  "decisionId": "d52",
+  "responderPlayerId": "p1",
+  "subjectPlayerId": "p1",
+  "kind": "CHOOSE_TARGET_TILE",
+  "prompt": "傳送卷軸：移動到前方 1～8 格任一格並觸發",
+  "options": [
+    {
+      "id": "10",
+      "label": "前方 1 格：烈焰麥酒館",
+      "tileId": 10
+    },
+    {
+      "id": "11",
+      "label": "前方 2 格：占卜帳篷",
+      "tileId": 11
+    },
+    {
+      "id": "12",
+      "label": "前方 3 格：凱旋酒廳",
+      "tileId": 12
+    },
+    {
+      "id": "13",
+      "label": "前方 4 格：占卜帳篷",
+      "tileId": 13
+    },
+    {
+      "id": "14",
+      "label": "前方 5 格：占卜帳篷",
+      "tileId": 14
+    },
+    {
+      "id": "15",
+      "label": "前方 6 格：金秤酒肆",
+      "tileId": 15
+    },
+    {
+      "id": "16",
+      "label": "前方 7 格：占卜帳篷",
+      "tileId": 16
+    },
+    {
+      "id": "17",
+      "label": "前方 8 格：豐年酒坊",
+      "tileId": 17
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "10",
+  "timeoutMs": 30000,
+  "public": true
+}

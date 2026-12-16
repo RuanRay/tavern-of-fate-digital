@@ -1,0 +1,17 @@
+{
+  "name": "@tavern/fixtures-gen",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "從規則引擎產生協定範例資料（fixtures），供大螢幕與手機端平行開發（任務 P1-38）",
+  "scripts": {
+    "fixtures": "tsx src/main.ts && prettier --write --log-level warn ../../packages/protocol/fixtures",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tavern/game-rules": "workspace:*",
+    "@tavern/protocol": "workspace:*",
+    "tsx": "4.23.16"
+  }
+}

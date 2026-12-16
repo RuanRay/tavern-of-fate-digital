@@ -1,0 +1,35 @@
+{
+  "decisionId": "d62",
+  "responderPlayerId": "p2",
+  "subjectPlayerId": "p2",
+  "kind": "CHOOSE_CARDS",
+  "prompt": "選 1 張結算（照原方向）",
+  "options": [
+    {
+      "id": "t39",
+      "label": "權杖六（正位）",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "WANDS_06",
+        "orientation": "UPRIGHT"
+      }
+    },
+    {
+      "id": "t45",
+      "label": "錢幣國王（逆位）",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "PENTACLES_14",
+        "orientation": "REVERSED"
+      }
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "t39",
+  "timeoutMs": 30000,
+  "public": true,
+  "peek": true
+}

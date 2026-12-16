@@ -1,0 +1,1122 @@
+[
+  {
+    "templateId": "CUPS_01",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 1,
+    "rankName": "王牌",
+    "name": "聖杯王牌",
+    "meaning": {
+      "upright": "滿溢的愛",
+      "reversed": "情感封閉"
+    },
+    "upright": {
+      "name": "金杯滿溢",
+      "text": "其他所有玩家喝 1"
+    },
+    "reversed": {
+      "name": "傾杯覆水",
+      "text": "你喝 2"
+    }
+  },
+  {
+    "templateId": "CUPS_02",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 2,
+    "rankName": "二",
+    "name": "聖杯二",
+    "meaning": {
+      "upright": "結合",
+      "reversed": "失衡"
+    },
+    "upright": {
+      "name": "雙杯盟誓",
+      "text": "指定一位玩家，你們各得 2 晶石"
+    },
+    "reversed": {
+      "name": "杯影離心",
+      "text": "指定一位玩家，你們各喝 1"
+    }
+  },
+  {
+    "templateId": "CUPS_03",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 3,
+    "rankName": "三",
+    "name": "聖杯三",
+    "meaning": {
+      "upright": "慶祝友誼",
+      "reversed": "過度放縱"
+    },
+    "upright": {
+      "name": "三杯同歡",
+      "text": "你和左右兩位各喝 1，你回 1 生命"
+    },
+    "reversed": {
+      "name": "醉舞失序",
+      "text": "你喝 2"
+    }
+  },
+  {
+    "templateId": "CUPS_04",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 4,
+    "rankName": "四",
+    "name": "聖杯四",
+    "meaning": {
+      "upright": "冷漠錯過",
+      "reversed": "重新振作"
+    },
+    "upright": {
+      "name": "冷眼拒杯",
+      "text": "醉意 −1，抽 1 張道具交給左手邊玩家"
+    },
+    "reversed": {
+      "name": "振衣再起",
+      "text": "抽 1 張道具"
+    }
+  },
+  {
+    "templateId": "CUPS_05",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 5,
+    "rankName": "五",
+    "name": "聖杯五",
+    "meaning": {
+      "upright": "失落",
+      "reversed": "走出傷痛"
+    },
+    "upright": {
+      "name": "殘杯對泣",
+      "text": "失去 2 晶石，並喝 1"
+    },
+    "reversed": {
+      "name": "拭淚轉身",
+      "text": "回 1 生命"
+    }
+  },
+  {
+    "templateId": "CUPS_06",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 6,
+    "rankName": "六",
+    "name": "聖杯六",
+    "meaning": {
+      "upright": "懷舊與給予",
+      "reversed": "活在過去"
+    },
+    "upright": {
+      "name": "童年花語",
+      "text": "給一位玩家 1 張道具或 2 晶石，你的醉意 −2"
+    },
+    "reversed": {
+      "name": "沉溺舊夢",
+      "text": "後退 3 格並觸發"
+    }
+  },
+  {
+    "templateId": "CUPS_07",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 7,
+    "rankName": "七",
+    "name": "聖杯七",
+    "meaning": {
+      "upright": "幻想",
+      "reversed": "看清現實"
+    },
+    "upright": {
+      "name": "雲中幻杯",
+      "text": "蓋著抽 3 張小牌，不偷看選 1 張結算"
+    },
+    "reversed": {
+      "name": "霧散見真",
+      "text": "翻開 3 張小牌，選 1 張結算"
+    }
+  },
+  {
+    "templateId": "CUPS_08",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 8,
+    "rankName": "八",
+    "name": "聖杯八",
+    "meaning": {
+      "upright": "離開",
+      "reversed": "逃避"
+    },
+    "upright": {
+      "name": "月下遠行",
+      "text": "前進 3 格，不觸發"
+    },
+    "reversed": {
+      "name": "躊躇不前",
+      "text": "下次行動暫停，醉意 −2"
+    }
+  },
+  {
+    "templateId": "CUPS_09",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 9,
+    "rankName": "九",
+    "name": "聖杯九",
+    "meaning": {
+      "upright": "願望成真",
+      "reversed": "貪心"
+    },
+    "upright": {
+      "name": "心願成真",
+      "text": "從黑市陳列免費拿 1 張普通或稀有道具"
+    },
+    "reversed": {
+      "name": "貪杯忘饈",
+      "text": "隨機棄掉 1 張道具"
+    }
+  },
+  {
+    "templateId": "CUPS_10",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 10,
+    "rankName": "十",
+    "name": "聖杯十",
+    "meaning": {
+      "upright": "圓滿",
+      "reversed": "失和"
+    },
+    "upright": {
+      "name": "虹下團圓",
+      "text": "全場每人回 1 生命，你得 2 晶石"
+    },
+    "reversed": {
+      "name": "曲終人散",
+      "text": "全場每人喝 1"
+    }
+  },
+  {
+    "templateId": "CUPS_11",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 11,
+    "rankName": "侍從",
+    "name": "聖杯侍從",
+    "meaning": {
+      "upright": "好消息",
+      "reversed": "情緒化"
+    },
+    "upright": {
+      "name": "魚躍傳信",
+      "text": "偷看星座牌庫最上面 1 張"
+    },
+    "reversed": {
+      "name": "稚子心性",
+      "text": "喝 1，並把 1 張道具交給右手邊玩家"
+    }
+  },
+  {
+    "templateId": "CUPS_12",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 12,
+    "rankName": "騎士",
+    "name": "聖杯騎士",
+    "meaning": {
+      "upright": "浪漫邀約",
+      "reversed": "善變"
+    },
+    "upright": {
+      "name": "白馬邀約",
+      "text": "邀請一位玩家移到你的格子（不觸發）；對方可拒絕，拒絕時喝 1"
+    },
+    "reversed": {
+      "name": "一時興起",
+      "text": "移動到順時針方向最近的酒館並觸發"
+    }
+  },
+  {
+    "templateId": "CUPS_13",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 13,
+    "rankName": "皇后",
+    "name": "聖杯皇后",
+    "meaning": {
+      "upright": "同理照顧",
+      "reversed": "糾纏"
+    },
+    "upright": {
+      "name": "海岸慈心",
+      "text": "你和一位玩家各回 2 生命"
+    },
+    "reversed": {
+      "name": "藤蔓纏身",
+      "text": "你和左手邊玩家各喝 2"
+    }
+  },
+  {
+    "templateId": "CUPS_14",
+    "suit": "CUPS",
+    "suitName": "聖杯",
+    "rank": 14,
+    "rankName": "國王",
+    "name": "聖杯國王",
+    "meaning": {
+      "upright": "包容",
+      "reversed": "操弄"
+    },
+    "upright": {
+      "name": "風浪不驚",
+      "text": "取消這一輪你接下來要喝的酒，得 2 晶石"
+    },
+    "reversed": {
+      "name": "暗潮操弄",
+      "text": "指定兩位玩家各喝 2"
+    }
+  },
+  {
+    "templateId": "SWORDS_01",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 1,
+    "rankName": "王牌",
+    "name": "寶劍王牌",
+    "meaning": {
+      "upright": "突破",
+      "reversed": "判斷失誤"
+    },
+    "upright": {
+      "name": "劍破雲霄",
+      "text": "向一位玩家發起對決，擲兩次 D8，從兩個結果中選 1 種小遊戲；獲勝時對手多失去 1 生命"
+    },
+    "reversed": {
+      "name": "鋒刃落空",
+      "text": "失去 1 生命"
+    }
+  },
+  {
+    "templateId": "SWORDS_02",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 2,
+    "rankName": "二",
+    "name": "寶劍二",
+    "meaning": {
+      "upright": "僵局",
+      "reversed": "被迫抉擇"
+    },
+    "upright": {
+      "name": "蒙眼止戈",
+      "text": "到你下次行動前不會成為任何對決的對手，也不能發起對決"
+    },
+    "reversed": {
+      "name": "兩難之刃",
+      "text": "喝 2，或失去 4 晶石，二選一"
+    }
+  },
+  {
+    "templateId": "SWORDS_03",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 3,
+    "rankName": "三",
+    "name": "寶劍三",
+    "meaning": {
+      "upright": "心碎",
+      "reversed": "療傷"
+    },
+    "upright": {
+      "name": "三劍穿心",
+      "text": "失去 1 生命，並喝 1"
+    },
+    "reversed": {
+      "name": "心傷漸癒",
+      "text": "回 2 生命"
+    }
+  },
+  {
+    "templateId": "SWORDS_04",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 4,
+    "rankName": "四",
+    "name": "寶劍四",
+    "meaning": {
+      "upright": "靜養",
+      "reversed": "重新出發"
+    },
+    "upright": {
+      "name": "石棺靜眠",
+      "text": "下次行動暫停，回 2 生命、醉意 −2"
+    },
+    "reversed": {
+      "name": "甦醒拔劍",
+      "text": "前進 3 格並觸發"
+    }
+  },
+  {
+    "templateId": "SWORDS_05",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 5,
+    "rankName": "五",
+    "name": "寶劍五",
+    "meaning": {
+      "upright": "不光彩的勝利",
+      "reversed": "和解"
+    },
+    "upright": {
+      "name": "勝之不武",
+      "text": "向一位玩家發起對決；獲勝時奪走對手 2 晶石；無論輸贏你都喝 1"
+    },
+    "reversed": {
+      "name": "棄劍言和",
+      "text": "你和一位玩家各回 1 生命"
+    }
+  },
+  {
+    "templateId": "SWORDS_06",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 6,
+    "rankName": "六",
+    "name": "寶劍六",
+    "meaning": {
+      "upright": "渡河離開困境",
+      "reversed": "困在原地"
+    },
+    "upright": {
+      "name": "孤舟渡河",
+      "text": "移動到前方 1～3 格內任一格並觸發"
+    },
+    "reversed": {
+      "name": "擱淺岸邊",
+      "text": "下次行動暫停"
+    }
+  },
+  {
+    "templateId": "SWORDS_07",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 7,
+    "rankName": "七",
+    "name": "寶劍七",
+    "meaning": {
+      "upright": "偷竊",
+      "reversed": "計謀敗露"
+    },
+    "upright": {
+      "name": "月下竊劍",
+      "text": "從一位玩家手中隨機拿走 1 張道具"
+    },
+    "reversed": {
+      "name": "贓物敗露",
+      "text": "把 1 張道具交給右手邊玩家"
+    }
+  },
+  {
+    "templateId": "SWORDS_08",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 8,
+    "rankName": "八",
+    "name": "寶劍八",
+    "meaning": {
+      "upright": "受困",
+      "reversed": "掙脫"
+    },
+    "upright": {
+      "name": "劍籠困縛",
+      "text": "下次行動暫停，並喝 1"
+    },
+    "reversed": {
+      "name": "斷繩脫困",
+      "text": "移除你身上的不利狀態，醉意 −2"
+    }
+  },
+  {
+    "templateId": "SWORDS_09",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 9,
+    "rankName": "九",
+    "name": "寶劍九",
+    "meaning": {
+      "upright": "焦慮惡夢",
+      "reversed": "走出陰霾"
+    },
+    "upright": {
+      "name": "午夜驚夢",
+      "text": "失去 1 生命，並喝 1"
+    },
+    "reversed": {
+      "name": "破曉夢醒",
+      "text": "回 1 生命，並抽 1 張道具"
+    }
+  },
+  {
+    "templateId": "SWORDS_10",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 10,
+    "rankName": "十",
+    "name": "寶劍十",
+    "meaning": {
+      "upright": "谷底",
+      "reversed": "觸底反彈"
+    },
+    "upright": {
+      "name": "伏地十劍",
+      "text": "失去 1 生命"
+    },
+    "reversed": {
+      "name": "絕處逢生",
+      "text": "生命全場最低時回 4 生命，否則回 1 生命"
+    }
+  },
+  {
+    "templateId": "SWORDS_11",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 11,
+    "rankName": "侍從",
+    "name": "寶劍侍從",
+    "meaning": {
+      "upright": "警覺偵查",
+      "reversed": "口無遮攔"
+    },
+    "upright": {
+      "name": "風中斥候",
+      "text": "查看一位玩家的道具手牌"
+    },
+    "reversed": {
+      "name": "口舌招禍",
+      "text": "公開你的道具手牌，並喝 1"
+    }
+  },
+  {
+    "templateId": "SWORDS_12",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 12,
+    "rankName": "騎士",
+    "name": "寶劍騎士",
+    "meaning": {
+      "upright": "衝鋒",
+      "reversed": "魯莽"
+    },
+    "upright": {
+      "name": "疾風衝陣",
+      "text": "移動到前方最近的玩家所在格（不觸發），與他對決"
+    },
+    "reversed": {
+      "name": "狂風失控",
+      "text": "和最近的玩家對決；你落敗時多失去 1 生命"
+    }
+  },
+  {
+    "templateId": "SWORDS_13",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 13,
+    "rankName": "皇后",
+    "name": "寶劍皇后",
+    "meaning": {
+      "upright": "清晰判斷",
+      "reversed": "刻薄"
+    },
+    "upright": {
+      "name": "冷鋒明鑑",
+      "text": "查看一位玩家的道具手牌，指定 1 張讓他棄掉"
+    },
+    "reversed": {
+      "name": "寒霜毒舌",
+      "text": "指定一位玩家喝 2"
+    }
+  },
+  {
+    "templateId": "SWORDS_14",
+    "suit": "SWORDS",
+    "suitName": "寶劍",
+    "rank": 14,
+    "rankName": "國王",
+    "name": "寶劍國王",
+    "meaning": {
+      "upright": "公正裁決",
+      "reversed": "濫權"
+    },
+    "upright": {
+      "name": "王座裁劍",
+      "text": "指定你以外的兩位玩家對決（你選小遊戲）；勝者從敗者拿 2 晶石"
+    },
+    "reversed": {
+      "name": "暴君之刃",
+      "text": "奪走一位玩家 1 晶石"
+    }
+  },
+  {
+    "templateId": "WANDS_01",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 1,
+    "rankName": "王牌",
+    "name": "權杖王牌",
+    "meaning": {
+      "upright": "點燃",
+      "reversed": "熄火"
+    },
+    "upright": {
+      "name": "聖火點燃",
+      "text": "立即再行動一次"
+    },
+    "reversed": {
+      "name": "餘燼熄滅",
+      "text": "下次行動暫停"
+    }
+  },
+  {
+    "templateId": "WANDS_02",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 2,
+    "rankName": "二",
+    "name": "權杖二",
+    "meaning": {
+      "upright": "規劃抉擇",
+      "reversed": "計畫受阻"
+    },
+    "upright": {
+      "name": "城頭望遠",
+      "text": "移動 3 格，可往前或往後，並觸發"
+    },
+    "reversed": {
+      "name": "畫地自限",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "WANDS_03",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 3,
+    "rankName": "三",
+    "name": "權杖三",
+    "meaning": {
+      "upright": "遠見擴張",
+      "reversed": "延誤"
+    },
+    "upright": {
+      "name": "帆影歸港",
+      "text": "你擁有的每間酒館各得 2 晶石；沒有酒館則得 2 晶石"
+    },
+    "reversed": {
+      "name": "海霧誤航",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "WANDS_04",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 4,
+    "rankName": "四",
+    "name": "權杖四",
+    "meaning": {
+      "upright": "慶典",
+      "reversed": "掃興"
+    },
+    "upright": {
+      "name": "花冠慶典",
+      "text": "全場每人回 1 生命，你和一位玩家各得 2 晶石"
+    },
+    "reversed": {
+      "name": "慶典落幕",
+      "text": "你和左右兩位各喝 1"
+    }
+  },
+  {
+    "templateId": "WANDS_05",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 5,
+    "rankName": "五",
+    "name": "權杖五",
+    "meaning": {
+      "upright": "混戰",
+      "reversed": "避開衝突"
+    },
+    "upright": {
+      "name": "群杖亂舞",
+      "text": "所有活人各擲 D8，最低者失去 1 生命"
+    },
+    "reversed": {
+      "name": "鳴金收兵",
+      "text": "醉意 −2，到你下次行動前不會成為任何對決的對手"
+    }
+  },
+  {
+    "templateId": "WANDS_06",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 6,
+    "rankName": "六",
+    "name": "權杖六",
+    "meaning": {
+      "upright": "凱旋",
+      "reversed": "跌落神壇"
+    },
+    "upright": {
+      "name": "桂冠凱旋",
+      "text": "得 2 晶石，其他所有玩家各喝 1"
+    },
+    "reversed": {
+      "name": "落馬蒙塵",
+      "text": "綜合分數最高時失去 4 晶石，否則失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "WANDS_07",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 7,
+    "rankName": "七",
+    "name": "權杖七",
+    "meaning": {
+      "upright": "堅守",
+      "reversed": "被壓垮"
+    },
+    "upright": {
+      "name": "孤崖死守",
+      "text": "到你下次行動前，對決落敗時生命損失減少 2"
+    },
+    "reversed": {
+      "name": "寡不敵眾",
+      "text": "失去 1 生命，並棄掉 1 張道具"
+    }
+  },
+  {
+    "templateId": "WANDS_08",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 8,
+    "rankName": "八",
+    "name": "權杖八",
+    "meaning": {
+      "upright": "迅速",
+      "reversed": "延誤"
+    },
+    "upright": {
+      "name": "八杖流星",
+      "text": "立即前進 5 格並觸發"
+    },
+    "reversed": {
+      "name": "箭滯半空",
+      "text": "下次行動暫停"
+    }
+  },
+  {
+    "templateId": "WANDS_09",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 9,
+    "rankName": "九",
+    "name": "權杖九",
+    "meaning": {
+      "upright": "最後防線",
+      "reversed": "筋疲力竭"
+    },
+    "upright": {
+      "name": "傷兵堅守",
+      "text": "生命低於一半時回 2 生命，否則回 1 生命"
+    },
+    "reversed": {
+      "name": "力竭棄守",
+      "text": "失去 1 生命，並喝 1"
+    }
+  },
+  {
+    "templateId": "WANDS_10",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 10,
+    "rankName": "十",
+    "name": "權杖十",
+    "meaning": {
+      "upright": "重擔",
+      "reversed": "卸下重擔"
+    },
+    "upright": {
+      "name": "負薪前行",
+      "text": "失去 2 晶石，或下次行動暫停，二選一"
+    },
+    "reversed": {
+      "name": "卸下行囊",
+      "text": "棄掉任意張道具，每張回 1 生命"
+    }
+  },
+  {
+    "templateId": "WANDS_11",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 11,
+    "rankName": "侍從",
+    "name": "權杖侍從",
+    "meaning": {
+      "upright": "熱情探索",
+      "reversed": "壞消息"
+    },
+    "upright": {
+      "name": "沙漠探路",
+      "text": "抽 1 張道具"
+    },
+    "reversed": {
+      "name": "噩耗傳來",
+      "text": "喝 1"
+    }
+  },
+  {
+    "templateId": "WANDS_12",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 12,
+    "rankName": "騎士",
+    "name": "權杖騎士",
+    "meaning": {
+      "upright": "冒險",
+      "reversed": "半途而廢"
+    },
+    "upright": {
+      "name": "策馬遠征",
+      "text": "移動到前方最近的冒險者工會或神殿並觸發"
+    },
+    "reversed": {
+      "name": "半途折返",
+      "text": "後退 3 格，不觸發"
+    }
+  },
+  {
+    "templateId": "WANDS_13",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 13,
+    "rankName": "皇后",
+    "name": "權杖皇后",
+    "meaning": {
+      "upright": "自信魅力",
+      "reversed": "嫉妒"
+    },
+    "upright": {
+      "name": "向日之后",
+      "text": "指定一位玩家，他選擇給你 1 張道具或 1 晶石"
+    },
+    "reversed": {
+      "name": "妒火中燒",
+      "text": "你喝 1，晶石最多的玩家喝 2"
+    }
+  },
+  {
+    "templateId": "WANDS_14",
+    "suit": "WANDS",
+    "suitName": "權杖",
+    "rank": 14,
+    "rankName": "國王",
+    "name": "權杖國王",
+    "meaning": {
+      "upright": "領袖號召",
+      "reversed": "專橫"
+    },
+    "upright": {
+      "name": "烈焰號令",
+      "text": "其他所有玩家各自選擇：給你 2 晶石，或喝 1"
+    },
+    "reversed": {
+      "name": "眾叛親離",
+      "text": "失去 2 晶石，並喝 1"
+    }
+  },
+  {
+    "templateId": "PENTACLES_01",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 1,
+    "rankName": "王牌",
+    "name": "錢幣王牌",
+    "meaning": {
+      "upright": "新財源",
+      "reversed": "錯失財機"
+    },
+    "upright": {
+      "name": "天賜金盤",
+      "text": "得 2 晶石"
+    },
+    "reversed": {
+      "name": "金沙流逝",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_02",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 2,
+    "rankName": "二",
+    "name": "錢幣二",
+    "meaning": {
+      "upright": "靈活平衡",
+      "reversed": "手忙腳亂"
+    },
+    "upright": {
+      "name": "雙輪浪舞",
+      "text": "三選一：得 2 晶石、回 1 生命或醉意 −1"
+    },
+    "reversed": {
+      "name": "雙輪失衡",
+      "text": "隨機棄掉 1 張道具"
+    }
+  },
+  {
+    "templateId": "PENTACLES_03",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 3,
+    "rankName": "三",
+    "name": "錢幣三",
+    "meaning": {
+      "upright": "團隊合作",
+      "reversed": "合作破局"
+    },
+    "upright": {
+      "name": "匠心共築",
+      "text": "你和一位玩家各抽 1 張道具"
+    },
+    "reversed": {
+      "name": "各執一詞",
+      "text": "你和一位玩家各失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_04",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 4,
+    "rankName": "四",
+    "name": "錢幣四",
+    "meaning": {
+      "upright": "守財",
+      "reversed": "揮霍"
+    },
+    "upright": {
+      "name": "緊握晶石",
+      "text": "到你下次行動前晶石與道具不會被奪走，但不能購買（免費拿取不算購買）"
+    },
+    "reversed": {
+      "name": "千金散盡",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_05",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 5,
+    "rankName": "五",
+    "name": "錢幣五",
+    "meaning": {
+      "upright": "貧困",
+      "reversed": "雪中送炭"
+    },
+    "upright": {
+      "name": "雪夜窗外",
+      "text": "失去 2 晶石；沒有晶石則失去 1 生命"
+    },
+    "reversed": {
+      "name": "雪中送炭",
+      "text": "晶石最多的玩家給你 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_06",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 6,
+    "rankName": "六",
+    "name": "錢幣六",
+    "meaning": {
+      "upright": "施與受",
+      "reversed": "不平等交易"
+    },
+    "upright": {
+      "name": "秤上施恩",
+      "text": "晶石最多者給最少者 2 晶石，你也得 2 晶石"
+    },
+    "reversed": {
+      "name": "秤桿傾斜",
+      "text": "你給晶石最多的玩家 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_07",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 7,
+    "rankName": "七",
+    "name": "錢幣七",
+    "meaning": {
+      "upright": "等待收成",
+      "reversed": "投資失利"
+    },
+    "upright": {
+      "name": "靜待豐收",
+      "text": "可以放棄下次行動，換得 4 晶石"
+    },
+    "reversed": {
+      "name": "揠苗助長",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_08",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 8,
+    "rankName": "八",
+    "name": "錢幣八",
+    "meaning": {
+      "upright": "勤奮精進",
+      "reversed": "敷衍"
+    },
+    "upright": {
+      "name": "燈下精工",
+      "text": "抽 2 張道具，保留 1 張"
+    },
+    "reversed": {
+      "name": "草率了事",
+      "text": "棄掉 1 張道具"
+    }
+  },
+  {
+    "templateId": "PENTACLES_09",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 9,
+    "rankName": "九",
+    "name": "錢幣九",
+    "meaning": {
+      "upright": "富足",
+      "reversed": "坐吃山空"
+    },
+    "upright": {
+      "name": "莊園閒步",
+      "text": "得 2 晶石，並回 1 生命"
+    },
+    "reversed": {
+      "name": "金籠空鳴",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_10",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 10,
+    "rankName": "十",
+    "name": "錢幣十",
+    "meaning": {
+      "upright": "家業傳承",
+      "reversed": "家業崩壞"
+    },
+    "upright": {
+      "name": "家業長青",
+      "text": "每間酒館各得 1 晶石；可用折扣價買下任一間無主酒館"
+    },
+    "reversed": {
+      "name": "家道中落",
+      "text": "失去 1 間酒館或 2 晶石，二選一"
+    }
+  },
+  {
+    "templateId": "PENTACLES_11",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 11,
+    "rankName": "侍從",
+    "name": "錢幣侍從",
+    "meaning": {
+      "upright": "務實學習",
+      "reversed": "遊手好閒"
+    },
+    "upright": {
+      "name": "掌心觀金",
+      "text": "從黑市陳列免費拿 1 張普通道具"
+    },
+    "reversed": {
+      "name": "虛擲光陰",
+      "text": "失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "PENTACLES_12",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 12,
+    "rankName": "騎士",
+    "name": "錢幣騎士",
+    "meaning": {
+      "upright": "穩健可靠",
+      "reversed": "停滯不前"
+    },
+    "upright": {
+      "name": "黑馬穩行",
+      "text": "前進 3 格並觸發，並得 2 晶石"
+    },
+    "reversed": {
+      "name": "原地踏步",
+      "text": "下次行動暫停"
+    }
+  },
+  {
+    "templateId": "PENTACLES_13",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 13,
+    "rankName": "皇后",
+    "name": "錢幣皇后",
+    "meaning": {
+      "upright": "豐饒照料",
+      "reversed": "只顧錢財"
+    },
+    "upright": {
+      "name": "花園慈母",
+      "text": "回 1 生命，並得 2 晶石"
+    },
+    "reversed": {
+      "name": "金迷心竅",
+      "text": "得 2 晶石，但喝 2"
+    }
+  },
+  {
+    "templateId": "PENTACLES_14",
+    "suit": "PENTACLES",
+    "suitName": "錢幣",
+    "rank": 14,
+    "rankName": "國王",
+    "name": "錢幣國王",
+    "meaning": {
+      "upright": "商業巨頭",
+      "reversed": "貪婪固執"
+    },
+    "upright": {
+      "name": "金藤王座",
+      "text": "用折扣價買下一位玩家的一間酒館，錢付給他，他不能拒絕"
+    },
+    "reversed": {
+      "name": "貪婪之冠",
+      "text": "失去 2 晶石，或棄掉 2 張道具，二選一"
+    }
+  }
+]

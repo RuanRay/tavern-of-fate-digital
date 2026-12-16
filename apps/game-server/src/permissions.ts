@@ -1,0 +1,65 @@
+/**
+ * 權限表（規格書 §3.2）。每個 C2S 事件允許哪些身分送出，集中在這一張表，handler 裡不再另外判斷。
+ * - ANY：任何手機連線（含尚未入座）
+ * - SEATED：已入座的玩家（房主也算）
+ * - HOST：房主
+ * - SCREEN：大螢幕
+ * 大螢幕只能送標了 SCREEN 的指令。
+ */
+import type { C2SEventName } from '@tavern/protocol';
+
+export type Role = 'SCREEN' | 'HOST' | 'SEATED' | 'ANY';
+
+export const PERMISSIONS: Record<C2SEventName, readonly Role[]> = {
+  C2S_HELLO: ['ANY', 'SCREEN'],
+  C2S_JOIN_ROOM: ['ANY'],
+  C2S_RECLAIM_SEAT: ['ANY'],
+  C2S_PICK_ROLE: ['SEATED'],
+  C2S_HOST_UPDATE_LOBBY: ['HOST'],
+  C2S_HOST_START_GAME: ['HOST'],
+  C2S_HOST_RESUME_SAVE: ['HOST'],
+  C2S_HOST_DISCARD_RESUME: ['HOST'],
+  C2S_HOST_SEAT_TAKEOVER: ['HOST'],
+  C2S_HOST_SET_BOT: ['HOST'],
+  C2S_CLAIM_SEAT_TAKEOVER: ['ANY'],
+  C2S_ACTION: ['SEATED'],
+  C2S_DECISION_RESPONSE: ['SEATED'],
+  C2S_DUEL_REPORT: ['SEATED'],
+  C2S_DUEL_OPEN_CUPS: ['SEATED'],
+  // 房主是對決當事人時改由指定玩家裁決（§10.4），接上引擎時（P2-02）再放寬
+  C2S_HOST_DUEL_VERDICT: ['HOST'],
+  C2S_SCRIPT_ACK: ['SCREEN'],
+  C2S_SET_REACTION_PREFS: ['SEATED'],
+  C2S_HOST_LIST_SAVES: ['HOST'],
+  C2S_HOST_DELETE_SAVE: ['HOST'],
+  C2S_HOST_SET_RETENTION: ['HOST'],
+  C2S_GET_MY_RECORDS: ['ANY'],
+  C2S_DELETE_MY_RECORDS: ['ANY'],
+  C2S_CREATE_PROFILE_TRANSFER: ['ANY'],
+  C2S_LIST_PROFILES: ['ANY'],
+  C2S_LINK_PROFILE: ['ANY'],
+  C2S_SET_PROFILE_PIN: ['ANY'],
+  C2S_HOST_RESET_PROFILE_PIN: ['HOST'],
+  C2S_HOST_PAUSE: ['HOST'],
+  C2S_HOST_END_GAME: ['HOST'],
+  C2S_HOST_UNDO: ['HOST'],
+  C2S_BUG_REPORT: ['ANY'],
+  C2S_SCREEN_SNAPSHOT: ['SCREEN'],
+  C2S_HOST_SET_AUDIO: ['HOST', 'SCREEN'],
+  C2S_REQUEST_MIDGAME_JOIN: ['ANY'],
+  C2S_HOST_ANSWER_JOIN: ['HOST'],
+  C2S_HOST_CLEAR_ALL_RECORDS: ['HOST'],
+};
+
+/** 一條連線目前擁有的身分 */
+export function rolesOf(conn: { role: 'SCREEN' | 'MOBILE'; seated: boolean; host: boolean }) {
+  const roles = new Set<Role>();
+  if (conn.role === 'SCREEN') return roles.add('SCREEN');
+  roles.add('ANY');
+  if (conn.seated) roles.add('SEATED');
+  if (conn.host) roles.add('HOST');
+  return roles;
+}
+
+export const isAllowed = (event: C2SEventName, roles: Set<Role>) =>
+  PERMISSIONS[event].some((r) => roles.has(r));

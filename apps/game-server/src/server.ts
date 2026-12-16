@@ -3,12 +3,12 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server } from 'socket.io';
 import {
-  CommandEnvelopeSchema,
   PROTOCOL_VERSION,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@tavern/protocol';
-import { z } from 'zod';
+import { dispatch, type ConnData } from './commands.ts';
+import { Room, type Seat } from './room.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 
 export interface GameServerOptions {
@@ -19,11 +19,16 @@ export interface GameServerOptions {
   allowCors?: boolean;
   /** 只供端對端測試固定大螢幕密鑰；正常執行時每次啟動隨機產生 */
   screenKey?: string;
+  /** 房間 PIN；不給時隨機產生 */
+  roomPin?: string;
+  /** 時鐘（PIN 鎖定計時用），測試可替換 */
+  now?: () => number;
 }
 
 export interface GameServer {
   http: HttpServer;
-  io: Server<ClientToServerEvents, ServerToClientEvents>;
+  io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, ConnData>;
+  room: Room;
   /** 大螢幕的一次性密鑰（規格書 §3.1），只接受 localhost 連線 */
   screenKey: string;
   port: number;
@@ -31,18 +36,32 @@ export interface GameServer {
 }
 
 const LOCALHOST = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-const HelloSchema = CommandEnvelopeSchema(z.object({}).strict());
+
+const conn = (role: ConnData['role'], playerId: string | null): ConnData => ({
+  role,
+  playerId,
+  results: new Map(),
+  pinFails: 0,
+  lockedUntil: 0,
+});
 
 export async function startGameServer(options: GameServerOptions): Promise<GameServer> {
   const screenKey = options.screenKey ?? randomBytes(16).toString('hex');
   const mounts = options.staticMounts ?? [];
+  const room = new Room(options.roomPin);
+  const now = options.now ?? Date.now;
 
   const http = createServer((req, res) => {
     if (serveStatic(mounts, req, res)) return;
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('找不到頁面');
   });
 
-  const io = new Server<ClientToServerEvents, ServerToClientEvents>(http, {
+  const io = new Server<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    Record<string, never>,
+    ConnData
+  >(http, {
     pingInterval: 5000,
     pingTimeout: 10000,
     ...(options.allowCors ? { cors: { origin: true } } : {}),
@@ -56,29 +75,38 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         next(new Error('FORBIDDEN'));
         return;
       }
-      socket.data = { role: 'SCREEN' };
+      socket.data = conn('SCREEN', null);
     } else {
-      socket.data = { role: 'MOBILE' };
+      // sessionToken 對得上座位就直接回到原座位；對不上視為尚未入座
+      const token = auth['sessionToken'];
+      const seat = typeof token === 'string' ? room.byToken(token) : undefined;
+      socket.data = conn('MOBILE', seat?.playerId ?? null);
     }
     next();
   });
 
   io.on('connection', (socket) => {
-    const role = (socket.data as { role: 'SCREEN' | 'MOBILE' }).role;
+    const data = socket.data;
     socket.emit('S2C_SERVER_INFO', {
       protocolVersion: PROTOCOL_VERSION,
-      role,
+      role: data.role,
       serverTime: Date.now(),
     });
+    const welcome = (seat: Seat) => {
+      socket.emit('S2C_WELCOME', {
+        playerId: seat.playerId,
+        seatIndex: seat.seatIndex,
+        sessionToken: seat.sessionToken,
+        isHost: seat.isHost,
+        profileId: seat.profileId,
+      });
+    };
+    const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
+    if (reconnected) welcome(reconnected);
 
-    socket.on('C2S_HELLO', (msg, ack) => {
-      if (typeof ack !== 'function') return;
-      const parsed = HelloSchema.safeParse(msg);
-      ack(
-        parsed.success
-          ? { ok: true, stateVersion: 0 }
-          : { ok: false, code: 'INVALID', message: '格式錯誤' },
-      );
+    // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
+    socket.onAny((event: string, ...args: unknown[]) => {
+      dispatch({ room, conn: data, now, welcome }, event, args[0], args[1]);
     });
   });
 
@@ -90,6 +118,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   return {
     http,
     io,
+    room,
     screenKey,
     port,
     close: () =>

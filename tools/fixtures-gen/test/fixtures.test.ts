@@ -155,5 +155,5 @@ describe('protocol fixtures (P1-38)', () => {
       expect(JSON.parse(disk)).toEqual(data);
       expect(JSON.stringify(second.files[name])).toBe(JSON.stringify(data));
     }
-  });
+  }, 60_000); // 產生兩次完整 fixtures；CI 機器約 7 秒
 });

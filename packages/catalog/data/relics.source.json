@@ -1,0 +1,23 @@
+[
+  {
+    "id": "MORNINGSTAR_CHALICE",
+    "name": "晨星聖杯",
+    "price": 17,
+    "scoreValue": 19,
+    "holdEffect": "每次被要求喝時少喝 1（最少 0）；斷片時抽到的小牌由自己決定，不交給下家"
+  },
+  {
+    "id": "POPE_TWIN_KEYS",
+    "name": "教皇雙鑰",
+    "price": 15,
+    "scoreValue": 17,
+    "holdEffect": "經過冒險者工會時免費取得道具牌庫頂 1 張（不用付 5 晶石）"
+  },
+  {
+    "id": "STARSHARD_CROWN",
+    "name": "星骸天冠",
+    "price": 19,
+    "scoreValue": 21,
+    "holdEffect": "每次星座切換時回 3 生命"
+  }
+]

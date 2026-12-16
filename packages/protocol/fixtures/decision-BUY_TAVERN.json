@@ -1,0 +1,25 @@
+{
+  "decisionId": "d16",
+  "responderPlayerId": "p1",
+  "subjectPlayerId": "p1",
+  "kind": "BUY_TAVERN",
+  "prompt": "要買下「白鴿酒窖」嗎？",
+  "options": [
+    {
+      "id": "NONE",
+      "label": "不買"
+    },
+    {
+      "id": "BUY",
+      "label": "買下（4 晶石）",
+      "costly": true
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "NONE",
+  "timeoutMs": 30000,
+  "public": true
+}

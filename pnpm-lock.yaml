@@ -170,6 +170,18 @@ importers:
         specifier: 4.23.16
         version: 4.23.16
 
+  tools/fixtures-gen:
+    dependencies:
+      '@tavern/game-rules':
+        specifier: workspace:*
+        version: link:../../packages/game-rules
+      '@tavern/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      tsx:
+        specifier: 4.23.16
+        version: 4.23.16
+
   tools/simulator:
     dependencies:
       '@tavern/game-rules':

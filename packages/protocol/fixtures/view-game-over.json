@@ -1,0 +1,486 @@
+{
+  "phase": "GAME_OVER",
+  "paused": false,
+  "screenOnline": true,
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "lobby": null,
+  "game": {
+    "turnOwnerId": "p2",
+    "turnStep": "GAME_OVER",
+    "actionCount": 67,
+    "isFinalRound": false,
+    "startingPlayerId": "p4",
+    "moon": {
+      "position": 4,
+      "max": 12
+    },
+    "constellation": {
+      "active": "ARIES",
+      "revealedCount": 6,
+      "total": 8
+    },
+    "players": [
+      {
+        "id": "p4",
+        "nickname": "玩家4",
+        "seatIndex": 1,
+        "roleId": "PRIEST",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 2,
+        "isGhost": true,
+        "hp": 0,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 0,
+        "soulFire": 6,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p3",
+        "nickname": "玩家3",
+        "seatIndex": 2,
+        "roleId": "TEMPLAR",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 12,
+        "isGhost": true,
+        "hp": 0,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 0,
+        "soulFire": 0,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": true,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p2",
+        "nickname": "玩家2",
+        "seatIndex": 3,
+        "roleId": "MERCHANT",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 3,
+        "isGhost": false,
+        "hp": 7,
+        "maxHp": 7,
+        "drunk": 2,
+        "crystals": 13,
+        "soulFire": 0,
+        "itemCount": 1,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 24,
+        "skillUsedThisLap": false,
+        "tavernCount": 3,
+        "fullDistricts": ["PENTACLES_ST"],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p1",
+        "nickname": "玩家1",
+        "seatIndex": 4,
+        "roleId": "RANGER",
+        "isHost": true,
+        "connected": true,
+        "bot": false,
+        "tileId": 19,
+        "isGhost": true,
+        "hp": 0,
+        "maxHp": 7,
+        "drunk": 0,
+        "crystals": 0,
+        "soulFire": 0,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      }
+    ],
+    "taverns": [
+      {
+        "tileId": 1,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 4,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 10,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 12,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 15,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 17,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 22,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 24,
+        "ownerId": "p2",
+        "willProtected": false
+      }
+    ],
+    "traps": [0],
+    "blackMarket": [
+      {
+        "id": "i42",
+        "kind": "ITEM",
+        "templateId": "ITEM_28_DRUNKARDS_BILL",
+        "price": 5
+      },
+      {
+        "id": "i73",
+        "kind": "ITEM",
+        "templateId": "ITEM_04_GIANT_DIE",
+        "price": 3
+      },
+      {
+        "id": "i64",
+        "kind": "ITEM",
+        "templateId": "ITEM_34_POWDER_KEG",
+        "price": 7
+      },
+      {
+        "id": "i50",
+        "kind": "ITEM",
+        "templateId": "ITEM_39_GRAVE_BELL",
+        "price": 5
+      }
+    ],
+    "droppedRelics": [],
+    "deckCounts": {
+      "minor": 41,
+      "major": 21,
+      "item": 69
+    },
+    "dice": null,
+    "duel": null,
+    "waiting": {
+      "kind": "NONE"
+    },
+    "proxy": null,
+    "result": {
+      "victoryType": "ELIMINATION",
+      "winnerIds": ["p2"],
+      "scoreboard": [
+        {
+          "playerId": "p2",
+          "nickname": "玩家2",
+          "crystals": 13,
+          "tavernValue": 11,
+          "relicValue": 0,
+          "total": 24,
+          "drunk": 2,
+          "isGhost": false,
+          "rank": 1
+        },
+        {
+          "playerId": "p4",
+          "nickname": "玩家4",
+          "crystals": 0,
+          "tavernValue": 0,
+          "relicValue": 0,
+          "total": 0,
+          "drunk": 0,
+          "isGhost": true,
+          "rank": 2
+        },
+        {
+          "playerId": "p3",
+          "nickname": "玩家3",
+          "crystals": 0,
+          "tavernValue": 0,
+          "relicValue": 0,
+          "total": 0,
+          "drunk": 0,
+          "isGhost": true,
+          "rank": 2
+        },
+        {
+          "playerId": "p1",
+          "nickname": "玩家1",
+          "crystals": 0,
+          "tavernValue": 0,
+          "relicValue": 0,
+          "total": 0,
+          "drunk": 0,
+          "isGhost": true,
+          "rank": 2
+        }
+      ],
+      "stats": {
+        "durationText": "18 分",
+        "turnText": "16 輪（67 次行動）",
+        "duelCount": 12,
+        "totalDrinks": 26,
+        "topDrinkers": {
+          "playerIds": ["p1"],
+          "value": 11
+        },
+        "topBlackouts": {
+          "playerIds": ["p2", "p1"],
+          "value": 1
+        },
+        "perPlayer": {
+          "p4": {
+            "drinks": 3,
+            "blackouts": 0,
+            "deaths": 1,
+            "duelsWon": 1,
+            "duelsLost": 4
+          },
+          "p3": {
+            "drinks": 3,
+            "blackouts": 0,
+            "deaths": 2,
+            "duelsWon": 1,
+            "duelsLost": 5
+          },
+          "p2": {
+            "drinks": 9,
+            "blackouts": 1,
+            "deaths": 0,
+            "duelsWon": 6,
+            "duelsLost": 0
+          },
+          "p1": {
+            "drinks": 11,
+            "blackouts": 1,
+            "deaths": 1,
+            "duelsWon": 4,
+            "duelsLost": 3
+          }
+        },
+        "partial": false
+      }
+    }
+  },
+  "log": [
+    {
+      "seq": 564,
+      "text": "玩家3贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 569,
+      "text": "玩家1失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 572,
+      "text": "玩家1喝 1（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 576,
+      "text": "試煉之地：玩家3 對決 玩家1",
+      "tone": "INFO"
+    },
+    {
+      "seq": 577,
+      "text": "玩家3擲出 1：拔劍決鬥",
+      "tone": "INFO"
+    },
+    {
+      "seq": 580,
+      "text": "玩家1贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 583,
+      "text": "玩家3失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 586,
+      "text": "玩家3喝 1（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 593,
+      "text": "玩家2喝 1（墓園）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 597,
+      "text": "玩家1使用「冥河渡資」",
+      "tone": "INFO",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_42_STYX_FARE"
+      }
+    },
+    {
+      "seq": 603,
+      "text": "玩家1抽到「錢幣皇后」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "PENTACLES_13",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 607,
+      "text": "玩家1喝 2（錢幣皇后逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 613,
+      "text": "亡魂對決：玩家4 對決 玩家2",
+      "tone": "INFO"
+    },
+    {
+      "seq": 614,
+      "text": "玩家4擲出 7：騙子骰",
+      "tone": "INFO"
+    },
+    {
+      "seq": 619,
+      "text": "玩家2贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 626,
+      "text": "玩家3取得 1 張道具（冒險者工會）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 633,
+      "text": "玩家2抽到「聖杯六」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "CUPS_06",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 651,
+      "text": "玩家3抽到「寶劍騎士」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "SWORDS_12",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 653,
+      "text": "寶劍騎士逆位：玩家3 對決 玩家1",
+      "tone": "INFO"
+    },
+    {
+      "seq": 654,
+      "text": "玩家3擲出 2：符文猜拳",
+      "tone": "INFO"
+    },
+    {
+      "seq": 657,
+      "text": "玩家1贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 660,
+      "text": "玩家3失去 1 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 666,
+      "text": "玩家3死了，成為亡魂（魂火 0）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 669,
+      "text": "星座切換：牡羊（＋移動時可以多走 1 格／－移動擲出 1 的人，必須和最近的玩家對決）",
+      "tone": "INFO",
+      "card": {
+        "kind": "CONSTELLATION",
+        "templateId": "ARIES"
+      }
+    },
+    {
+      "seq": 676,
+      "text": "試煉之地：玩家2 對決 玩家1",
+      "tone": "INFO"
+    },
+    {
+      "seq": 677,
+      "text": "玩家2擲出 5：骰子對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 682,
+      "text": "玩家2贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 685,
+      "text": "玩家1失去 1 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 693,
+      "text": "玩家1死了，成為亡魂（魂火 0）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 708,
+      "text": "其他人都還是亡魂，玩家2淘汰勝利！",
+      "tone": "GOOD"
+    }
+  ],
+  "endCountdown": null,
+  "resumeWaiting": null
+}

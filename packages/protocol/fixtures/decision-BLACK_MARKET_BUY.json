@@ -1,0 +1,70 @@
+{
+  "decisionId": "d31",
+  "responderPlayerId": "p2",
+  "subjectPlayerId": "p2",
+  "kind": "BLACK_MARKET_BUY",
+  "prompt": "經過黑市：要買 1 樣東西嗎？（付原價）",
+  "options": [
+    {
+      "id": "NONE",
+      "label": "不買"
+    },
+    {
+      "id": "i55",
+      "label": "守護符文（5 晶石）",
+      "detail": "護送中的持有者專用：避開一次對決",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_31_GUARDIAN_RUNE"
+      },
+      "costly": false
+    },
+    {
+      "id": "i78",
+      "label": "酒館地契（3 晶石）",
+      "detail": "買酒館時便宜 2",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_20_TAVERN_DEED"
+      },
+      "costly": false
+    },
+    {
+      "id": "i71",
+      "label": "酒館地契（3 晶石）",
+      "detail": "買酒館時便宜 2",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_20_TAVERN_DEED"
+      },
+      "costly": false
+    },
+    {
+      "id": "i42",
+      "label": "醉鬼的帳單（5 晶石）",
+      "detail": "被要求喝時改由你指定的玩家代喝",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_28_DRUNKARDS_BILL"
+      },
+      "costly": false
+    },
+    {
+      "id": "i69",
+      "label": "替身人偶（7 晶石）",
+      "detail": "將死亡時改為留 1 生命",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_33_SUBSTITUTE_DOLL"
+      },
+      "costly": true
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "NONE",
+  "timeoutMs": 30000,
+  "public": true
+}

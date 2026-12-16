@@ -1,0 +1,402 @@
+{
+  "phase": "IN_GAME",
+  "paused": false,
+  "screenOnline": true,
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "lobby": null,
+  "game": {
+    "turnOwnerId": "p2",
+    "turnStep": "TURN_END",
+    "actionCount": 43,
+    "isFinalRound": false,
+    "startingPlayerId": "p4",
+    "moon": {
+      "position": 6,
+      "max": 12
+    },
+    "constellation": {
+      "active": "LIBRA",
+      "revealedCount": 4,
+      "total": 8
+    },
+    "players": [
+      {
+        "id": "p4",
+        "nickname": "玩家4",
+        "seatIndex": 1,
+        "roleId": "PRIEST",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 14,
+        "isGhost": true,
+        "hp": 0,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 0,
+        "soulFire": 2,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p3",
+        "nickname": "玩家3",
+        "seatIndex": 2,
+        "roleId": "TEMPLAR",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 13,
+        "isGhost": true,
+        "hp": 0,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 0,
+        "soulFire": 6,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": true,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p2",
+        "nickname": "玩家2",
+        "seatIndex": 3,
+        "roleId": "MERCHANT",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 15,
+        "isGhost": false,
+        "hp": 7,
+        "maxHp": 7,
+        "drunk": 5,
+        "crystals": 3,
+        "soulFire": 0,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 14,
+        "skillUsedThisLap": true,
+        "tavernCount": 3,
+        "fullDistricts": ["PENTACLES_ST"],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p1",
+        "nickname": "玩家1",
+        "seatIndex": 4,
+        "roleId": "RANGER",
+        "isHost": true,
+        "connected": true,
+        "bot": false,
+        "tileId": 10,
+        "isGhost": false,
+        "hp": 3,
+        "maxHp": 7,
+        "drunk": 2,
+        "crystals": 4,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 12,
+        "skillUsedThisLap": false,
+        "tavernCount": 2,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      }
+    ],
+    "taverns": [
+      {
+        "tileId": 1,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 4,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 10,
+        "ownerId": "p1",
+        "willProtected": false
+      },
+      {
+        "tileId": 12,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 15,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 17,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 22,
+        "ownerId": "p1",
+        "willProtected": false
+      },
+      {
+        "tileId": 24,
+        "ownerId": "p2",
+        "willProtected": false
+      }
+    ],
+    "traps": [0],
+    "blackMarket": [
+      {
+        "id": "i42",
+        "kind": "ITEM",
+        "templateId": "ITEM_28_DRUNKARDS_BILL",
+        "price": 5
+      },
+      {
+        "id": "i69",
+        "kind": "ITEM",
+        "templateId": "ITEM_33_SUBSTITUTE_DOLL",
+        "price": 7
+      },
+      {
+        "id": "i73",
+        "kind": "ITEM",
+        "templateId": "ITEM_04_GIANT_DIE",
+        "price": 3
+      },
+      {
+        "id": "i76",
+        "kind": "ITEM",
+        "templateId": "ITEM_16_HEALING_POTION",
+        "price": 3
+      }
+    ],
+    "droppedRelics": [],
+    "deckCounts": {
+      "minor": 45,
+      "major": 21,
+      "item": 72
+    },
+    "dice": null,
+    "duel": null,
+    "waiting": {
+      "kind": "DECISION",
+      "playerId": "p1",
+      "prompt": "要不要把牌轉 180 度？"
+    },
+    "proxy": {
+      "responderId": "p1",
+      "subjectId": "p2"
+    },
+    "result": null
+  },
+  "log": [
+    {
+      "seq": 310,
+      "text": "玩家1抽到「權杖王牌」正位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "WANDS_01",
+        "orientation": "UPRIGHT"
+      }
+    },
+    {
+      "seq": 314,
+      "text": "試煉之地：玩家1 對決 玩家4",
+      "tone": "INFO"
+    },
+    {
+      "seq": 315,
+      "text": "玩家1擲出 7：騙子骰",
+      "tone": "INFO"
+    },
+    {
+      "seq": 320,
+      "text": "玩家1贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 323,
+      "text": "玩家4失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 326,
+      "text": "玩家4喝 1（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 328,
+      "text": "玩家1打出大牌「節制」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MAJOR",
+        "templateId": "MAJOR_14_TEMPERANCE",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 331,
+      "text": "玩家1喝 2（節制逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 339,
+      "text": "玩家4抽到「權杖九」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "WANDS_09",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 341,
+      "text": "玩家4失去 1 生命（權杖九逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 347,
+      "text": "玩家4死了，成為亡魂（魂火 1）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 349,
+      "text": "亡魂對決：玩家4 對決 玩家2",
+      "tone": "INFO"
+    },
+    {
+      "seq": 350,
+      "text": "玩家4擲出 2：符文猜拳",
+      "tone": "INFO"
+    },
+    {
+      "seq": 353,
+      "text": "玩家2贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 365,
+      "text": "玩家2在修道院靜修：醉意 −2，到下次行動前不會成為對決對手",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 366,
+      "text": "玩家2：「親兄弟，明算帳。」（收租）",
+      "tone": "INFO"
+    },
+    {
+      "seq": 374,
+      "text": "玩家1抽到「聖杯皇后」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "CUPS_13",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 377,
+      "text": "玩家1喝 2（聖杯皇后逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 380,
+      "text": "玩家2喝 2（聖杯皇后逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 396,
+      "text": "玩家2取得 1 張道具（經過工會）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 399,
+      "text": "玩家2喝 1（墓園）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 401,
+      "text": "玩家2使用「招魂香」",
+      "tone": "INFO",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_37_SOUL_INCENSE"
+      }
+    },
+    {
+      "seq": 408,
+      "text": "玩家1在修道院靜修：醉意 −2，到下次行動前不會成為對決對手",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 415,
+      "text": "星座切換：天秤（＋移動擲骰後可以把點數改成 9 − x（改骰型時為「該骰最大值 +1 − x」）／－移動擲出 4 或 5 的人喝 1）",
+      "tone": "INFO",
+      "card": {
+        "kind": "CONSTELLATION",
+        "templateId": "LIBRA"
+      }
+    },
+    {
+      "seq": 424,
+      "text": "玩家2喝 1（玩家3作祟）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 437,
+      "text": "玩家1取得 1 張道具（經過工會）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 440,
+      "text": "玩家1買下「烈焰麥酒館」（5 晶石）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 456,
+      "text": "玩家2喝 1（天秤負面：擲出 4 或 5）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 461,
+      "text": "玩家2買下「金秤酒肆」（4 晶石）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 463,
+      "text": "玩家2斷片了，由玩家1替他決定",
+      "tone": "BAD"
+    }
+  ],
+  "endCountdown": null,
+  "resumeWaiting": null
+}

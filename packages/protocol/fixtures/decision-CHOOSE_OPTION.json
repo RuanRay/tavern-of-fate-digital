@@ -1,0 +1,20 @@
+{
+  "decisionId": "d2",
+  "responderPlayerId": "p4",
+  "subjectPlayerId": "p4",
+  "kind": "CHOOSE_OPTION",
+  "prompt": "擲出 3，要調整嗎？（可複選，也可都不選）",
+  "options": [
+    {
+      "id": "PISCES",
+      "label": "雙魚：往反方向走"
+    }
+  ],
+  "pick": {
+    "min": 0,
+    "max": 1
+  },
+  "defaultOptionId": "",
+  "timeoutMs": 30000,
+  "public": true
+}

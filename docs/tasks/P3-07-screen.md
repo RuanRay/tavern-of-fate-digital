@@ -13,7 +13,7 @@
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §11
 - `docs/UI規範/命運酒館_UI設計規範_客製版.md`
-- Design 畫布（大螢幕、手機各畫面示意）：https://claude.ai/artifact/HRmWsRD2vwMhna5VgnNfFo
+- `docs/UI示意/`（畫面示意截圖與 HTML，見其 README）
 - CLAUDE.md §5 Phaser 4 注意事項
 
 ## 輸入輸出合約

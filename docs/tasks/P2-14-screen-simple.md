@@ -13,7 +13,7 @@
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §11.2、§11.3、§11.6
 - `docs/UI規範/命運酒館_UI設計規範_客製版.md`
-- Design 畫布（大螢幕、手機各畫面示意）：https://claude.ai/artifact/HRmWsRD2vwMhna5VgnNfFo（主畫面 v12：玩家卡 384×264、間距 16、Y 48 起；左下事件紀錄、右下回合資訊）
+- `docs/UI示意/`（畫面示意截圖與 HTML，見其 README）（主畫面 v12：玩家卡 384×264、間距 16、Y 48 起；左下事件紀錄、右下回合資訊）
 - CLAUDE.md §5 Phaser 4 注意事項
 
 ## 輸入輸出合約

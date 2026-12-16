@@ -13,7 +13,7 @@
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §4.4
 - `packages/protocol/src/decision.ts`
-- Design 畫布（大螢幕、手機各畫面示意）：https://claude.ai/artifact/HRmWsRD2vwMhna5VgnNfFo
+- `docs/UI示意/`（畫面示意截圖與 HTML，見其 README）
 
 ## 輸入輸出合約
 送 `C2S_DECISION_RESPONSE{decisionId, choice}`；收到 `S2C_DECISION_CLOSED` 立即關面板。顯示倒數（伺服器給的到期時間）。

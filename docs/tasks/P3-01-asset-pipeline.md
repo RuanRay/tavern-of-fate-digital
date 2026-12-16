@@ -12,7 +12,7 @@
 
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §16.4、§19.1
-- 美術需求單：https://claude.ai/artifact/BEUrB4HpGzhUjZ5fToPp7F
+- `docs/規劃文件/UI美術需求單.md`
 
 ## 輸入輸出合約
 輸入：原始素材資料夾路徑（參數）；輸出：`apps/screen-client/public/assets/` 與 `manifest.json`（id → 檔案、尺寸）。

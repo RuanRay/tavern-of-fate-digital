@@ -13,7 +13,7 @@
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §11.4、§6.3（擲骰時只顯示「命運流轉中」）
 - `packages/protocol/src/visual.ts`（全部 VisualAction 類型）
-- UI 規劃 Design 畫布 Draw 與 Events 畫板（抽牌、擲骰、對決演出分鏡）：https://claude.ai/artifact/HRmWsRD2vwMhna5VgnNfFo
+- `docs/UI示意/png/Draw.jpg`、`Events.jpg`（抽牌、擲骰、對決演出分鏡）
 
 ## 輸入輸出合約
 純函式 `buildScript(publicEvents, viewCtx) → VisualAction[]`，放 `apps/game-server/src/scripts/`；每種公開事件對應表要有測試。

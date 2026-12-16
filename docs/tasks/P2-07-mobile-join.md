@@ -13,7 +13,7 @@
 ## 必讀
 - `docs/spec/命運酒館_數位化技術規格書_v2.8.md` §3.1、§12.1、§12.2、§14、§0.11（roleMode）
 - `docs/UI規範/命運酒館_UI設計規範_客製版.md`
-- Design 畫布（大螢幕、手機各畫面示意）：https://claude.ai/artifact/HRmWsRD2vwMhna5VgnNfFo（Phone-Join、Phone-Lobby、Phone-Host、Phone-Age、Phone-Pick、Phone-Role 畫板）
+- `docs/UI示意/`（畫面示意截圖與 HTML，見其 README）（Phone-Join、Phone-Lobby、Phone-Host、Phone-Age、Phone-Pick、Phone-Role 畫板）
 
 ## 輸入輸出合約
 送 `C2S_JOIN_ROOM`、`C2S_PICK_ROLE`、`C2S_HOST_UPDATE_LOBBY`、`C2S_HOST_START_GAME`；顯示 `PublicView.lobby`。開局按鈕可否按、原因文字都來自伺服器欄位。

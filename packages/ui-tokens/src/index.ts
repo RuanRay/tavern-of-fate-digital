@@ -8,6 +8,8 @@ export const colors = {
   panel: '#262f38',
   parchment: '#f3ebd6',
   ink: '#1e1610',
+  /** 街區色底上的文字一律純白（UI 規範第 2 節） */
+  white: '#ffffff',
   /** 30 輔助 */
   bronze: '#965f15',
   stainedGold: '#c8a252',
@@ -20,6 +22,8 @@ export const colors = {
   /** 狀態色：只用於數值與狀態標示，不做大面積底色 */
   ghost: '#7fbfae',
   dying: '#d9776b',
+  /** 瀕死紅的文字版：原色在面板上對比只有 4.4（UI 規範第 2 節） */
+  dyingText: '#db7e73',
   blackout: '#a98bc4',
   crystal: '#86aecf',
   drunk: '#d9a441',

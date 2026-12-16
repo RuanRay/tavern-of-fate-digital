@@ -1,0 +1,177 @@
+{
+  "boardId": "CLASSIC_28",
+  "tiles": [
+    {
+      "id": 0,
+      "type": "START",
+      "name": "起點"
+    },
+    {
+      "id": 1,
+      "type": "TAVERN",
+      "name": "白鴿酒窖",
+      "district": "CUPS_ST",
+      "tier": "NORMAL",
+      "price": 4,
+      "flavor": "安靜的地窖酒館，情侶約會的首選"
+    },
+    {
+      "id": 2,
+      "type": "MONASTERY",
+      "name": "修道院"
+    },
+    {
+      "id": 3,
+      "type": "TRIAL",
+      "name": "試煉之地"
+    },
+    {
+      "id": 4,
+      "type": "TAVERN",
+      "name": "滿溢之杯",
+      "district": "CUPS_ST",
+      "tier": "HOT",
+      "price": 5,
+      "flavor": "杯子永遠倒到溢出來，全鎮最熱鬧"
+    },
+    {
+      "id": 5,
+      "type": "GUILD",
+      "name": "冒險者工會"
+    },
+    {
+      "id": 6,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 7,
+      "type": "GRAVEYARD",
+      "name": "墓園"
+    },
+    {
+      "id": 8,
+      "type": "TEMPLE",
+      "name": "神殿"
+    },
+    {
+      "id": 9,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 10,
+      "type": "TAVERN",
+      "name": "烈焰麥酒館",
+      "district": "WANDS_ST",
+      "tier": "HOT",
+      "price": 5,
+      "flavor": "冒險者聚集地，牆上掛滿魔獸頭"
+    },
+    {
+      "id": 11,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 12,
+      "type": "TAVERN",
+      "name": "凱旋酒廳",
+      "district": "WANDS_ST",
+      "tier": "HOT",
+      "price": 5,
+      "flavor": "慶功宴專用，天天有人請客"
+    },
+    {
+      "id": 13,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 14,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 15,
+      "type": "TAVERN",
+      "name": "金秤酒肆",
+      "district": "PENTACLES_ST",
+      "tier": "NORMAL",
+      "price": 4,
+      "flavor": "商人談生意的地方，每杯酒都要秤重計價"
+    },
+    {
+      "id": 16,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 17,
+      "type": "TAVERN",
+      "name": "豐年酒坊",
+      "district": "PENTACLES_ST",
+      "tier": "NORMAL",
+      "price": 4,
+      "flavor": "自家釀的果酒，據說用料最實在"
+    },
+    {
+      "id": 18,
+      "type": "BLACK_MARKET",
+      "name": "黑市"
+    },
+    {
+      "id": 19,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    },
+    {
+      "id": 20,
+      "type": "TRIAL",
+      "name": "試煉之地"
+    },
+    {
+      "id": 21,
+      "type": "GUILD",
+      "name": "冒險者工會"
+    },
+    {
+      "id": 22,
+      "type": "TAVERN",
+      "name": "斷劍酒吧",
+      "district": "SWORDS_ST",
+      "tier": "COLD",
+      "price": 3,
+      "flavor": "牆上插滿斷劍，打架不用賠"
+    },
+    {
+      "id": 23,
+      "type": "DRUNK_ALLEY",
+      "name": "醉倒巷"
+    },
+    {
+      "id": 24,
+      "type": "TAVERN",
+      "name": "烏鴉酒棧",
+      "district": "SWORDS_ST",
+      "tier": "COLD",
+      "price": 3,
+      "flavor": "只在夜裡營業，老闆是一隻會說話的烏鴉"
+    },
+    {
+      "id": 25,
+      "type": "CASINO",
+      "name": "賭場"
+    },
+    {
+      "id": 26,
+      "type": "GRAVEYARD",
+      "name": "墓園"
+    },
+    {
+      "id": 27,
+      "type": "FORTUNE",
+      "name": "占卜帳篷"
+    }
+  ]
+}

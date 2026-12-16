@@ -1,0 +1,29 @@
+{
+  "decisionId": "d1",
+  "responderPlayerId": "p4",
+  "subjectPlayerId": "p4",
+  "kind": "DICE_ITEM_WINDOW",
+  "prompt": "擲骰後：要使用骰子道具嗎？",
+  "options": [
+    {
+      "id": "NONE",
+      "label": "不使用"
+    },
+    {
+      "id": "i91|0",
+      "label": "命運重擲（目前 3）",
+      "detail": "重擲一次，必須採用新結果",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_03_FATE_REROLL"
+      }
+    }
+  ],
+  "pick": {
+    "min": 1,
+    "max": 1
+  },
+  "defaultOptionId": "NONE",
+  "timeoutMs": 30000,
+  "public": false
+}

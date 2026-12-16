@@ -91,7 +91,7 @@ defineOp<DrawTarotFrame>('DRAW_TAROT', (s, f) => {
   }
 
   const cards = f.cards ?? [];
-  // 階段 1：從多張中選 1 張；其餘放入棄牌堆
+  // 階段 1：從多張中選 1 張；其餘放回原牌庫底
   if (f.stage === 1) {
     const visible = f.fixed === true;
     const ans = ask(s, f, {
@@ -111,9 +111,10 @@ defineOp<DrawTarotFrame>('DRAW_TAROT', (s, f) => {
     });
     if (!ans) return;
     const chosen = cards.includes(ans[0] ?? '') ? (ans[0] ?? '') : (cards[0] ?? '');
+    // 沒選中的牌依抽出順序放回原牌庫底（先抽的在上；正逆位不變）——實作筆記 §4 第 1 項，P1-39
     for (const id of cards)
       if (id !== chosen)
-        moveCard(s, id, { zone: f.deck === 'MINOR' ? 'MINOR_DISCARD' : 'MAJOR_DISCARD' });
+        moveCard(s, id, { zone: f.deck === 'MINOR' ? 'MINOR_DECK' : 'MAJOR_DECK' }, { top: false });
     push(s, again(f, { stage: visible ? 3 : 2, cards: [chosen] }));
     return;
   }

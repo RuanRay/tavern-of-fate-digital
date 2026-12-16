@@ -1,0 +1,440 @@
+{
+  "phase": "IN_GAME",
+  "paused": false,
+  "screenOnline": true,
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "lobby": null,
+  "game": {
+    "turnOwnerId": "p5",
+    "turnStep": "ROLL",
+    "actionCount": 44,
+    "isFinalRound": false,
+    "startingPlayerId": "p3",
+    "moon": {
+      "position": 2,
+      "max": 10
+    },
+    "constellation": {
+      "active": "GEMINI",
+      "revealedCount": 5,
+      "total": 8
+    },
+    "players": [
+      {
+        "id": "p3",
+        "nickname": "玩家3",
+        "seatIndex": 1,
+        "roleId": "RANGER",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 5,
+        "isGhost": false,
+        "hp": 2,
+        "maxHp": 7,
+        "drunk": 0,
+        "crystals": 3,
+        "soulFire": 0,
+        "itemCount": 1,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 8,
+        "skillUsedThisLap": false,
+        "tavernCount": 1,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p1",
+        "nickname": "玩家1",
+        "seatIndex": 2,
+        "roleId": "PRIEST",
+        "isHost": true,
+        "connected": true,
+        "bot": false,
+        "tileId": 14,
+        "isGhost": false,
+        "hp": 6,
+        "maxHp": 8,
+        "drunk": 2,
+        "crystals": 0,
+        "soulFire": 0,
+        "itemCount": 0,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 0,
+        "skillUsedThisLap": true,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p2",
+        "nickname": "玩家2",
+        "seatIndex": 3,
+        "roleId": "MERCHANT",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 10,
+        "isGhost": false,
+        "hp": 6,
+        "maxHp": 7,
+        "drunk": 4,
+        "crystals": 4,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 14,
+        "skillUsedThisLap": true,
+        "tavernCount": 2,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p5",
+        "nickname": "玩家5",
+        "seatIndex": 4,
+        "roleId": "GAMBLER",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 3,
+        "isGhost": false,
+        "hp": 5,
+        "maxHp": 7,
+        "drunk": 2,
+        "crystals": 14,
+        "soulFire": 0,
+        "itemCount": 1,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 18,
+        "skillUsedThisLap": false,
+        "tavernCount": 1,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p4",
+        "nickname": "玩家4",
+        "seatIndex": 5,
+        "roleId": "TEMPLAR",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 18,
+        "isGhost": false,
+        "hp": 4,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 2,
+        "soulFire": 0,
+        "itemCount": 1,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 2,
+        "skillUsedThisLap": true,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      }
+    ],
+    "taverns": [
+      {
+        "tileId": 1,
+        "ownerId": "p5",
+        "willProtected": false
+      },
+      {
+        "tileId": 4,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 10,
+        "ownerId": "p3",
+        "willProtected": false
+      },
+      {
+        "tileId": 12,
+        "ownerId": "p2",
+        "willProtected": false
+      },
+      {
+        "tileId": 15,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 17,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 22,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 24,
+        "ownerId": null,
+        "willProtected": false
+      }
+    ],
+    "traps": [],
+    "blackMarket": [
+      {
+        "id": "i53",
+        "kind": "ITEM",
+        "templateId": "ITEM_41_SHADOW_STEP",
+        "price": 5
+      },
+      {
+        "id": "MORNINGSTAR_CHALICE",
+        "kind": "RELIC",
+        "templateId": "MORNINGSTAR_CHALICE",
+        "price": 17
+      },
+      {
+        "id": "i60",
+        "kind": "ITEM",
+        "templateId": "ITEM_18_WOODEN_SHIELD",
+        "price": 3
+      },
+      {
+        "id": "i63",
+        "kind": "ITEM",
+        "templateId": "ITEM_06_SOBER_DIE",
+        "price": 3
+      }
+    ],
+    "droppedRelics": [],
+    "deckCounts": {
+      "minor": 38,
+      "major": 19,
+      "item": 73
+    },
+    "dice": null,
+    "duel": {
+      "duelId": "u7",
+      "attackerId": "p5",
+      "defenderId": "p3",
+      "mode": "NORMAL",
+      "stage": "VERDICT",
+      "minigame": 2,
+      "minigameTitle": "符文猜拳",
+      "minigameRules": "剪刀石頭布，三戰兩勝；出拳前可以放話",
+      "dice": null,
+      "reported": {
+        "attacker": true,
+        "defender": true
+      },
+      "tieCount": 0,
+      "adjudicatorId": "p1",
+      "winnerId": null
+    },
+    "waiting": {
+      "kind": "DUEL"
+    },
+    "proxy": null,
+    "result": null
+  },
+  "log": [
+    {
+      "seq": 418,
+      "text": "玩家3斷片了，由玩家1替他決定",
+      "tone": "BAD"
+    },
+    {
+      "seq": 421,
+      "text": "玩家3抽到「權杖六」正位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "WANDS_06",
+        "orientation": "UPRIGHT"
+      }
+    },
+    {
+      "seq": 425,
+      "text": "玩家1喝 1（權杖六）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 428,
+      "text": "玩家2喝 1（權杖六）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 431,
+      "text": "玩家5喝 1（權杖六）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 434,
+      "text": "玩家4喝 1（權杖六）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 437,
+      "text": "玩家4斷片了，由玩家3替他決定",
+      "tone": "BAD"
+    },
+    {
+      "seq": 440,
+      "text": "玩家4抽到「寶劍王牌」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "SWORDS_01",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 442,
+      "text": "玩家4失去 1 生命（寶劍王牌逆位）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 446,
+      "text": "星座切換：射手（＋行動結束時可向前方最近的活人射箭，擲 D8 出 7 或 8 時他給你 2 晶石／－移動擲出 7 或 8 的人失去 1 生命）",
+      "tone": "INFO",
+      "card": {
+        "kind": "CONSTELLATION",
+        "templateId": "SAGITTARIUS"
+      }
+    },
+    {
+      "seq": 458,
+      "text": "玩家5這次行動暫停",
+      "tone": "INFO"
+    },
+    {
+      "seq": 467,
+      "text": "玩家3在修道院靜修：醉意 −2，到下次行動前不會成為對決對手",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 475,
+      "text": "玩家1抽到「權杖九」正位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "WANDS_09",
+        "orientation": "UPRIGHT"
+      }
+    },
+    {
+      "seq": 480,
+      "text": "玩家1喝 1（玩家2的酒館）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 486,
+      "text": "玩家2失去 1 生命（射手負面：擲出 7 或 8）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 492,
+      "text": "玩家2買下「滿溢之杯」（5 晶石）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 493,
+      "text": "玩家2：「親兄弟，明算帳。」（收租）",
+      "tone": "INFO"
+    },
+    {
+      "seq": 496,
+      "text": "玩家3用沉默符咒取消了玩家2的技能",
+      "tone": "BAD"
+    },
+    {
+      "seq": 502,
+      "text": "玩家5在賭場押 1 晶石開局",
+      "tone": "INFO"
+    },
+    {
+      "seq": 510,
+      "text": "玩家5贏得賭場 3 晶石",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 516,
+      "text": "玩家4從黑市買下 1 張道具",
+      "tone": "INFO"
+    },
+    {
+      "seq": 519,
+      "text": "玩家4取得 1 張道具（黑市）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 528,
+      "text": "玩家3取得 1 張道具（冒險者工會）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 535,
+      "text": "玩家1抽到「錢幣國王」逆位",
+      "tone": "INFO",
+      "card": {
+        "kind": "MINOR",
+        "templateId": "PENTACLES_14",
+        "orientation": "REVERSED"
+      }
+    },
+    {
+      "seq": 539,
+      "text": "星座切換：雙子（＋抽小牌時抽 2 張選 1 張（照原方向）／－停在別人酒館喝酒時，喝酒者的下家陪喝 1（不連鎖））",
+      "tone": "INFO",
+      "card": {
+        "kind": "CONSTELLATION",
+        "templateId": "GEMINI"
+      }
+    },
+    {
+      "seq": 548,
+      "text": "玩家2喝 1（玩家3的酒館）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 551,
+      "text": "玩家5喝 1（雙子負面：下家陪喝）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 558,
+      "text": "試煉之地：玩家5 對決 玩家3",
+      "tone": "INFO"
+    },
+    {
+      "seq": 559,
+      "text": "玩家5擲出 2：符文猜拳",
+      "tone": "INFO"
+    },
+    {
+      "seq": 561,
+      "text": "雙方回報不一致，等待裁決",
+      "tone": "INFO"
+    }
+  ],
+  "endCountdown": null,
+  "resumeWaiting": null
+}

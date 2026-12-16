@@ -1,0 +1,1858 @@
+{
+  "schemaVersion": 3,
+  "gameId": "v3-sample-game",
+  "rng": {
+    "algo": "sfc32",
+    "s": [1636890628, 3223075100, 3263840224, 499]
+  },
+  "seq": {
+    "decision": 5,
+    "duel": 0,
+    "dice": 2,
+    "event": 22
+  },
+  "players": {
+    "p3": {
+      "id": "p3",
+      "nickname": "玩家3",
+      "seatIndex": 1,
+      "roleId": "RANGER",
+      "isHost": false,
+      "tileId": 5,
+      "isGhost": false,
+      "hp": 7,
+      "maxHp": 7,
+      "drunkenness": 0,
+      "crystals": 6,
+      "soulFire": 0,
+      "ghostActionCount": 0,
+      "skillUsedThisLap": false,
+      "bardSongUsesThisLap": 0,
+      "statuses": [],
+      "joinedMidgame": false
+    },
+    "p1": {
+      "id": "p1",
+      "nickname": "玩家1",
+      "seatIndex": 2,
+      "roleId": "BARD",
+      "isHost": true,
+      "tileId": 0,
+      "isGhost": false,
+      "hp": 8,
+      "maxHp": 8,
+      "drunkenness": 0,
+      "crystals": 5,
+      "soulFire": 0,
+      "ghostActionCount": 0,
+      "skillUsedThisLap": true,
+      "bardSongUsesThisLap": 0,
+      "statuses": [],
+      "joinedMidgame": false
+    },
+    "p2": {
+      "id": "p2",
+      "nickname": "玩家2",
+      "seatIndex": 3,
+      "roleId": "PRIEST",
+      "isHost": false,
+      "tileId": 0,
+      "isGhost": false,
+      "hp": 6,
+      "maxHp": 8,
+      "drunkenness": 0,
+      "crystals": 4,
+      "soulFire": 0,
+      "ghostActionCount": 0,
+      "skillUsedThisLap": false,
+      "bardSongUsesThisLap": 0,
+      "statuses": [],
+      "joinedMidgame": false
+    },
+    "p4": {
+      "id": "p4",
+      "nickname": "玩家4",
+      "seatIndex": 4,
+      "roleId": "GAMBLER",
+      "isHost": false,
+      "tileId": 0,
+      "isGhost": false,
+      "hp": 7,
+      "maxHp": 7,
+      "drunkenness": 0,
+      "crystals": 7,
+      "soulFire": 0,
+      "ghostActionCount": 0,
+      "skillUsedThisLap": false,
+      "bardSongUsesThisLap": 0,
+      "statuses": [
+        {
+          "statusId": "RUMOR",
+          "expires": {
+            "kind": "ON_TRIGGER"
+          },
+          "sourcePlayerId": "p1"
+        }
+      ],
+      "joinedMidgame": false
+    }
+  },
+  "turnOrder": ["p3", "p1", "p2", "p4"],
+  "playerCount": 4,
+  "startingPlayerId": "p3",
+  "turnOwnerId": "p1",
+  "phase": "IN_TURN",
+  "turnStep": "ROLL",
+  "isFinalRound": false,
+  "eliminationCandidateId": null,
+  "moon": {
+    "position": 2,
+    "max": 12
+  },
+  "taverns": {
+    "1": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "4": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "10": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "12": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "15": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "17": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "22": {
+      "ownerId": null,
+      "willProtected": false
+    },
+    "24": {
+      "ownerId": null,
+      "willProtected": false
+    }
+  },
+  "traps": [
+    {
+      "tileId": 5,
+      "ownerId": "p3"
+    }
+  ],
+  "zones": {
+    "t1": {
+      "zone": "MINOR_DECK"
+    },
+    "t2": {
+      "zone": "MINOR_DECK"
+    },
+    "t3": {
+      "zone": "MINOR_DECK"
+    },
+    "t4": {
+      "zone": "MINOR_DECK"
+    },
+    "t5": {
+      "zone": "MINOR_DECK"
+    },
+    "t6": {
+      "zone": "MINOR_DECK"
+    },
+    "t7": {
+      "zone": "MINOR_DECK"
+    },
+    "t8": {
+      "zone": "MINOR_DECK"
+    },
+    "t9": {
+      "zone": "MINOR_DECK"
+    },
+    "t10": {
+      "zone": "MINOR_DECK"
+    },
+    "t11": {
+      "zone": "MINOR_DECK"
+    },
+    "t12": {
+      "zone": "MINOR_DECK"
+    },
+    "t13": {
+      "zone": "MINOR_DECK"
+    },
+    "t14": {
+      "zone": "MINOR_DECK"
+    },
+    "t15": {
+      "zone": "MINOR_DECK"
+    },
+    "t16": {
+      "zone": "MINOR_DECK"
+    },
+    "t17": {
+      "zone": "MINOR_DECK"
+    },
+    "t18": {
+      "zone": "MINOR_DECK"
+    },
+    "t19": {
+      "zone": "MINOR_DECK"
+    },
+    "t20": {
+      "zone": "MINOR_DECK"
+    },
+    "t21": {
+      "zone": "MINOR_DECK"
+    },
+    "t22": {
+      "zone": "MINOR_DECK"
+    },
+    "t23": {
+      "zone": "MINOR_DECK"
+    },
+    "t24": {
+      "zone": "MINOR_DECK"
+    },
+    "t25": {
+      "zone": "MINOR_DECK"
+    },
+    "t26": {
+      "zone": "MINOR_DECK"
+    },
+    "t27": {
+      "zone": "MINOR_DECK"
+    },
+    "t28": {
+      "zone": "MINOR_DECK"
+    },
+    "t29": {
+      "zone": "MINOR_DECK"
+    },
+    "t30": {
+      "zone": "MINOR_DECK"
+    },
+    "t31": {
+      "zone": "MINOR_DECK"
+    },
+    "t32": {
+      "zone": "MINOR_DECK"
+    },
+    "t33": {
+      "zone": "MINOR_DECK"
+    },
+    "t34": {
+      "zone": "MINOR_DECK"
+    },
+    "t35": {
+      "zone": "MINOR_DECK"
+    },
+    "t36": {
+      "zone": "MINOR_DECK"
+    },
+    "t37": {
+      "zone": "MINOR_DECK"
+    },
+    "t38": {
+      "zone": "MINOR_DECK"
+    },
+    "t39": {
+      "zone": "MINOR_DECK"
+    },
+    "t40": {
+      "zone": "MINOR_DECK"
+    },
+    "t41": {
+      "zone": "MINOR_DECK"
+    },
+    "t42": {
+      "zone": "MINOR_DECK"
+    },
+    "t43": {
+      "zone": "MINOR_DECK"
+    },
+    "t44": {
+      "zone": "MINOR_DECK"
+    },
+    "t45": {
+      "zone": "MINOR_DECK"
+    },
+    "t46": {
+      "zone": "MINOR_DECK"
+    },
+    "t47": {
+      "zone": "MINOR_DECK"
+    },
+    "t48": {
+      "zone": "MINOR_DECK"
+    },
+    "t49": {
+      "zone": "MINOR_DECK"
+    },
+    "t50": {
+      "zone": "MINOR_DECK"
+    },
+    "t51": {
+      "zone": "MINOR_DECK"
+    },
+    "t52": {
+      "zone": "MINOR_DECK"
+    },
+    "t53": {
+      "zone": "MINOR_DECK"
+    },
+    "t54": {
+      "zone": "MINOR_DECK"
+    },
+    "t55": {
+      "zone": "MINOR_DECK"
+    },
+    "t56": {
+      "zone": "MINOR_DECK"
+    },
+    "t57": {
+      "zone": "MAJOR_DECK"
+    },
+    "t58": {
+      "zone": "MAJOR_DECK"
+    },
+    "t59": {
+      "zone": "MAJOR_DECK"
+    },
+    "t60": {
+      "zone": "MAJOR_DECK"
+    },
+    "t61": {
+      "zone": "MAJOR_DECK"
+    },
+    "t62": {
+      "zone": "MAJOR_DECK"
+    },
+    "t63": {
+      "zone": "MAJOR_DECK"
+    },
+    "t64": {
+      "zone": "MAJOR_DECK"
+    },
+    "t65": {
+      "zone": "MAJOR_DECK"
+    },
+    "t66": {
+      "zone": "MAJOR_DECK"
+    },
+    "t67": {
+      "zone": "MAJOR_DECK"
+    },
+    "t68": {
+      "zone": "MAJOR_DECK"
+    },
+    "t69": {
+      "zone": "MAJOR_DECK"
+    },
+    "t70": {
+      "zone": "MAJOR_DECK"
+    },
+    "t71": {
+      "zone": "MAJOR_DECK"
+    },
+    "t72": {
+      "zone": "MAJOR_DECK"
+    },
+    "t73": {
+      "zone": "MAJOR_DECK"
+    },
+    "t74": {
+      "zone": "MAJOR_DECK"
+    },
+    "t75": {
+      "zone": "MAJOR_DECK"
+    },
+    "t76": {
+      "zone": "MAJOR_DECK"
+    },
+    "t77": {
+      "zone": "MAJOR_DECK"
+    },
+    "t78": {
+      "zone": "MAJOR_DECK"
+    },
+    "i1": {
+      "zone": "ITEM_DECK"
+    },
+    "i2": {
+      "zone": "ITEM_DECK"
+    },
+    "i3": {
+      "zone": "ITEM_DECK"
+    },
+    "i4": {
+      "zone": "ITEM_DECK"
+    },
+    "i5": {
+      "zone": "ITEM_DECK"
+    },
+    "i6": {
+      "zone": "ITEM_DECK"
+    },
+    "i7": {
+      "zone": "ITEM_DECK"
+    },
+    "i8": {
+      "zone": "ITEM_DECK"
+    },
+    "i9": {
+      "zone": "ITEM_DECK"
+    },
+    "i10": {
+      "zone": "ITEM_DECK"
+    },
+    "i11": {
+      "zone": "ITEM_DECK"
+    },
+    "i12": {
+      "zone": "ITEM_DECK"
+    },
+    "i13": {
+      "zone": "ITEM_DECK"
+    },
+    "i14": {
+      "zone": "ITEM_DECK"
+    },
+    "i15": {
+      "zone": "ITEM_DECK"
+    },
+    "i16": {
+      "zone": "ITEM_DECK"
+    },
+    "i17": {
+      "zone": "ITEM_DECK"
+    },
+    "i18": {
+      "zone": "ITEM_DECK"
+    },
+    "i19": {
+      "zone": "ITEM_DECK"
+    },
+    "i20": {
+      "zone": "ITEM_DECK"
+    },
+    "i21": {
+      "zone": "ITEM_DECK"
+    },
+    "i22": {
+      "zone": "ITEM_DECK"
+    },
+    "i23": {
+      "zone": "ITEM_DECK"
+    },
+    "i24": {
+      "zone": "ITEM_DECK"
+    },
+    "i25": {
+      "zone": "ITEM_DECK"
+    },
+    "i26": {
+      "zone": "ITEM_DECK"
+    },
+    "i27": {
+      "zone": "ITEM_DECK"
+    },
+    "i28": {
+      "zone": "ITEM_DECK"
+    },
+    "i29": {
+      "zone": "ITEM_DECK"
+    },
+    "i30": {
+      "zone": "ITEM_DECK"
+    },
+    "i31": {
+      "zone": "ITEM_DECK"
+    },
+    "i32": {
+      "zone": "ITEM_DECK"
+    },
+    "i33": {
+      "zone": "ITEM_DECK"
+    },
+    "i34": {
+      "zone": "ITEM_DECK"
+    },
+    "i35": {
+      "zone": "ITEM_DECK"
+    },
+    "i36": {
+      "zone": "ITEM_DECK"
+    },
+    "i37": {
+      "zone": "ITEM_DECK"
+    },
+    "i38": {
+      "zone": "ITEM_DECK"
+    },
+    "i39": {
+      "zone": "ITEM_DECK"
+    },
+    "i40": {
+      "zone": "ITEM_DECK"
+    },
+    "i41": {
+      "zone": "ITEM_DECK"
+    },
+    "i42": {
+      "zone": "ITEM_DECK"
+    },
+    "i43": {
+      "zone": "ITEM_DECK"
+    },
+    "i44": {
+      "zone": "ITEM_DECK"
+    },
+    "i45": {
+      "zone": "ITEM_DECK"
+    },
+    "i46": {
+      "zone": "ITEM_DECK"
+    },
+    "i47": {
+      "zone": "ITEM_DECK"
+    },
+    "i48": {
+      "zone": "ITEM_DECK"
+    },
+    "i49": {
+      "zone": "ITEM_DECK"
+    },
+    "i50": {
+      "zone": "ITEM_DECK"
+    },
+    "i51": {
+      "zone": "ITEM_DECK"
+    },
+    "i52": {
+      "zone": "ITEM_DECK"
+    },
+    "i53": {
+      "zone": "ITEM_DECK"
+    },
+    "i54": {
+      "zone": "ITEM_DECK"
+    },
+    "i55": {
+      "zone": "BLACK_MARKET"
+    },
+    "i56": {
+      "zone": "ITEM_DECK"
+    },
+    "i57": {
+      "zone": "ITEM_DECK"
+    },
+    "i58": {
+      "zone": "ITEM_DECK"
+    },
+    "i59": {
+      "zone": "BLACK_MARKET"
+    },
+    "i60": {
+      "zone": "ITEM_DECK"
+    },
+    "i61": {
+      "zone": "ITEM_DECK"
+    },
+    "i62": {
+      "zone": "ITEM_DECK"
+    },
+    "i63": {
+      "zone": "ITEM_DISCARD"
+    },
+    "i64": {
+      "zone": "ITEM_DECK"
+    },
+    "i65": {
+      "zone": "ITEM_DECK"
+    },
+    "i66": {
+      "zone": "BLACK_MARKET"
+    },
+    "i67": {
+      "zone": "ITEM_DECK"
+    },
+    "i68": {
+      "zone": "ITEM_DECK"
+    },
+    "i69": {
+      "zone": "ITEM_DECK"
+    },
+    "i70": {
+      "zone": "ITEM_DECK"
+    },
+    "i71": {
+      "zone": "ITEM_DECK"
+    },
+    "i72": {
+      "zone": "ITEM_DECK"
+    },
+    "i73": {
+      "zone": "ITEM_DECK"
+    },
+    "i74": {
+      "zone": "ITEM_DECK"
+    },
+    "i75": {
+      "zone": "ITEM_DECK"
+    },
+    "i76": {
+      "zone": "ITEM_DECK"
+    },
+    "i77": {
+      "zone": "BLACK_MARKET"
+    },
+    "i78": {
+      "zone": "ITEM_DECK"
+    },
+    "i79": {
+      "zone": "ITEM_DECK"
+    },
+    "i80": {
+      "zone": "ITEM_DECK"
+    },
+    "i81": {
+      "zone": "ITEM_DECK"
+    },
+    "i82": {
+      "zone": "ITEM_DECK"
+    },
+    "i83": {
+      "zone": "ITEM_DECK"
+    },
+    "i84": {
+      "zone": "HAND_ITEM",
+      "playerId": "p4"
+    },
+    "i85": {
+      "zone": "HAND_ITEM",
+      "playerId": "p2"
+    },
+    "i86": {
+      "zone": "ITEM_DISCARD"
+    },
+    "i87": {
+      "zone": "HAND_ITEM",
+      "playerId": "p3"
+    },
+    "i88": {
+      "zone": "HAND_ITEM",
+      "playerId": "p4"
+    },
+    "i89": {
+      "zone": "HAND_ITEM",
+      "playerId": "p2"
+    },
+    "i90": {
+      "zone": "HAND_ITEM",
+      "playerId": "p1"
+    },
+    "i91": {
+      "zone": "HAND_ITEM",
+      "playerId": "p3"
+    },
+    "MORNINGSTAR_CHALICE": {
+      "zone": "ITEM_DECK"
+    },
+    "POPE_TWIN_KEYS": {
+      "zone": "BLACK_MARKET"
+    },
+    "STARSHARD_CROWN": {
+      "zone": "ITEM_DECK"
+    }
+  },
+  "decks": {
+    "minor": [
+      "t33",
+      "t9",
+      "t14",
+      "t23",
+      "t43",
+      "t32",
+      "t11",
+      "t12",
+      "t25",
+      "t31",
+      "t2",
+      "t47",
+      "t24",
+      "t38",
+      "t5",
+      "t54",
+      "t15",
+      "t56",
+      "t37",
+      "t34",
+      "t44",
+      "t16",
+      "t8",
+      "t4",
+      "t7",
+      "t52",
+      "t49",
+      "t50",
+      "t53",
+      "t39",
+      "t46",
+      "t55",
+      "t1",
+      "t48",
+      "t51",
+      "t26",
+      "t29",
+      "t22",
+      "t3",
+      "t28",
+      "t30",
+      "t21",
+      "t45",
+      "t42",
+      "t13",
+      "t20",
+      "t17",
+      "t18",
+      "t10",
+      "t40",
+      "t36",
+      "t27",
+      "t35",
+      "t19",
+      "t6",
+      "t41"
+    ],
+    "minorDiscard": [],
+    "major": [
+      "t72",
+      "t62",
+      "t78",
+      "t74",
+      "t57",
+      "t69",
+      "t68",
+      "t63",
+      "t66",
+      "t70",
+      "t71",
+      "t64",
+      "t59",
+      "t76",
+      "t73",
+      "t75",
+      "t67",
+      "t58",
+      "t77",
+      "t60",
+      "t65",
+      "t61"
+    ],
+    "majorDiscard": [],
+    "item": [
+      "i1",
+      "i2",
+      "i3",
+      "i4",
+      "i5",
+      "i6",
+      "i7",
+      "i8",
+      "i9",
+      "i10",
+      "i11",
+      "i12",
+      "i13",
+      "i14",
+      "i15",
+      "i16",
+      "i17",
+      "i18",
+      "i19",
+      "i20",
+      "i21",
+      "i22",
+      "i23",
+      "i24",
+      "i25",
+      "i26",
+      "i27",
+      "i28",
+      "i29",
+      "i30",
+      "i31",
+      "i32",
+      "i33",
+      "i34",
+      "i35",
+      "i36",
+      "i37",
+      "i38",
+      "i39",
+      "i40",
+      "i41",
+      "i57",
+      "i71",
+      "i62",
+      "i68",
+      "i75",
+      "i46",
+      "i74",
+      "i78",
+      "i58",
+      "i73",
+      "i64",
+      "i61",
+      "i43",
+      "i82",
+      "i52",
+      "i70",
+      "i53",
+      "i83",
+      "i49",
+      "i67",
+      "i42",
+      "i65",
+      "i56",
+      "i79",
+      "i80",
+      "i45",
+      "i72",
+      "i76",
+      "i47",
+      "i50",
+      "i69",
+      "MORNINGSTAR_CHALICE",
+      "i81",
+      "i44",
+      "i60",
+      "STARSHARD_CROWN",
+      "i51",
+      "i54",
+      "i48"
+    ],
+    "itemDiscard": ["i63", "i86"],
+    "blackMarket": ["i66", "POPE_TWIN_KEYS", "i77", "i55", "i59"]
+  },
+  "tarot": {
+    "t1": {
+      "instanceId": "t1",
+      "templateId": "PENTACLES_08",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t2": {
+      "instanceId": "t2",
+      "templateId": "CUPS_13",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t3": {
+      "instanceId": "t3",
+      "templateId": "PENTACLES_03",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t4": {
+      "instanceId": "t4",
+      "templateId": "SWORDS_06",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t5": {
+      "instanceId": "t5",
+      "templateId": "PENTACLES_13",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t6": {
+      "instanceId": "t6",
+      "templateId": "PENTACLES_01",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t7": {
+      "instanceId": "t7",
+      "templateId": "SWORDS_02",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t8": {
+      "instanceId": "t8",
+      "templateId": "WANDS_14",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t9": {
+      "instanceId": "t9",
+      "templateId": "PENTACLES_07",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t10": {
+      "instanceId": "t10",
+      "templateId": "WANDS_05",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t11": {
+      "instanceId": "t11",
+      "templateId": "WANDS_06",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t12": {
+      "instanceId": "t12",
+      "templateId": "SWORDS_07",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t13": {
+      "instanceId": "t13",
+      "templateId": "CUPS_09",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t14": {
+      "instanceId": "t14",
+      "templateId": "CUPS_07",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t15": {
+      "instanceId": "t15",
+      "templateId": "CUPS_04",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t16": {
+      "instanceId": "t16",
+      "templateId": "SWORDS_01",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t17": {
+      "instanceId": "t17",
+      "templateId": "WANDS_12",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t18": {
+      "instanceId": "t18",
+      "templateId": "PENTACLES_11",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t19": {
+      "instanceId": "t19",
+      "templateId": "PENTACLES_02",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t20": {
+      "instanceId": "t20",
+      "templateId": "CUPS_05",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t21": {
+      "instanceId": "t21",
+      "templateId": "WANDS_13",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t22": {
+      "instanceId": "t22",
+      "templateId": "SWORDS_12",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t23": {
+      "instanceId": "t23",
+      "templateId": "SWORDS_10",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t24": {
+      "instanceId": "t24",
+      "templateId": "PENTACLES_06",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t25": {
+      "instanceId": "t25",
+      "templateId": "SWORDS_03",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t26": {
+      "instanceId": "t26",
+      "templateId": "WANDS_03",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t27": {
+      "instanceId": "t27",
+      "templateId": "WANDS_02",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t28": {
+      "instanceId": "t28",
+      "templateId": "SWORDS_14",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t29": {
+      "instanceId": "t29",
+      "templateId": "WANDS_09",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t30": {
+      "instanceId": "t30",
+      "templateId": "WANDS_01",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t31": {
+      "instanceId": "t31",
+      "templateId": "CUPS_10",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t32": {
+      "instanceId": "t32",
+      "templateId": "PENTACLES_09",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t33": {
+      "instanceId": "t33",
+      "templateId": "CUPS_06",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t34": {
+      "instanceId": "t34",
+      "templateId": "SWORDS_09",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t35": {
+      "instanceId": "t35",
+      "templateId": "PENTACLES_14",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t36": {
+      "instanceId": "t36",
+      "templateId": "PENTACLES_10",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t37": {
+      "instanceId": "t37",
+      "templateId": "CUPS_14",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t38": {
+      "instanceId": "t38",
+      "templateId": "PENTACLES_04",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t39": {
+      "instanceId": "t39",
+      "templateId": "WANDS_04",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t40": {
+      "instanceId": "t40",
+      "templateId": "PENTACLES_12",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t41": {
+      "instanceId": "t41",
+      "templateId": "WANDS_11",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t42": {
+      "instanceId": "t42",
+      "templateId": "CUPS_08",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t43": {
+      "instanceId": "t43",
+      "templateId": "CUPS_03",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t44": {
+      "instanceId": "t44",
+      "templateId": "PENTACLES_05",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t45": {
+      "instanceId": "t45",
+      "templateId": "WANDS_08",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t46": {
+      "instanceId": "t46",
+      "templateId": "CUPS_11",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t47": {
+      "instanceId": "t47",
+      "templateId": "WANDS_07",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t48": {
+      "instanceId": "t48",
+      "templateId": "CUPS_01",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t49": {
+      "instanceId": "t49",
+      "templateId": "SWORDS_04",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t50": {
+      "instanceId": "t50",
+      "templateId": "CUPS_02",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t51": {
+      "instanceId": "t51",
+      "templateId": "CUPS_12",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t52": {
+      "instanceId": "t52",
+      "templateId": "WANDS_10",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t53": {
+      "instanceId": "t53",
+      "templateId": "SWORDS_11",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t54": {
+      "instanceId": "t54",
+      "templateId": "SWORDS_05",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t55": {
+      "instanceId": "t55",
+      "templateId": "SWORDS_08",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t56": {
+      "instanceId": "t56",
+      "templateId": "SWORDS_13",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t57": {
+      "instanceId": "t57",
+      "templateId": "MAJOR_03_EMPRESS",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t58": {
+      "instanceId": "t58",
+      "templateId": "MAJOR_01_MAGICIAN",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t59": {
+      "instanceId": "t59",
+      "templateId": "MAJOR_05_HIEROPHANT",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t60": {
+      "instanceId": "t60",
+      "templateId": "MAJOR_16_TOWER",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t61": {
+      "instanceId": "t61",
+      "templateId": "MAJOR_06_LOVERS",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t62": {
+      "instanceId": "t62",
+      "templateId": "MAJOR_18_MOON",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t63": {
+      "instanceId": "t63",
+      "templateId": "MAJOR_20_JUDGEMENT",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t64": {
+      "instanceId": "t64",
+      "templateId": "MAJOR_07_CHARIOT",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t65": {
+      "instanceId": "t65",
+      "templateId": "MAJOR_00_FOOL",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t66": {
+      "instanceId": "t66",
+      "templateId": "MAJOR_12_HANGED_MAN",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t67": {
+      "instanceId": "t67",
+      "templateId": "MAJOR_21_WORLD",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t68": {
+      "instanceId": "t68",
+      "templateId": "MAJOR_19_SUN",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t69": {
+      "instanceId": "t69",
+      "templateId": "MAJOR_15_DEVIL",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t70": {
+      "instanceId": "t70",
+      "templateId": "MAJOR_04_EMPEROR",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t71": {
+      "instanceId": "t71",
+      "templateId": "MAJOR_02_HIGH_PRIESTESS",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t72": {
+      "instanceId": "t72",
+      "templateId": "MAJOR_10_WHEEL_OF_FORTUNE",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t73": {
+      "instanceId": "t73",
+      "templateId": "MAJOR_09_HERMIT",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t74": {
+      "instanceId": "t74",
+      "templateId": "MAJOR_13_DEATH",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t75": {
+      "instanceId": "t75",
+      "templateId": "MAJOR_17_STAR",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t76": {
+      "instanceId": "t76",
+      "templateId": "MAJOR_14_TEMPERANCE",
+      "orientation": "REVERSED",
+      "isPublic": false
+    },
+    "t77": {
+      "instanceId": "t77",
+      "templateId": "MAJOR_11_JUSTICE",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    },
+    "t78": {
+      "instanceId": "t78",
+      "templateId": "MAJOR_08_STRENGTH",
+      "orientation": "UPRIGHT",
+      "isPublic": false
+    }
+  },
+  "items": {
+    "i1": {
+      "instanceId": "i1",
+      "templateId": "ITEM_26_BEAR_TRAP"
+    },
+    "i2": {
+      "instanceId": "i2",
+      "templateId": "ITEM_16_HEALING_POTION"
+    },
+    "i3": {
+      "instanceId": "i3",
+      "templateId": "ITEM_39_GRAVE_BELL"
+    },
+    "i4": {
+      "instanceId": "i4",
+      "templateId": "ITEM_19_STRONG_LIQUOR"
+    },
+    "i5": {
+      "instanceId": "i5",
+      "templateId": "ITEM_04_GIANT_DIE"
+    },
+    "i6": {
+      "instanceId": "i6",
+      "templateId": "ITEM_37_SOUL_INCENSE"
+    },
+    "i7": {
+      "instanceId": "i7",
+      "templateId": "ITEM_11_PUSH_DIE"
+    },
+    "i8": {
+      "instanceId": "i8",
+      "templateId": "ITEM_17_CLEAR_WATER"
+    },
+    "i9": {
+      "instanceId": "i9",
+      "templateId": "ITEM_31_GUARDIAN_RUNE"
+    },
+    "i10": {
+      "instanceId": "i10",
+      "templateId": "ITEM_17_CLEAR_WATER"
+    },
+    "i11": {
+      "instanceId": "i11",
+      "templateId": "ITEM_23_THROWING_KNIFE"
+    },
+    "i12": {
+      "instanceId": "i12",
+      "templateId": "ITEM_07_AMULET_DIE"
+    },
+    "i13": {
+      "instanceId": "i13",
+      "templateId": "ITEM_24_WHETSTONE"
+    },
+    "i14": {
+      "instanceId": "i14",
+      "templateId": "ITEM_04_GIANT_DIE"
+    },
+    "i15": {
+      "instanceId": "i15",
+      "templateId": "ITEM_34_POWDER_KEG"
+    },
+    "i16": {
+      "instanceId": "i16",
+      "templateId": "ITEM_30_CRYSTAL_BALL"
+    },
+    "i17": {
+      "instanceId": "i17",
+      "templateId": "ITEM_21_SMOKE_BOMB"
+    },
+    "i18": {
+      "instanceId": "i18",
+      "templateId": "ITEM_12_DECREE_DIE"
+    },
+    "i19": {
+      "instanceId": "i19",
+      "templateId": "ITEM_31_GUARDIAN_RUNE"
+    },
+    "i20": {
+      "instanceId": "i20",
+      "templateId": "ITEM_19_STRONG_LIQUOR"
+    },
+    "i21": {
+      "instanceId": "i21",
+      "templateId": "ITEM_22_BEGGARS_PURSE"
+    },
+    "i22": {
+      "instanceId": "i22",
+      "templateId": "ITEM_10_CURSE_DIE"
+    },
+    "i23": {
+      "instanceId": "i23",
+      "templateId": "ITEM_08_DWARF_DIE"
+    },
+    "i24": {
+      "instanceId": "i24",
+      "templateId": "ITEM_06_SOBER_DIE"
+    },
+    "i25": {
+      "instanceId": "i25",
+      "templateId": "ITEM_23_THROWING_KNIFE"
+    },
+    "i26": {
+      "instanceId": "i26",
+      "templateId": "ITEM_42_STYX_FARE"
+    },
+    "i27": {
+      "instanceId": "i27",
+      "templateId": "ITEM_28_DRUNKARDS_BILL"
+    },
+    "i28": {
+      "instanceId": "i28",
+      "templateId": "ITEM_20_TAVERN_DEED"
+    },
+    "i29": {
+      "instanceId": "i29",
+      "templateId": "ITEM_21_SMOKE_BOMB"
+    },
+    "i30": {
+      "instanceId": "i30",
+      "templateId": "ITEM_15_HANGOVER_HERB"
+    },
+    "i31": {
+      "instanceId": "i31",
+      "templateId": "ITEM_05_CRIT_DIE"
+    },
+    "i32": {
+      "instanceId": "i32",
+      "templateId": "ITEM_24_WHETSTONE"
+    },
+    "i33": {
+      "instanceId": "i33",
+      "templateId": "ITEM_08_DWARF_DIE"
+    },
+    "i34": {
+      "instanceId": "i34",
+      "templateId": "ITEM_09_FLIP_DIE"
+    },
+    "i35": {
+      "instanceId": "i35",
+      "templateId": "ITEM_18_WOODEN_SHIELD"
+    },
+    "i36": {
+      "instanceId": "i36",
+      "templateId": "ITEM_35_TELEPORT_SCROLL"
+    },
+    "i37": {
+      "instanceId": "i37",
+      "templateId": "ITEM_07_AMULET_DIE"
+    },
+    "i38": {
+      "instanceId": "i38",
+      "templateId": "ITEM_30_CRYSTAL_BALL"
+    },
+    "i39": {
+      "instanceId": "i39",
+      "templateId": "ITEM_11_PUSH_DIE"
+    },
+    "i40": {
+      "instanceId": "i40",
+      "templateId": "ITEM_15_HANGOVER_HERB"
+    },
+    "i41": {
+      "instanceId": "i41",
+      "templateId": "ITEM_41_SHADOW_STEP"
+    },
+    "i42": {
+      "instanceId": "i42",
+      "templateId": "ITEM_03_FATE_REROLL"
+    },
+    "i43": {
+      "instanceId": "i43",
+      "templateId": "ITEM_10_CURSE_DIE"
+    },
+    "i44": {
+      "instanceId": "i44",
+      "templateId": "ITEM_20_TAVERN_DEED"
+    },
+    "i45": {
+      "instanceId": "i45",
+      "templateId": "ITEM_42_STYX_FARE"
+    },
+    "i46": {
+      "instanceId": "i46",
+      "templateId": "ITEM_29_SILENCE_TALISMAN"
+    },
+    "i47": {
+      "instanceId": "i47",
+      "templateId": "ITEM_05_CRIT_DIE"
+    },
+    "i48": {
+      "instanceId": "i48",
+      "templateId": "ITEM_18_WOODEN_SHIELD"
+    },
+    "i49": {
+      "instanceId": "i49",
+      "templateId": "ITEM_05_CRIT_DIE"
+    },
+    "i50": {
+      "instanceId": "i50",
+      "templateId": "ITEM_38_LAST_WILL"
+    },
+    "i51": {
+      "instanceId": "i51",
+      "templateId": "ITEM_01_TWIN_DIE"
+    },
+    "i52": {
+      "instanceId": "i52",
+      "templateId": "ITEM_25_SLING"
+    },
+    "i53": {
+      "instanceId": "i53",
+      "templateId": "ITEM_29_SILENCE_TALISMAN"
+    },
+    "i54": {
+      "instanceId": "i54",
+      "templateId": "ITEM_07_AMULET_DIE"
+    },
+    "i55": {
+      "instanceId": "i55",
+      "templateId": "ITEM_02_LEAD_DIE"
+    },
+    "i56": {
+      "instanceId": "i56",
+      "templateId": "ITEM_04_GIANT_DIE"
+    },
+    "i57": {
+      "instanceId": "i57",
+      "templateId": "ITEM_14_LUCK_THIEF_DIE"
+    },
+    "i58": {
+      "instanceId": "i58",
+      "templateId": "ITEM_19_STRONG_LIQUOR"
+    },
+    "i59": {
+      "instanceId": "i59",
+      "templateId": "ITEM_20_TAVERN_DEED"
+    },
+    "i60": {
+      "instanceId": "i60",
+      "templateId": "ITEM_06_SOBER_DIE"
+    },
+    "i61": {
+      "instanceId": "i61",
+      "templateId": "ITEM_16_HEALING_POTION"
+    },
+    "i62": {
+      "instanceId": "i62",
+      "templateId": "ITEM_01_TWIN_DIE"
+    },
+    "i63": {
+      "instanceId": "i63",
+      "templateId": "ITEM_26_BEAR_TRAP"
+    },
+    "i64": {
+      "instanceId": "i64",
+      "templateId": "ITEM_36_REVIVAL_CHARM"
+    },
+    "i65": {
+      "instanceId": "i65",
+      "templateId": "ITEM_01_TWIN_DIE"
+    },
+    "i66": {
+      "instanceId": "i66",
+      "templateId": "ITEM_27_SWAP_CONTRACT"
+    },
+    "i67": {
+      "instanceId": "i67",
+      "templateId": "ITEM_02_LEAD_DIE"
+    },
+    "i68": {
+      "instanceId": "i68",
+      "templateId": "ITEM_22_BEGGARS_PURSE"
+    },
+    "i69": {
+      "instanceId": "i69",
+      "templateId": "ITEM_21_SMOKE_BOMB"
+    },
+    "i70": {
+      "instanceId": "i70",
+      "templateId": "ITEM_41_SHADOW_STEP"
+    },
+    "i71": {
+      "instanceId": "i71",
+      "templateId": "ITEM_28_DRUNKARDS_BILL"
+    },
+    "i72": {
+      "instanceId": "i72",
+      "templateId": "ITEM_18_WOODEN_SHIELD"
+    },
+    "i73": {
+      "instanceId": "i73",
+      "templateId": "ITEM_40_WRAITH_CHAIN"
+    },
+    "i74": {
+      "instanceId": "i74",
+      "templateId": "ITEM_32_THIEFS_GLOVES"
+    },
+    "i75": {
+      "instanceId": "i75",
+      "templateId": "ITEM_03_FATE_REROLL"
+    },
+    "i76": {
+      "instanceId": "i76",
+      "templateId": "ITEM_09_FLIP_DIE"
+    },
+    "i77": {
+      "instanceId": "i77",
+      "templateId": "ITEM_06_SOBER_DIE"
+    },
+    "i78": {
+      "instanceId": "i78",
+      "templateId": "ITEM_42_STYX_FARE"
+    },
+    "i79": {
+      "instanceId": "i79",
+      "templateId": "ITEM_17_CLEAR_WATER"
+    },
+    "i80": {
+      "instanceId": "i80",
+      "templateId": "ITEM_15_HANGOVER_HERB"
+    },
+    "i81": {
+      "instanceId": "i81",
+      "templateId": "ITEM_23_THROWING_KNIFE"
+    },
+    "i82": {
+      "instanceId": "i82",
+      "templateId": "ITEM_02_LEAD_DIE"
+    },
+    "i83": {
+      "instanceId": "i83",
+      "templateId": "ITEM_40_WRAITH_CHAIN"
+    },
+    "i84": {
+      "instanceId": "i84",
+      "templateId": "ITEM_16_HEALING_POTION"
+    },
+    "i85": {
+      "instanceId": "i85",
+      "templateId": "ITEM_03_FATE_REROLL"
+    },
+    "i86": {
+      "instanceId": "i86",
+      "templateId": "ITEM_25_SLING"
+    },
+    "i87": {
+      "instanceId": "i87",
+      "templateId": "ITEM_22_BEGGARS_PURSE"
+    },
+    "i88": {
+      "instanceId": "i88",
+      "templateId": "ITEM_13_ROYAL_DIE"
+    },
+    "i89": {
+      "instanceId": "i89",
+      "templateId": "ITEM_39_GRAVE_BELL"
+    },
+    "i90": {
+      "instanceId": "i90",
+      "templateId": "ITEM_27_SWAP_CONTRACT"
+    },
+    "i91": {
+      "instanceId": "i91",
+      "templateId": "ITEM_33_SUBSTITUTE_DOLL"
+    }
+  },
+  "relics": {
+    "MORNINGSTAR_CHALICE": {
+      "relicId": "MORNINGSTAR_CHALICE",
+      "escortMode": null,
+      "passedTempleCheckpoint": false
+    },
+    "POPE_TWIN_KEYS": {
+      "relicId": "POPE_TWIN_KEYS",
+      "escortMode": null,
+      "passedTempleCheckpoint": false
+    },
+    "STARSHARD_CROWN": {
+      "relicId": "STARSHARD_CROWN",
+      "escortMode": null,
+      "passedTempleCheckpoint": false
+    }
+  },
+  "constellations": {
+    "deck": [
+      "SCORPIO",
+      "TAURUS",
+      "CANCER",
+      "SAGITTARIUS",
+      "VIRGO",
+      "LIBRA",
+      "ARIES",
+      "CAPRICORN",
+      "AQUARIUS",
+      "GEMINI",
+      "PISCES"
+    ],
+    "revealed": ["LEO"],
+    "active": "LEO"
+  },
+  "turn": {
+    "playerId": "p1",
+    "majorPlayed": false,
+    "duelThisMove": false,
+    "chainUsed": 0,
+    "moved": false,
+    "paused": false,
+    "ghost": false,
+    "bardSongThisMove": false,
+    "instructionCount": 24,
+    "inTile": 0,
+    "deferMoves": false,
+    "deferred": [],
+    "lastPassedPlayers": [],
+    "ariesDuelPending": false,
+    "switchPending": false
+  },
+  "dice": {
+    "id": "r2",
+    "purpose": "MOVE",
+    "comparison": false,
+    "rolls": [
+      {
+        "rollerId": "p1",
+        "moverId": "p1",
+        "die": "D8",
+        "raw": 7,
+        "final": 7,
+        "steps": [],
+        "preUsedBy": [],
+        "postUsedBy": [],
+        "royal": false,
+        "decree": false,
+        "twin": false,
+        "crit": false,
+        "cancelled": []
+      }
+    ],
+    "stage": "POST_ROLL",
+    "postOrder": ["p1", "p2", "p4", "p3"],
+    "postIndex": 0,
+    "starterId": "p1"
+  },
+  "duel": null,
+  "pending": {
+    "kind": "DECISION",
+    "request": {
+      "decisionId": "d5",
+      "responderPlayerId": "p2",
+      "subjectPlayerId": "p2",
+      "kind": "DICE_ITEM_WINDOW",
+      "prompt": "擲骰後：要使用骰子道具嗎？",
+      "options": [
+        {
+          "id": "NONE",
+          "label": "不使用"
+        },
+        {
+          "id": "i85|0",
+          "label": "命運重擲（玩家1的骰：7）",
+          "detail": "重擲一次，必須採用新結果",
+          "card": {
+            "kind": "ITEM",
+            "templateId": "ITEM_03_FATE_REROLL"
+          }
+        }
+      ],
+      "pick": {
+        "min": 1,
+        "max": 1
+      },
+      "defaultOptionId": "NONE",
+      "public": false,
+      "secret": true
+    },
+    "frame": {
+      "k": 1,
+      "ownPreOnly": false,
+      "op": "DICE_POST"
+    }
+  },
+  "effectStack": [
+    {
+      "step": "AFTER_MOVE",
+      "playerId": "p1",
+      "op": "TURN"
+    },
+    {
+      "then": {
+        "mover": "p1",
+        "stage": 0,
+        "extra": false,
+        "op": "MOVE_APPLY"
+      },
+      "op": "DICE_FINISH"
+    }
+  ],
+  "stats": {
+    "startedAt": 0,
+    "pausedMs": 0,
+    "actionCount": 2,
+    "duelCount": 0,
+    "perPlayer": {
+      "p3": {
+        "drinks": 0,
+        "blackouts": 0,
+        "deaths": 0,
+        "duelsWon": 0,
+        "duelsLost": 0
+      },
+      "p1": {
+        "drinks": 0,
+        "blackouts": 0,
+        "deaths": 0,
+        "duelsWon": 0,
+        "duelsLost": 0
+      },
+      "p2": {
+        "drinks": 0,
+        "blackouts": 0,
+        "deaths": 0,
+        "duelsWon": 0,
+        "duelsLost": 0
+      },
+      "p4": {
+        "drinks": 0,
+        "blackouts": 0,
+        "deaths": 0,
+        "duelsWon": 0,
+        "duelsLost": 0
+      }
+    },
+    "partial": false
+  },
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "reactionPrefs": {},
+  "result": null
+}

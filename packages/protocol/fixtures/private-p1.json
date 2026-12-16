@@ -1,0 +1,203 @@
+{
+  "playerId": "p1",
+  "seatIndex": 4,
+  "isHost": true,
+  "items": [
+    {
+      "instanceId": "i84",
+      "templateId": "ITEM_31_GUARDIAN_RUNE"
+    },
+    {
+      "instanceId": "i88",
+      "templateId": "ITEM_26_BEAR_TRAP"
+    }
+  ],
+  "majors": [],
+  "available": {
+    "canRoll": true,
+    "canEndTurn": false,
+    "skill": {
+      "usable": false,
+      "reason": "鷹眼在抽小牌時發動"
+    },
+    "majors": [],
+    "items": [
+      {
+        "instanceId": "i84",
+        "usable": false,
+        "reason": "這張道具不能主動使用"
+      },
+      {
+        "instanceId": "i88",
+        "usable": true
+      }
+    ]
+  },
+  "decision": null,
+  "liarDie": null,
+  "reactionPrefs": {},
+  "log": [
+    {
+      "seq": 9,
+      "text": "試煉之地：玩家4 對決 玩家1",
+      "tone": "INFO"
+    },
+    {
+      "seq": 10,
+      "text": "玩家4擲出 8：拍七",
+      "tone": "INFO"
+    },
+    {
+      "seq": 13,
+      "text": "玩家1贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 16,
+      "text": "玩家4失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 18,
+      "text": "玩家4用解酒草少喝 2",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 19,
+      "text": "玩家4：「神已經替你決定了。」（神罰）",
+      "tone": "INFO"
+    },
+    {
+      "seq": 20,
+      "text": "玩家2受到神罰",
+      "tone": "INFO"
+    },
+    {
+      "seq": 23,
+      "text": "玩家3：「以神殿之名，你有罪！」（裁罪）",
+      "tone": "INFO"
+    },
+    {
+      "seq": 25,
+      "text": "裁罪：玩家3 對決 玩家2",
+      "tone": "INFO"
+    },
+    {
+      "seq": 30,
+      "text": "玩家2贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 33,
+      "text": "玩家3失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 36,
+      "text": "玩家3喝 1（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 40,
+      "text": "玩家3對玩家3的骰子使用「鉛心骰」，8 → 9",
+      "tone": "INFO",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_02_LEAD_DIE"
+      }
+    },
+    {
+      "seq": 43,
+      "text": "玩家4對玩家3的骰子使用「命運重擲」，9 → 8",
+      "tone": "INFO",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_03_FATE_REROLL"
+      }
+    },
+    {
+      "seq": 47,
+      "text": "試煉之地：玩家3 對決 玩家4",
+      "tone": "INFO"
+    },
+    {
+      "seq": 48,
+      "text": "玩家3擲出 8：拍七",
+      "tone": "INFO"
+    },
+    {
+      "seq": 51,
+      "text": "玩家4贏得對決",
+      "tone": "INFO"
+    },
+    {
+      "seq": 54,
+      "text": "玩家3失去 3 生命（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 57,
+      "text": "玩家3喝 1（對決落敗）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 59,
+      "text": "玩家3使用「烈酒」",
+      "tone": "INFO",
+      "card": {
+        "kind": "ITEM",
+        "templateId": "ITEM_19_STRONG_LIQUOR"
+      }
+    },
+    {
+      "seq": 62,
+      "text": "玩家2喝 2（烈酒）",
+      "tone": "BAD"
+    },
+    {
+      "seq": 70,
+      "text": "玩家2取得 1 張道具（冒險者工會）",
+      "tone": "GOOD"
+    },
+    {
+      "seq": 71,
+      "text": "玩家2：「親兄弟，明算帳。」（收租）",
+      "tone": "INFO"
+    }
+  ],
+  "host": {
+    "joinRequests": [],
+    "duelVerdict": null,
+    "seatStatus": [
+      {
+        "seatIndex": 1,
+        "playerId": "p4",
+        "nickname": "玩家4",
+        "connected": true,
+        "bot": false
+      },
+      {
+        "seatIndex": 2,
+        "playerId": "p3",
+        "nickname": "玩家3",
+        "connected": true,
+        "bot": false
+      },
+      {
+        "seatIndex": 3,
+        "playerId": "p2",
+        "nickname": "玩家2",
+        "connected": true,
+        "bot": false
+      },
+      {
+        "seatIndex": 4,
+        "playerId": "p1",
+        "nickname": "玩家1",
+        "connected": true,
+        "bot": false
+      }
+    ]
+  },
+  "duelVerdict": null
+}

@@ -35,6 +35,27 @@ const D = (s: S): DuelState => {
   if (!s.duel) throw new EngineError('目前沒有對決');
   return s.duel;
 };
+const ALL_MINIGAMES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+
+function disabledMinigameSet(s: S): Set<number> {
+  return new Set((s.houseRules.disabledMinigames ?? []).map(Number));
+}
+
+function enabledMinigames(disabled: Set<number>): number[] {
+  const list = ALL_MINIGAMES.filter((n) => !disabled.has(n));
+  return list.length > 0 ? list : [...ALL_MINIGAMES];
+}
+
+function rollEnabledMinigame(s: S, disabled: Set<number>): number {
+  const enabled = enabledMinigames(disabled);
+  for (let i = 0; i < 50; i++) {
+    const n = rollDie(s);
+    if (!disabled.has(n) || disabled.size >= ALL_MINIGAMES.length) return n;
+    emit(s, { t: 'TEXT', text: `擲出 ${n}（已停用），重擲`, tone: 'INFO' });
+  }
+  return enabled[randInt(s, enabled.length)] ?? 1;
+}
+
 export const minigameTitle = (n: number | null) =>
   n ? (MINIGAME_BY_ID[String(n)]?.name ?? `小遊戲 ${n}`) : '';
 
@@ -258,25 +279,66 @@ defineOp<BeginFrame>('DUEL_BEGIN', (s, f) => {
   // 階段 3：決定小遊戲
   if (stage === 3) {
     d.stage = 'PICK';
+    const disabled = disabledMinigameSet(s);
     let game: number;
     if (d.pick.kind === 'ROLL') {
-      game = rollDie(s);
+      game = rollEnabledMinigame(s, disabled);
       emit(s, {
         t: 'TEXT',
         text: `${nick(s, d.attackerId)}擲出 ${game}：${minigameTitle(game)}`,
         tone: 'INFO',
       });
-    } else {
-      let choices = [1, 2, 3, 4, 5, 6, 7, 8];
-      if (d.pick.kind === 'ROLL_TWO') {
-        if (d.rolledOptions.length === 0) d.rolledOptions = [rollDie(s), rollDie(s)];
-        choices = [...new Set(d.rolledOptions)];
+    } else if (d.pick.kind === 'ROLL_TWO') {
+      if (d.rolledOptions.length === 0) {
+        const enabled = enabledMinigames(disabled);
+        for (let i = 0; i < 50; i++) {
+          const a = rollDie(s);
+          const b = rollDie(s);
+          if (!disabled.has(a) || !disabled.has(b) || disabled.size >= ALL_MINIGAMES.length) {
+            d.rolledOptions = [a, b];
+            break;
+          }
+          emit(s, { t: 'TEXT', text: `擲出 ${a}、${b}（已停用），重擲`, tone: 'INFO' });
+        }
+        if (d.rolledOptions.length === 0) {
+          d.rolledOptions = [
+            enabled[randInt(s, enabled.length)] ?? 1,
+            enabled[randInt(s, enabled.length)] ?? 1,
+          ];
+        }
+      }
+      const choices = [...new Set(d.rolledOptions.filter((n) => !disabled.has(n)))];
+      const hasDisabled = d.rolledOptions.some((n) => disabled.has(n));
+      if (hasDisabled && choices.length === 1) {
+        game = choices[0] ?? 1;
+        emit(s, {
+          t: 'TEXT',
+          text: `擲出 ${d.rolledOptions.join('、')}，僅 ${game}：${minigameTitle(game)} 可用`,
+          tone: 'INFO',
+        });
+      } else {
+        const askChoices = choices.length > 0 ? choices : [...new Set(d.rolledOptions)];
         emit(s, {
           t: 'TEXT',
           text: `擲出 ${d.rolledOptions.join('、')}，從中選 1 種小遊戲`,
           tone: 'INFO',
         });
+        const ans = ask(s, f, {
+          responder: d.pick.playerId,
+          kind: 'CHOOSE_OPTION',
+          prompt: '選小遊戲',
+          options: askChoices.map((n) =>
+            opt(String(n), `${n}. ${minigameTitle(n)}`, {
+              detail: MINIGAME_BY_ID[String(n)]?.rules ?? '',
+            }),
+          ),
+        });
+        if (!ans) return;
+        const picked = Number(ans[0]);
+        game = askChoices.includes(picked) ? picked : (askChoices[0] ?? 1);
       }
+    } else {
+      const choices = enabledMinigames(disabled);
       const ans = ask(s, f, {
         responder: d.pick.playerId,
         kind: 'CHOOSE_OPTION',
@@ -288,7 +350,8 @@ defineOp<BeginFrame>('DUEL_BEGIN', (s, f) => {
         ),
       });
       if (!ans) return;
-      game = Number(ans[0] ?? choices[0] ?? 1);
+      const picked = Number(ans[0]);
+      game = choices.includes(picked) ? picked : (choices[0] ?? 1);
     }
     d.minigame = game;
     emit(s, {

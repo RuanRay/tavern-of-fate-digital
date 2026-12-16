@@ -1,0 +1,376 @@
+[
+  {
+    "templateId": "MAJOR_00_FOOL",
+    "number": 0,
+    "name": "愚者",
+    "meaning": {
+      "upright": "新的冒險",
+      "reversed": "魯莽"
+    },
+    "upright": {
+      "name": "懸崖一躍",
+      "text": "移動到棋盤上任一格並觸發"
+    },
+    "reversed": {
+      "name": "踏空失足",
+      "text": "擲 D8，後退該點數並觸發"
+    }
+  },
+  {
+    "templateId": "MAJOR_01_MAGICIAN",
+    "number": 1,
+    "name": "魔術師",
+    "meaning": {
+      "upright": "意志與資源",
+      "reversed": "戲法穿幫"
+    },
+    "upright": {
+      "name": "四元歸手",
+      "text": "翻開道具牌庫最上面 5 張，選 2 張，其餘放回牌庫底（翻到聖物放進黑市展示列）"
+    },
+    "reversed": {
+      "name": "障眼失手",
+      "text": "隨機棄掉 2 張道具"
+    }
+  },
+  {
+    "templateId": "MAJOR_02_HIGH_PRIESTESS",
+    "number": 2,
+    "name": "女祭司",
+    "meaning": {
+      "upright": "直覺",
+      "reversed": "秘密外洩"
+    },
+    "upright": {
+      "name": "帷幕之後",
+      "text": "到下一次星座切換前，抽塔羅牌可先偷看再決定轉不轉"
+    },
+    "reversed": {
+      "name": "秘卷外洩",
+      "text": "公開道具與持有的大牌，並喝 1（大牌公開後照原方向蓋回，之後視為全桌已知）"
+    }
+  },
+  {
+    "templateId": "MAJOR_03_EMPRESS",
+    "number": 3,
+    "name": "皇后",
+    "meaning": {
+      "upright": "豐饒",
+      "reversed": "枯竭"
+    },
+    "upright": {
+      "name": "麥浪豐饒",
+      "text": "回滿生命，並得 4 晶石"
+    },
+    "reversed": {
+      "name": "沃土龜裂",
+      "text": "失去 4 晶石，並喝 1"
+    }
+  },
+  {
+    "templateId": "MAJOR_04_EMPEROR",
+    "number": 4,
+    "name": "皇帝",
+    "meaning": {
+      "upright": "權威",
+      "reversed": "暴政"
+    },
+    "upright": {
+      "name": "鐵座徵賦",
+      "text": "其他所有玩家各給你 1 晶石"
+    },
+    "reversed": {
+      "name": "民怨沸騰",
+      "text": "失去 2 晶石，全部交給你指定的一位玩家"
+    }
+  },
+  {
+    "templateId": "MAJOR_05_HIEROPHANT",
+    "number": 5,
+    "name": "教皇",
+    "meaning": {
+      "upright": "傳統教誨",
+      "reversed": "打破常規"
+    },
+    "upright": {
+      "name": "聖鑰賜福",
+      "text": "你和一位玩家各回 2 生命、各抽 1 張道具"
+    },
+    "reversed": {
+      "name": "離經叛道",
+      "text": "立即再用一次角色技能（即使本圈已用過）"
+    }
+  },
+  {
+    "templateId": "MAJOR_06_LOVERS",
+    "number": 6,
+    "name": "戀人",
+    "meaning": {
+      "upright": "結合",
+      "reversed": "失和"
+    },
+    "upright": {
+      "name": "天使結契",
+      "text": "與一位玩家結盟到下次星座切換：互不對決，一人喝時另一人陪喝 1"
+    },
+    "reversed": {
+      "name": "勞燕分飛",
+      "text": "你和一位玩家各喝 2"
+    }
+  },
+  {
+    "templateId": "MAJOR_07_CHARIOT",
+    "number": 7,
+    "name": "戰車",
+    "meaning": {
+      "upright": "勇往直前",
+      "reversed": "翻車"
+    },
+    "upright": {
+      "name": "雙獸驅車",
+      "text": "前進 8 格並觸發，沿途經過的玩家各喝 1"
+    },
+    "reversed": {
+      "name": "輪折車傾",
+      "text": "後退 5 格並觸發，失去 1 生命"
+    }
+  },
+  {
+    "templateId": "MAJOR_08_STRENGTH",
+    "number": 8,
+    "name": "力量",
+    "meaning": {
+      "upright": "以柔克剛",
+      "reversed": "自我懷疑"
+    },
+    "upright": {
+      "name": "柔手馴獅",
+      "text": "向任一玩家（可選聖物持有者）發起對決並選小遊戲；獲勝時對手失去 4 生命，但最少留 1 生命（不會致死，取代一般對決傷害，也不受獅子負面加成）；你落敗時照一般對決結算"
+    },
+    "reversed": {
+      "name": "心怯力衰",
+      "text": "失去 1 生命，並喝 1"
+    }
+  },
+  {
+    "templateId": "MAJOR_09_HERMIT",
+    "number": 9,
+    "name": "隱者",
+    "meaning": {
+      "upright": "指引之光",
+      "reversed": "孤立"
+    },
+    "upright": {
+      "name": "孤燈引路",
+      "text": "查看任一牌庫最上面 3 張，任意排序放回；醉意 −2、回 2 生命；到你下次行動前不會成為任何效果的目標"
+    },
+    "reversed": {
+      "name": "閉門獨居",
+      "text": "下次行動暫停，在那之前不會成為任何效果的目標"
+    }
+  },
+  {
+    "templateId": "MAJOR_10_WHEEL_OF_FORTUNE",
+    "number": 10,
+    "name": "命運之輪",
+    "meaning": {
+      "upright": "轉機",
+      "reversed": "厄運"
+    },
+    "upright": {
+      "name": "輪轉逢春",
+      "text": "立即切換星座，得 4 晶石"
+    },
+    "reversed": {
+      "name": "輪轉逢冬",
+      "text": "立即切換星座，失去 2 晶石"
+    }
+  },
+  {
+    "templateId": "MAJOR_11_JUSTICE",
+    "number": 11,
+    "name": "正義",
+    "meaning": {
+      "upright": "公平",
+      "reversed": "不公"
+    },
+    "upright": {
+      "name": "天秤裁決",
+      "text": "綜合分數最高者給最低者 4 晶石"
+    },
+    "reversed": {
+      "name": "劍偏秤斜",
+      "text": "你給綜合分數最高者 2 晶石"
+    }
+  },
+  {
+    "templateId": "MAJOR_12_HANGED_MAN",
+    "number": 12,
+    "name": "吊人",
+    "meaning": {
+      "upright": "犧牲",
+      "reversed": "徒勞"
+    },
+    "upright": {
+      "name": "倒懸悟道",
+      "text": "下次行動暫停，換得醉意歸零並抽 2 張道具"
+    },
+    "reversed": {
+      "name": "徒懸無果",
+      "text": "下次行動暫停"
+    }
+  },
+  {
+    "templateId": "MAJOR_13_DEATH",
+    "number": 13,
+    "name": "死神",
+    "meaning": {
+      "upright": "結束與轉變",
+      "reversed": "抗拒改變"
+    },
+    "upright": {
+      "name": "白馬新生",
+      "text": "醉意歸零、移除不利狀態，全部道具棄掉重抽相同張數"
+    },
+    "reversed": {
+      "name": "枯枝不落",
+      "text": "棄掉 1 張道具，並喝 1"
+    }
+  },
+  {
+    "templateId": "MAJOR_14_TEMPERANCE",
+    "number": 14,
+    "name": "節制",
+    "meaning": {
+      "upright": "平衡",
+      "reversed": "失衡"
+    },
+    "upright": {
+      "name": "雙杯調和",
+      "text": "醉意歸零，回 2 生命"
+    },
+    "reversed": {
+      "name": "杯傾水溢",
+      "text": "喝 2"
+    }
+  },
+  {
+    "templateId": "MAJOR_15_DEVIL",
+    "number": 15,
+    "name": "惡魔",
+    "meaning": {
+      "upright": "誘惑束縛",
+      "reversed": "掙脫枷鎖"
+    },
+    "upright": {
+      "name": "鎖鏈之契",
+      "text": "指定一位玩家選擇：給你 4 晶石，或喝 3"
+    },
+    "reversed": {
+      "name": "掙斷枷鎖",
+      "text": "醉意 −3，回 1 生命"
+    }
+  },
+  {
+    "templateId": "MAJOR_16_TOWER",
+    "number": 16,
+    "name": "高塔",
+    "meaning": {
+      "upright": "崩塌",
+      "reversed": "劫後餘生"
+    },
+    "upright": {
+      "name": "雷擊高塔",
+      "text": "綜合分數最高者失去 1 間酒館、4 晶石與 4 生命"
+    },
+    "reversed": {
+      "name": "塔傾未倒",
+      "text": "回 2 生命，移除不利狀態"
+    }
+  },
+  {
+    "templateId": "MAJOR_17_STAR",
+    "number": 17,
+    "name": "星星",
+    "meaning": {
+      "upright": "希望",
+      "reversed": "失望"
+    },
+    "upright": {
+      "name": "星泉灌注",
+      "text": "全場每人回 1 生命；你回 4 生命、醉意 −2"
+    },
+    "reversed": {
+      "name": "星光黯淡",
+      "text": "失去 1 生命，並喝 1"
+    }
+  },
+  {
+    "templateId": "MAJOR_18_MOON",
+    "number": 18,
+    "name": "月亮",
+    "meaning": {
+      "upright": "幻覺",
+      "reversed": "真相浮現"
+    },
+    "upright": {
+      "name": "月下迷途",
+      "text": "交換任意兩位玩家的位置，不觸發格子"
+    },
+    "reversed": {
+      "name": "迷霧散盡",
+      "text": "查看所有玩家的道具，並偷看小牌、大牌、道具三副牌庫最上面各 1 張"
+    }
+  },
+  {
+    "templateId": "MAJOR_19_SUN",
+    "number": 19,
+    "name": "太陽",
+    "meaning": {
+      "upright": "成功",
+      "reversed": "短暫陰霾"
+    },
+    "upright": {
+      "name": "朝陽普照",
+      "text": "得 2 晶石，回 2 生命"
+    },
+    "reversed": {
+      "name": "雲遮日影",
+      "text": "得 2 晶石"
+    }
+  },
+  {
+    "templateId": "MAJOR_20_JUDGEMENT",
+    "number": 20,
+    "name": "審判",
+    "meaning": {
+      "upright": "重生",
+      "reversed": "拒絕召喚"
+    },
+    "upright": {
+      "name": "號角喚醒",
+      "text": "可以讓一位亡魂立即復活（見「復活」，也可以不復活任何人）；亡魂也可在自己的回合打出，讓自己復活"
+    },
+    "reversed": {
+      "name": "充耳不聞",
+      "text": "下次行動暫停，並喝 1"
+    }
+  },
+  {
+    "templateId": "MAJOR_21_WORLD",
+    "number": 21,
+    "name": "世界",
+    "meaning": {
+      "upright": "完成",
+      "reversed": "未完成"
+    },
+    "upright": {
+      "name": "圓滿之環",
+      "text": "犧牲 4 個道具：取得 1 個聖物並傳送到黑市，從黑市開始護送（聖物先從黑市展示列選；展示列沒有才從道具牌庫找出，之後重洗道具牌庫）；你已持有聖物，或展示列與牌庫都沒有聖物時，改為不必犧牲道具，從黑市展示列自選 2 張道具（超過手牌上限時照通用規則 19 棄牌）"
+    },
+    "reversed": {
+      "name": "未竟之旅",
+      "text": "犧牲 4 個道具：取得 1 個聖物並傳送到起點，再先向前經過或停在神殿（只算檢查點），之後經過或停在起點才獲勝（聖物來源與無聖物可拿時的處理同正位）"
+    }
+  }
+]

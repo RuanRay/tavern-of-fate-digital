@@ -3,9 +3,12 @@ dist/
 .turbo/
 coverage/
 # §13.7 資料目錄：存檔與跨局資料不進版本控制
-data/
+/data/
 *.log
 .env
 .DS_Store
 e2e/test-results/
 e2e/playwright-report/
+
+# Claude Code 個人設定
+.claude/settings.local.json

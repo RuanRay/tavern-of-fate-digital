@@ -1,0 +1,226 @@
+{
+  "phase": "IN_GAME",
+  "paused": false,
+  "screenOnline": true,
+  "houseRules": {
+    "penaltyTheme": "ALCOHOL_STANDARD",
+    "decisionTimeoutSec": 30,
+    "roleMode": "RANDOM"
+  },
+  "lobby": null,
+  "game": {
+    "turnOwnerId": "p4",
+    "turnStep": "FREE_A",
+    "actionCount": 1,
+    "isFinalRound": false,
+    "startingPlayerId": "p4",
+    "moon": {
+      "position": 1,
+      "max": 12
+    },
+    "constellation": {
+      "active": "PISCES",
+      "revealedCount": 1,
+      "total": 8
+    },
+    "players": [
+      {
+        "id": "p4",
+        "nickname": "玩家4",
+        "seatIndex": 1,
+        "roleId": "PRIEST",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 0,
+        "isGhost": false,
+        "hp": 8,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 4,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 4,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p3",
+        "nickname": "玩家3",
+        "seatIndex": 2,
+        "roleId": "TEMPLAR",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 0,
+        "isGhost": false,
+        "hp": 8,
+        "maxHp": 8,
+        "drunk": 0,
+        "crystals": 4,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 4,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p2",
+        "nickname": "玩家2",
+        "seatIndex": 3,
+        "roleId": "MERCHANT",
+        "isHost": false,
+        "connected": true,
+        "bot": false,
+        "tileId": 0,
+        "isGhost": false,
+        "hp": 7,
+        "maxHp": 7,
+        "drunk": 0,
+        "crystals": 6,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 6,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      },
+      {
+        "id": "p1",
+        "nickname": "玩家1",
+        "seatIndex": 4,
+        "roleId": "RANGER",
+        "isHost": true,
+        "connected": true,
+        "bot": false,
+        "tileId": 0,
+        "isGhost": false,
+        "hp": 7,
+        "maxHp": 7,
+        "drunk": 0,
+        "crystals": 7,
+        "soulFire": 0,
+        "itemCount": 2,
+        "majorCount": 0,
+        "publicMajors": [],
+        "relic": null,
+        "statuses": [],
+        "score": 7,
+        "skillUsedThisLap": false,
+        "tavernCount": 0,
+        "fullDistricts": [],
+        "joinedMidgame": false
+      }
+    ],
+    "taverns": [
+      {
+        "tileId": 1,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 4,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 10,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 12,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 15,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 17,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 22,
+        "ownerId": null,
+        "willProtected": false
+      },
+      {
+        "tileId": 24,
+        "ownerId": null,
+        "willProtected": false
+      }
+    ],
+    "traps": [],
+    "blackMarket": [
+      {
+        "id": "i55",
+        "kind": "ITEM",
+        "templateId": "ITEM_31_GUARDIAN_RUNE",
+        "price": 5
+      },
+      {
+        "id": "i78",
+        "kind": "ITEM",
+        "templateId": "ITEM_20_TAVERN_DEED",
+        "price": 3
+      },
+      {
+        "id": "i71",
+        "kind": "ITEM",
+        "templateId": "ITEM_20_TAVERN_DEED",
+        "price": 3
+      },
+      {
+        "id": "i42",
+        "kind": "ITEM",
+        "templateId": "ITEM_28_DRUNKARDS_BILL",
+        "price": 5
+      },
+      {
+        "id": "i69",
+        "kind": "ITEM",
+        "templateId": "ITEM_33_SUBSTITUTE_DOLL",
+        "price": 7
+      }
+    ],
+    "droppedRelics": [],
+    "deckCounts": {
+      "minor": 56,
+      "major": 22,
+      "item": 81
+    },
+    "dice": null,
+    "duel": null,
+    "waiting": {
+      "kind": "FREE_ACTION",
+      "playerId": "p4",
+      "window": "A"
+    },
+    "proxy": null,
+    "result": null
+  },
+  "log": [],
+  "endCountdown": null,
+  "resumeWaiting": null
+}

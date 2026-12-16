@@ -31,3 +31,9 @@ export { autoAction, makeRand, randomAction, waitingOn, type Rand } from './bot.
 export { checkInvariants } from './invariants.ts';
 export { simulate, type SimResult } from './simulate.ts';
 export type { EngineAction, GameEvent, GameState, PlayerId } from './state/types.ts';
+export {
+  CURRENT_SCHEMA_VERSION,
+  migrateState,
+  type MigrationFn,
+  type MigrationResult,
+} from './migrations/index.ts';

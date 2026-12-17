@@ -1,0 +1,90 @@
+/** 與伺服器的連線：畫面只依 S2C_VIEW 的完整投影呈現（規格書 §4.1） */
+import { reactive } from 'vue';
+import { io, type Socket } from 'socket.io-client';
+import type {
+  C2SEventName,
+  C2SPayload,
+  ClientToServerEvents,
+  CommandResult,
+  PrivateView,
+  PublicView,
+  ServerToClientEvents,
+} from '@tavern/protocol';
+import { mobileStrings } from '@tavern/ui-tokens';
+
+const TOKEN = 'tavern.sessionToken';
+const ADULT = 'tavern.adultFor';
+const ACK_TIMEOUT_MS = 8000;
+
+export const net = reactive({
+  conn: 'connecting' as 'connecting' | 'connected' | 'disconnected',
+  view: null as PublicView | null,
+  me: null as PrivateView | null,
+  /** 座位被收回的說明 */
+  notice: '',
+  /** 這個座位已確認年滿 18 歲；換座位（新 token）要重新確認 */
+  adult: isAdult(),
+});
+
+function isAdult(): boolean {
+  const token = localStorage.getItem(TOKEN);
+  return token !== null && localStorage.getItem(ADULT) === token;
+}
+export function confirmAdult(): void {
+  localStorage.setItem(ADULT, localStorage.getItem(TOKEN) ?? '');
+  net.adult = isAdult();
+}
+
+/** 目前的投影版本；每次連線重新起算，因為伺服器重啟後號碼可能變小 */
+let version = -1;
+
+const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
+  auth: (cb) => {
+    const sessionToken = localStorage.getItem(TOKEN);
+    cb(sessionToken ? { sessionToken } : {});
+  },
+});
+socket.on('connect', () => (version = -1));
+socket.on('S2C_SERVER_INFO', () => (net.conn = 'connected'));
+socket.io.on('reconnect_attempt', () => (net.conn = 'connecting'));
+socket.on('S2C_WELCOME', ({ sessionToken }) => {
+  localStorage.setItem(TOKEN, sessionToken);
+  net.notice = '';
+  net.adult = isAdult();
+});
+socket.on('S2C_VIEW', ({ stateVersion, publicView, privateView }) => {
+  if (stateVersion < version) return;
+  version = stateVersion;
+  net.view = publicView;
+  net.me = privateView ?? null;
+});
+socket.on('S2C_SEAT_REVOKED', ({ reason }) => {
+  localStorage.removeItem(TOKEN);
+  net.notice = mobileStrings.seatRevoked[reason];
+});
+socket.on('disconnect', (reason) => {
+  net.conn = 'disconnected';
+  // 伺服器主動斷線（座位被收回）時 Socket.IO 不會自動重連
+  if (reason === 'io server disconnect') socket.connect();
+});
+
+/** 不用 crypto.randomUUID：區網 HTTP 不是安全環境，手機上沒有這個函式（規格書 §2.3） */
+const newId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+
+/** 送出指令；成功回 null，失敗回要給玩家看的原因 */
+export async function send<E extends C2SEventName>(
+  event: E,
+  payload: C2SPayload<E>,
+): Promise<string | null> {
+  try {
+    const result = (await (socket as Socket)
+      .timeout(ACK_TIMEOUT_MS)
+      .emitWithAck(event, { clientMsgId: newId(), payload })) as CommandResult;
+    return result.ok ? null : result.message;
+  } catch {
+    return mobileStrings.noReply;
+  }
+}

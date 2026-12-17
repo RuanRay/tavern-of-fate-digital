@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { MINIGAMES } from '@tavern/catalog';
+import type { PrivateView, PublicView } from '@tavern/protocol';
+import { mobileStrings as t } from '@tavern/ui-tokens';
+import { net, send } from '../connection.ts';
+import { initial } from '../placeholders.ts';
+
+const MAX_SEATS = 6;
+const props = defineProps<{ lobby: NonNullable<PublicView['lobby']>; me: PrivateView }>();
+const error = ref('');
+const rules = computed(() => net.view?.houseRules);
+const mine = computed(() => props.lobby.seats.find((s) => s.playerId === props.me.playerId));
+const summary = computed(() =>
+  rules.value
+    ? t.rulesSummary(
+        t.theme[rules.value.penaltyTheme],
+        rules.value.decisionTimeoutSec,
+        MINIGAMES.length - (rules.value.disabledMinigames?.length ?? 0),
+      )
+    : '',
+);
+const sober = computed(() => {
+  const theme = rules.value?.penaltyTheme;
+  return theme && theme !== 'ALCOHOL_STANDARD' ? t.soberNote[theme] : '';
+});
+
+async function start() {
+  error.value = (await send('C2S_HOST_START_GAME', {})) ?? '';
+}
+</script>
+
+<template>
+  <main class="page">
+    <h2 class="title">{{ t.lobbyTitle }}</h2>
+    <div v-if="mine" class="flex flex-col items-center gap-2 text-center">
+      <span class="avatar size-20 text-4xl" aria-hidden="true">{{ initial(mine.nickname) }}</span>
+      <strong class="text-xl">{{ mine.nickname }}</strong>
+      <p class="text-soft text-sm">
+        {{ rules?.roleMode === 'PICK' ? t.lobbyPick : t.lobbyRandom }}
+      </p>
+    </div>
+
+    <h3 class="title title-sm">{{ t.joined(lobby.seats.length, MAX_SEATS) }}</h3>
+    <ul>
+      <li v-for="s in lobby.seats" :key="s.playerId" class="row">
+        <span class="avatar size-10" aria-hidden="true">{{ initial(s.nickname) }}</span>
+        <span class="min-w-0 flex-1 break-words">
+          {{ s.playerId === me.playerId ? t.you(s.nickname) : s.nickname }}
+          <small v-if="s.isHost" class="text-gold text-sm">{{ t.host }}</small>
+        </span>
+        <span class="text-sm" :class="s.connected ? 'text-ready' : 'text-muted'">
+          {{ s.connected ? t.ready : t.offline }}
+        </span>
+      </li>
+    </ul>
+
+    <h3 class="title title-sm">{{ t.rulesTitle }}</h3>
+    <p class="text-soft text-sm leading-6">{{ summary }}</p>
+    <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
+
+    <div class="actions">
+      <template v-if="me.isHost">
+        <button class="btn-gem" :disabled="!lobby.canStart" @click="start">{{ t.start }}</button>
+        <p v-if="lobby.startBlockReason" class="text-warn">{{ lobby.startBlockReason }}</p>
+      </template>
+      <p v-else class="text-muted">{{ t.lookUp }}</p>
+      <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
+    </div>
+  </main>
+</template>

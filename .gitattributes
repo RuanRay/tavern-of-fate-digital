@@ -1,0 +1,2 @@
+# 一律以 LF 存放與簽出（Windows 的 core.autocrlf 會把檔案轉成 CRLF，讓 Prettier 檢查失敗）
+* text=auto eol=lf

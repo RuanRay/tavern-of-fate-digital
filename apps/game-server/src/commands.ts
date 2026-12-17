@@ -18,6 +18,7 @@ import { isAllowed, rolesOf } from './permissions.ts';
 import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
+import { claimTakeover, startTakeover, verdict } from './takeover.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
 export const PIN_MAX_FAILS = 5;
@@ -42,6 +43,14 @@ export interface CommandContext {
   welcome: (issued: Issued) => void;
   /** 建立一局（掛上這台伺服器的連線、計時與存檔）；restored 為接續存檔 */
   newSession: (state: GameState, restored?: Restored) => GameSession;
+  /** 換機接管：送 S2C_SEAT_REVOKED 給該座位所有連線並斷開 */
+  revokeSeat: (playerId: string) => void;
+  /** 接管碼只送給發起的房主這條連線 */
+  sendTakeoverCode: (payload: {
+    seatIndex: number;
+    takeoverCode: string;
+    expiresAt: number;
+  }) => void;
   /** RESUME_LOBBY 時座位連線有變：重送集結畫面 */
   resumeChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
@@ -133,6 +142,17 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
           optionIds: choice.optionIds,
         });
       });
+    case 'C2S_HOST_SEAT_TAKEOVER':
+      return startTakeover(ctx, payload as C2SPayload<'C2S_HOST_SEAT_TAKEOVER'>);
+    case 'C2S_CLAIM_SEAT_TAKEOVER': {
+      const lock = locked(ctx);
+      if (lock) return lock;
+      return claimTakeover(ctx, payload as C2SPayload<'C2S_CLAIM_SEAT_TAKEOVER'>, (m) =>
+        pinFailed(ctx, m),
+      );
+    }
+    case 'C2S_HOST_DUEL_VERDICT':
+      return verdict(ctx, payload as C2SPayload<'C2S_HOST_DUEL_VERDICT'>);
     case 'C2S_DUEL_REPORT':
       return inGame(ctx, (g, pid) => {
         const { duelId, winner } = payload as C2SPayload<'C2S_DUEL_REPORT'>;

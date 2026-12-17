@@ -26,7 +26,7 @@ export function drawLobby(layer: Layer, view: PublicView): void {
   const url = lobby.joinUrls[0] ?? '';
   drawQr(layer, url, x, 170, 300);
   text(layer, x + 340, 200, S.scanHint, { size: F.label });
-  text(layer, x + 340, 250, lobby.roomPin.split('').join(' '), {
+  text(layer, x + 340, 250, (lobby.roomPin ?? '').split('').join(' '), {
     size: F.pin,
     number: true,
     color: colors.focusGold,

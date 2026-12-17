@@ -4,7 +4,12 @@
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
-import { DEFAULT_HOUSE_RULES, type HouseRulesConfig, type Notice } from '@tavern/protocol';
+import {
+  DEFAULT_HOUSE_RULES,
+  type HouseRulesConfig,
+  type Notice,
+  type RoleId,
+} from '@tavern/protocol';
 import type { GameSession } from './session.ts';
 
 /** 大螢幕保留的公告則數 */
@@ -57,6 +62,10 @@ export class Room {
   hostDelegating = false;
   /** 下一局的房規；啟動時帶入上次開局用的房規（§13.7 house_rule_presets） */
   houseRules: HouseRulesConfig = DEFAULT_HOUSE_RULES;
+  /** 大廳自選的角色（playerId → 角色），只在 roleMode 為 PICK 時有內容（§14） */
+  readonly pickedRoles = new Map<string, RoleId>();
+  /** 開局前投影的版本：每次變動 +1。每一局的 stateVersion 另外從 0 開始 */
+  lobbyVersion = 0;
   /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
   notices: Notice[] = [];
   private noticeSeq = 0;
@@ -97,6 +106,13 @@ export class Room {
     };
     this.seats.push(seat);
     return { seat, token };
+  }
+
+  /** 請離座位：token、接管碼與選好的角色一併作廢 */
+  removeSeat(seat: Seat): void {
+    this.seats.splice(this.seats.indexOf(seat), 1);
+    this.takeovers.delete(seat.seatIndex);
+    this.pickedRoles.delete(seat.playerId);
   }
 
   /** 還原存檔時放回座位（只有雜湊，玩家以原手機的 token 歸位） */

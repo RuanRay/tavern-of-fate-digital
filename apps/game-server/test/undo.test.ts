@@ -68,7 +68,7 @@ async function table(): Promise<{ players: Conn[]; dataDir: string }> {
     players.push(p);
   }
   await players[0]?.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} });
-  await until(() => players.every((p) => p.views.length > 0));
+  await until(() => players.every((p) => p.views.at(-1)?.publicView.phase === 'IN_GAME'));
   return { players, dataDir };
 }
 

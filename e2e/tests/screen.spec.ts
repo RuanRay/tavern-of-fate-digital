@@ -34,8 +34,8 @@ test.describe('大螢幕', () => {
     await page.goto(`/screen/?key=${SCREEN_KEY}`);
     await expect(page.locator('body')).toHaveAttribute('data-connection', 'connected');
     await expect(page.locator('canvas')).toBeVisible();
-    // Phaser 畫面允許 1% 像素差（04_驗證與測試規範 §8）
-    await expect(page).toHaveScreenshot('lobby.png', { maxDiffPixelRatio: 0.01 });
+    // 真伺服器的 PIN 與區網 IP 每次不同，不比對截圖；大廳外觀由 view-lobby 的截圖把關
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'LOBBY');
   });
 
   test('密鑰錯誤時拒絕連線', async ({ page }) => {

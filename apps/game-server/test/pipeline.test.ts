@@ -58,7 +58,7 @@ async function startTable(opts: { decisionTimeoutMs?: number } = {}): Promise<Pl
   expect(
     await first.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} }),
   ).toEqual({ ok: true, stateVersion: 0 });
-  await until(() => players.every((p) => p.last !== null));
+  await until(() => players.every((p) => p.last?.publicView.phase === 'IN_GAME'));
   return players;
 }
 

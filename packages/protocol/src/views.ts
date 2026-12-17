@@ -183,7 +183,8 @@ export interface PublicView {
   screenOnline: boolean;
   houseRules: HouseRulesConfig;
   lobby: {
-    roomPin: string;
+    /** 未入座的連線為 null */
+    roomPin: string | null;
     joinUrls: string[];
     seats: LobbySeat[];
     canStart: boolean;

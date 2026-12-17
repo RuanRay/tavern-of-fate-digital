@@ -14,6 +14,7 @@ import {
   type ServerToClientEvents,
 } from '@tavern/protocol';
 import { dispatch, type ConnData } from './commands.ts';
+import { lobbyView } from './lobby.ts';
 import { Room, type Issued } from './room.ts';
 import { GameSession, type PauseInfo, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
@@ -52,6 +53,8 @@ export interface GameServerOptions {
   undoTimeoutMs?: number;
   /** 網卡候選；測試可替換，不給時列舉本機網卡 */
   lanCandidates?: LanCandidate[];
+  /** 手機頁面的埠（開發時 Vite 在 5174）；不給時與伺服器同埠 */
+  mobilePort?: number;
   /** 指定埠被占用時往後試幾個埠（§16.5）；預設 10，埠 0 不需要 */
   portRetries?: number;
   /** 發現投影外洩時丟錯；預設非正式環境（NODE_ENV !== 'production'）才丟 */
@@ -175,8 +178,31 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       connected: online(s.playerId),
     })),
   });
-  const sendResume = (sock: Sock) => {
-    if (room.resumeSaveId) sock.emit('S2C_VIEW', { stateVersion: 0, publicView: resumeView() });
+  const candidates = options.lanCandidates ?? lanCandidates();
+  /** 開局前的投影：存檔集結或大廳（P2-28） */
+  const sendPregame = (socks: Iterable<Sock>) => {
+    if (room.game) return;
+    const stateVersion = room.lobbyVersion;
+    const resume = room.resumeSaveId ? resumeView() : null;
+    const mobilePort = options.mobilePort ?? (http.address() as AddressInfo).port;
+    const deps = {
+      online,
+      actingHostId: actingHostId(room, online),
+      joinUrls: candidates.map((c) => `http://${c.address}:${mobilePort}/`),
+      saves: resume ? [] : (storage?.listSaves() ?? []),
+    };
+    for (const sock of socks) {
+      const { role, playerId } = sock.data;
+      const view = resume
+        ? { publicView: resume }
+        : lobbyView(room, playerId, role === 'SCREEN' || playerId !== null, deps);
+      sock.emit('S2C_VIEW', { stateVersion, ...view });
+    }
+  };
+  const lobbyChanged = () => {
+    if (room.game) return;
+    room.lobbyVersion += 1;
+    sendPregame(io.sockets.sockets.values());
   };
   // 房主上下線（§13.3）：離線滿寬限時間後重送投影，讓暫代者收到裁決請求
   const hostGrace = options.hostGraceMs ?? HOST_GRACE_MS;
@@ -197,12 +223,9 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         if (acting && !acting.isHost)
           room.notice('HOST_DELEGATE', `由 ${acting.nickname} 暫代房主`, now());
         room.game?.broadcast();
-        resumeChanged();
+        lobbyChanged();
       }, hostGrace);
     room.game?.broadcast(); // 房主回來：暫代者收回房主面板
-  };
-  const resumeChanged = () => {
-    for (const sock of io.sockets.sockets.values()) sendResume(sock);
   };
   const newSession = (state: GameState, restored?: Restored) => {
     const pausedMs = restored ? pauseAfterRestore(restored, now()) : 0;
@@ -217,7 +240,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         )
       : null;
     // 開局或接續時先存一份快照，之後每個動作追加紀錄
-    recorder?.snapshot(state, restored?.stateVersion ?? 0);
+    const stateVersion = restored?.stateVersion ?? 0;
+    recorder?.snapshot(state, stateVersion);
     return new GameSession(state, {
       viewers: () => [...io.sockets.sockets.values()].map(viewerOf),
       seats: () =>
@@ -231,6 +255,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           ]),
         ),
       now,
+      stateVersion,
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
       onGameOver: (result) => {
@@ -260,7 +285,6 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       log: (msg) => console.error(msg),
       ...(restored
         ? {
-            stateVersion: restored.stateVersion,
             pastEvents: restored.pastEvents,
             startPaused: { pausedMs },
           }
@@ -301,24 +325,24 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected)
       welcome({ seat: reconnected, token: String(socket.handshake.auth['sessionToken']) });
     else room.game?.sendTo(viewerOf(socket));
-    // 接續存檔集結中：燈號有變，通知所有連線
-    if (reconnected) resumeChanged();
-    else sendResume(socket);
+    // 開局前：燈號有變時通知所有連線
+    if (reconnected) lobbyChanged();
+    else sendPregame([socket]);
     socket.on('disconnect', () => {
       // 大螢幕離線時不等待演出（§11.4）
       const screenLeft = data.role === 'SCREEN';
       const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
       if (screenLeft && screens.length === 0) room.game?.releaseScript();
       if (!data.playerId) return;
-      resumeChanged();
       hostPresence();
+      lobbyChanged();
       room.game?.broadcast(); // 離線標記；也讓對決的伺服器擲骰計時重新判斷
     });
 
-    const revokeSeat = (playerId: string) => {
+    const revokeSeat = (playerId: string, reason: 'TAKEOVER' | 'KICKED') => {
       for (const sock of io.sockets.sockets.values()) {
         if (sock.data.playerId !== playerId) continue;
-        sock.emit('S2C_SEAT_REVOKED', { reason: 'TAKEOVER' });
+        sock.emit('S2C_SEAT_REVOKED', { reason });
         sock.data.playerId = null;
         sock.disconnect(true);
       }
@@ -336,7 +360,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           now,
           welcome,
           newSession,
-          resumeChanged,
+          lobbyChanged,
+          hostChanged: hostPresence,
           storage,
           sendSaveList,
           revokeSeat,
@@ -372,7 +397,6 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const port = (http.address() as AddressInfo).port;
 
   // 自我連線測試（§16.5）：完成後通知所有連線
-  const candidates = options.lanCandidates ?? lanCandidates();
   const lanReady = selfCheck(candidates, port).then((check) => {
     lan = { port, candidates, selfCheck: check };
     for (const sock of io.sockets.sockets.values()) sendInfo(sock);

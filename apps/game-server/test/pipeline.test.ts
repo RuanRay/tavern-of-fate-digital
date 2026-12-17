@@ -177,7 +177,8 @@ describe('P2-02 動作處理管線', () => {
     await until(() => game().stateVersion > version, 2000);
     const now = game().state.pending;
     expect(now?.kind === 'DECISION' ? now.request.decisionId : null).not.toBe(id);
-    expect(players.every((x) => x.last?.stateVersion === game().stateVersion)).toBe(true);
+    // 投影經網路送達需要時間：等每位玩家都收到新版本
+    await until(() => players.every((x) => x.last?.stateVersion === game().stateVersion));
   });
 
   it('A5 外洩測試：投影塞進他人手牌（測試替身）→ 開發模式丟錯', () => {

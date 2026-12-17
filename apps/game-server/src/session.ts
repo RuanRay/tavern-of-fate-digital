@@ -244,6 +244,11 @@ export class GameSession {
     this.broadcast();
   }
 
+  /** 扣除暫停的實際遊玩時間（毫秒）；結束後固定 */
+  get playedMs(): number {
+    return Math.max(0, (this.endedClock ?? this.gameClock()) - this.state.stats.startedAt);
+  }
+
   pauseInfo(): PauseInfo {
     return { paused: this.paused, pausedAt: this.pausedAt, pausedMs: this.pausedMs };
   }

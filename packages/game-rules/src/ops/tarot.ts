@@ -2,9 +2,10 @@
  * 抽塔羅（設計文件「抽牌與正逆位」、遊俠鷹眼、雙子正面、女祭司、祭司神罰、斷片代理；規格書 §6.4）。
  * 牌的 orientation 是「以抽牌者面向自己」的方向；轉向＝翻轉 orientation。
  */
-import { MAJOR_BY_ID, MINOR_BY_ID } from '@tavern/catalog';
+import { MAJOR_BY_ID, MINOR_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { again, ask, defineOp, emit, opt, push, type S } from '../kernel.ts';
 import { drawTarotId, moveCard } from '../cards-zone.ts';
+import { roleOf } from '../defs/role-def.ts';
 import { mk, type CardEffectFrame, type DrawTarotFrame } from '../frames.ts';
 import type { Frame, PlayerId, TarotInstance } from '../state/types.ts';
 import { P, hasStatus, isAlive, majorsOf, nick, removeStatus } from '../util.ts';
@@ -36,29 +37,30 @@ defineOp<DrawTarotFrame>('DRAW_TAROT', (s, f) => {
   if (drawer.isGhost) return;
   if (f.deck === 'MAJOR' && majorsOf(s, f.drawer).length >= 2) return;
 
-  // 階段 0：遊俠鷹眼（技能，每圈一次；斷片代理時不發動）
+  // 階段 0：抽小牌時發動的技能（遊俠鷹眼；每圈一次，斷片代理時不發動）
   if (f.stage === 0) {
+    const hawk = roleOf(s, f.drawer).drawMinorSkill;
     const canHawk =
       f.deck === 'MINOR' &&
-      drawer.roleId === 'RANGER' &&
       !drawer.skillUsedThisLap &&
       f.chooser === f.drawer &&
       f.count === undefined;
-    if (canHawk && f.hawkeye === undefined) {
+    if (hawk && canHawk && f.hawkeye === undefined) {
       const ans = ask(s, f, {
         responder: f.drawer,
         kind: 'CHOOSE_OPTION',
-        prompt: '鷹眼：要看最上面 3 張小牌選 1 張嗎？（本圈技能）',
-        options: [opt('NO', '照常抽 1 張'), opt('YES', '發動鷹眼')],
+        prompt: hawk.prompt,
+        options: [opt('NO', '照常抽 1 張'), opt('YES', hawk.useLabel)],
         defaultOptionId: 'NO',
       });
       if (!ans) return;
       const yes = ans[0] === 'YES';
       if (yes) {
+        const role = ROLE_BY_ID[drawer.roleId];
         drawer.skillUsedThisLap = true;
         emit(s, {
           t: 'TEXT',
-          text: `${drawer.nickname}：「我早就看見了。」（鷹眼）`,
+          text: `${drawer.nickname}：「${role.skillLine}」（${role.skill.name}）`,
           tone: 'INFO',
         });
       }
@@ -67,7 +69,11 @@ defineOp<DrawTarotFrame>('DRAW_TAROT', (s, f) => {
     }
     const count =
       f.count ??
-      (f.hawkeye ? 3 : f.deck === 'MINOR' && s.constellations.active === 'GEMINI' ? 2 : 1);
+      (f.hawkeye && hawk
+        ? hawk.count
+        : f.deck === 'MINOR' && s.constellations.active === 'GEMINI'
+          ? 2
+          : 1);
     const cards: string[] = [];
     for (let i = 0; i < count; i++) {
       const id = drawTarotId(s, f.deck);

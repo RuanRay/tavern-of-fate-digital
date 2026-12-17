@@ -1,5 +1,5 @@
 /** 22 張塔羅大牌（設計文件第二部「塔羅大牌」）。打出時翻開，翻到哪一面就結算哪一面。 */
-import { RELIC_BY_ID } from '@tavern/catalog';
+import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import type { RelicId } from '@tavern/protocol';
 import { emit, push, type S } from '../kernel.ts';
 import {
@@ -10,6 +10,7 @@ import {
   takeItemFromDeck,
   tplOf,
 } from '../cards-zone.ts';
+import { roleOf } from '../defs/role-def.ts';
 import { damage, drink, mk } from '../frames.ts';
 import { shuffle } from '../rng.ts';
 import type { PlayerId } from '../state/types.ts';
@@ -314,9 +315,14 @@ export const MAJOR: Record<string, Handler> = {
   },
   'MAJOR_05_HIEROPHANT:R': (s, f) => {
     const p = P(s, f.by);
-    if (p.roleId === 'RANGER') {
+    // 抽牌時才發動的技能（鷹眼）不能立即使用，改為本圈可再用一次
+    if (roleOf(s, f.by).drawMinorSkill) {
       p.skillUsedThisLap = false;
-      emit(s, { t: 'TEXT', text: '教皇逆位：鷹眼可再用一次', tone: 'GOOD' });
+      emit(s, {
+        t: 'TEXT',
+        text: `教皇逆位：${ROLE_BY_ID[p.roleId].skill.name}可再用一次`,
+        tone: 'GOOD',
+      });
       return;
     }
     push(s, mk('SKILL_EFFECT', { by: f.by, stage: 0, mem: { free: true } }));

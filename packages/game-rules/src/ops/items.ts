@@ -6,6 +6,7 @@
 import { itemTemplate } from '@tavern/catalog';
 import { ask, defineOp, emit, opt, push, type S } from '../kernel.ts';
 import { discardItem, isRelicId, tplOf } from '../cards-zone.ts';
+import { roleOf } from '../defs/role-def.ts';
 import { damage, drink, mk, type UseItemFrame } from '../frames.ts';
 import { randInt } from '../rng.ts';
 import type { Frame, PlayerId } from '../state/types.ts';
@@ -76,7 +77,7 @@ export function itemUsableReason(
     if (tpl.category !== 'GHOST' || templateId === ITEM.FARE) return '亡魂只能使用亡魂道具';
     if (
       templateId === ITEM.CHAIN &&
-      alive(s).filter((x) => P(s, x).roleId !== 'PRIEST' && !untargetable(s, x)).length === 0
+      alive(s).filter((x) => !roleOf(s, x).ghostImmune && !untargetable(s, x)).length === 0
     )
       return '沒有可以指定的活人';
     if (templateId === ITEM.SHADOW && window !== 'A') return '只能代替擲骰';
@@ -281,7 +282,7 @@ defineOp<UseItemFrame>('ITEM_EFFECT', (s, f) => {
       break;
     }
     case ITEM.CHAIN: {
-      const cands = alive(s).filter((x) => P(s, x).roleId !== 'PRIEST' && !untargetable(s, x));
+      const cands = alive(s).filter((x) => !roleOf(s, x).ghostImmune && !untargetable(s, x));
       const t = pickTarget(s, f, cands, '怨靈鎖鏈：指定一位活人（下次移動 −3，並喝 1）');
       if (t === undefined) return;
       if (t) {

@@ -38,6 +38,10 @@ export interface SessionOptions {
   strictLeaks: boolean;
   /** 決策逾時（毫秒）；不給時用房規 decisionTimeoutSec */
   decisionTimeoutMs?: number;
+  /** 還原存檔時從這個版本接續 */
+  stateVersion?: number;
+  /** 每次狀態成功改變後呼叫（存檔用）；在送投影之前 */
+  onCommit?: (prev: GameState, action: EngineAction, next: GameState, version: number) => void;
   /** 投影函式；只有外洩測試會替換 */
   project?: (s: GameSession, viewer: string | null) => ViewMsg;
   log?: (msg: string) => void;
@@ -61,6 +65,7 @@ export class GameSession {
     private readonly opts: SessionOptions,
   ) {
     this.state = state;
+    this.stateVersion = opts.stateVersion ?? 0;
   }
 
   /** 開局後第一次送投影並開始計時 */
@@ -77,8 +82,10 @@ export class GameSession {
     }
     const r = applyAction(this.state, action);
     if (r.error) return { ok: false, code: 'INVALID', message: r.error };
+    const prev = this.state;
     this.state = r.state;
     this.stateVersion += 1;
+    this.opts.onCommit?.(prev, action, r.state, this.stateVersion);
     this.events = [...this.events, ...r.events].slice(-LOG_KEEP);
     this.broadcast();
     this.armTimer();

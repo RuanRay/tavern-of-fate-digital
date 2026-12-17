@@ -11,11 +11,13 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import type { SaveSummary } from '@tavern/protocol';
+import type { Seat } from '../room.ts';
 
 export type RetentionDays = 30 | 90 | 180 | null;
 export const DEFAULT_RETENTION: RetentionDays = 90;
@@ -30,6 +32,17 @@ export interface SaveMeta {
   status: 'IN_PROGRESS' | 'FINISHED';
   players: { nickname: string; roleId: string }[];
   round: number;
+  appVersion: string;
+  engineVersion: string;
+  saveFormatVersion: number;
+  /** 座位（只有 token 與 PIN 的雜湊），還原後玩家以原手機歸位 */
+  seats: Seat[];
+}
+
+/** 先寫暫存檔再改名：中途崩潰時舊檔仍完整（§13.1） */
+function writeAtomic(file: string, data: string): void {
+  writeFileSync(`${file}.tmp`, data);
+  renameSync(`${file}.tmp`, file);
 }
 
 export interface SaveData {
@@ -106,7 +119,14 @@ export class Storage {
         ? readFileSync(log, 'utf8')
             .split('\n')
             .filter((l) => l.trim() !== '')
-            .map((l): unknown => JSON.parse(l))
+            .flatMap((l): unknown[] => {
+              // 最後一行可能寫到一半（斷電）：略過讀不懂的行
+              try {
+                return [JSON.parse(l)];
+              } catch {
+                return [];
+              }
+            })
         : [];
       return { meta, snapshot, actions };
     } catch {
@@ -114,20 +134,19 @@ export class Storage {
     }
   }
 
-  /** 寫入完整快照；之後的動作紀錄從頭開始累積 */
+  /** 寫入完整快照與 meta。動作紀錄不清空：撤銷與重播需要，保留到存檔刪除（§13.7） */
   writeSnapshot(meta: SaveMeta, snapshot: unknown): void {
     const d = this.dir(meta.gameId);
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, 'snapshot.json'), JSON.stringify(snapshot));
-    writeFileSync(join(d, 'actions.jsonl'), '');
-    writeFileSync(join(d, 'meta.json'), JSON.stringify(meta));
+    writeAtomic(join(d, 'snapshot.json'), JSON.stringify(snapshot));
+    writeAtomic(join(d, 'meta.json'), JSON.stringify(meta));
   }
 
   appendAction(id: string, entry: unknown, updatedAt: number): void {
     const d = this.dir(id);
     appendFileSync(join(d, 'actions.jsonl'), `${JSON.stringify(entry)}\n`);
     const meta = this.readMeta(id);
-    if (meta) writeFileSync(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
+    if (meta) writeAtomic(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
   }
 
   /** 刪除存檔；包含進行中的那一局時整批拒絕，回傳錯誤訊息 */
@@ -149,7 +168,7 @@ export class Storage {
 
   setRetention(days: RetentionDays): void {
     const settings: Settings = { retentionDays: days };
-    writeFileSync(this.settingsFile, JSON.stringify(settings));
+    writeAtomic(this.settingsFile, JSON.stringify(settings));
   }
 
   /** 啟動清理：刪除最後更新超過保留天數的存檔（只刪 saves/，不動戰績）。回傳刪除的 ID */

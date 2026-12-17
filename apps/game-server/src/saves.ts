@@ -1,0 +1,112 @@
+/**
+ * 存檔與還原（任務 P2-03，規格書 §13.1、§5.2）。
+ * 每個動作追加到 actions.jsonl；每個玩家回合結束（與遊戲結束）存完整快照。
+ * 還原＝讀快照＋重播快照之後的動作；只有同一 engineVersion 才重播。
+ */
+import { ENGINE_VERSION, applyAction, type EngineAction, type GameState } from '@tavern/game-rules';
+import type { Seat } from './room.ts';
+import type { SaveMeta, Storage } from './storage/index.ts';
+
+// ponytail: 與 apps/game-server/package.json 的 version 手動同步；打包（P4-01）時改由建置注入
+export const APP_VERSION = '0.0.0';
+export const SAVE_FORMAT_VERSION = 1;
+
+export interface Snapshot {
+  stateVersion: number;
+  /** 快照包含了前幾個動作（重播時跳過 index 小於此值的紀錄） */
+  actionCount: number;
+  state: GameState;
+}
+
+export interface ActionLogEntry {
+  index: number;
+  at: number;
+  actorPlayerId: string;
+  action: EngineAction;
+}
+
+export interface Restored {
+  state: GameState;
+  stateVersion: number;
+  actionCount: number;
+  createdAt: number;
+}
+
+export class Recorder {
+  constructor(
+    private readonly storage: Storage,
+    private readonly seats: () => Seat[],
+    private readonly now: () => number,
+    private actionCount = 0,
+    private readonly createdAt = now(),
+  ) {}
+
+  private meta(s: GameState): SaveMeta {
+    return {
+      gameId: s.gameId,
+      createdAt: this.createdAt,
+      updatedAt: this.now(),
+      status: s.phase === 'GAME_OVER' ? 'FINISHED' : 'IN_PROGRESS',
+      players: s.turnOrder.map((id) => ({
+        nickname: s.players[id]?.nickname ?? id,
+        roleId: s.players[id]?.roleId ?? '',
+      })),
+      round: Math.floor(s.stats.actionCount / Math.max(1, s.turnOrder.length)),
+      appVersion: APP_VERSION,
+      engineVersion: ENGINE_VERSION,
+      saveFormatVersion: SAVE_FORMAT_VERSION,
+      seats: this.seats(),
+    };
+  }
+
+  snapshot(s: GameState, stateVersion: number): void {
+    const snap: Snapshot = { stateVersion, actionCount: this.actionCount, state: s };
+    this.storage.writeSnapshot(this.meta(s), snap);
+  }
+
+  /** 每個成功的動作都記錄；回合換人或遊戲結束時另存快照 */
+  record(prev: GameState, action: EngineAction, next: GameState, stateVersion: number): void {
+    const entry: ActionLogEntry = {
+      index: this.actionCount,
+      at: this.now(),
+      actorPlayerId: 'playerId' in action ? action.playerId : 'SYSTEM',
+      action,
+    };
+    this.actionCount += 1;
+    this.storage.appendAction(next.gameId, entry, entry.at);
+    if (next.turnOwnerId !== prev.turnOwnerId || next.phase === 'GAME_OVER')
+      this.snapshot(next, stateVersion);
+  }
+}
+
+/** 讀存檔並重播；失敗回傳原因（不丟錯，讓房主看到訊息） */
+export function restoreGame(storage: Storage, saveId: string): Restored | string {
+  const save = storage.readSave(saveId);
+  if (!save) return '存檔損毀或不存在';
+  if (save.meta.engineVersion !== ENGINE_VERSION) return '存檔來自不同版本的規則引擎';
+  const snap = save.snapshot as Snapshot;
+  let state = snap.state;
+  let { stateVersion, actionCount } = snap;
+  const entries = (save.actions as ActionLogEntry[])
+    .filter((e) => e.index >= snap.actionCount)
+    .sort((a, b) => a.index - b.index);
+  for (const e of entries) {
+    if (e.index !== actionCount) return `動作紀錄缺漏（第 ${actionCount} 筆）`;
+    const r = applyAction(state, e.action);
+    if (r.error) return `重播第 ${e.index} 筆動作失敗：${r.error}`;
+    state = r.state;
+    stateVersion += 1;
+    actionCount += 1;
+  }
+  return { state, stateVersion, actionCount, createdAt: save.meta.createdAt };
+}
+
+/** 伺服器啟動時：最近一個未結束且讀得到的存檔 */
+export function findResumable(storage: Storage): { saveId: string; seats: Seat[] } | null {
+  for (const s of storage.listSaves()) {
+    if (s.finished || s.status !== 'OK') continue;
+    const save = storage.readSave(s.saveId);
+    if (save) return { saveId: s.saveId, seats: save.meta.seats };
+  }
+  return null;
+}

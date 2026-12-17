@@ -4,14 +4,17 @@ import type { AddressInfo } from 'node:net';
 import { Server, type Socket } from 'socket.io';
 import type { GameState } from '@tavern/game-rules';
 import {
+  DEFAULT_HOUSE_RULES,
   PROTOCOL_VERSION,
+  type PublicView,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@tavern/protocol';
 import { dispatch, type ConnData } from './commands.ts';
-import { Room, type Seat } from './room.ts';
+import { Room, type Issued } from './room.ts';
 import { GameSession, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
+import { Recorder, findResumable, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 
 export interface GameServerOptions {
@@ -63,6 +66,12 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const storage = options.dataDir ? new Storage(options.dataDir) : null;
   // 啟動清理：刪除超過保留天數的單局存檔（§13.7）
   storage?.cleanup(now());
+  // 有未結束的存檔 → RESUME_LOBBY：放回原座位（只有雜湊），等房主決定（§13.1）
+  const resumable = storage ? findResumable(storage) : null;
+  if (resumable) {
+    room.restoreSeats(resumable.seats);
+    room.resumeSaveId = resumable.saveId;
+  }
 
   const http = createServer((req, res) => {
     if (serveStatic(mounts, req, res)) return;
@@ -103,17 +112,50 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     viewer: sock.data.role === 'SCREEN' ? null : sock.data.playerId,
     send: (msg) => sock.emit('S2C_VIEW', msg),
   });
-  const newSession = (state: GameState) =>
-    new GameSession(state, {
+  const online = (playerId: string) =>
+    [...io.sockets.sockets.values()].some((x) => x.data.playerId === playerId);
+  /** RESUME_LOBBY 集結畫面：各座位連線燈號 */
+  const resumeView = (): PublicView => ({
+    phase: 'RESUME_LOBBY',
+    paused: false,
+    screenOnline: true,
+    houseRules: DEFAULT_HOUSE_RULES,
+    lobby: null,
+    game: null,
+    log: [],
+    endCountdown: null,
+    resumeWaiting: room.seats.map((s) => ({
+      seatIndex: s.seatIndex,
+      nickname: s.nickname,
+      connected: online(s.playerId),
+    })),
+  });
+  const sendResume = (sock: Sock) => {
+    if (room.resumeSaveId) sock.emit('S2C_VIEW', { stateVersion: 0, publicView: resumeView() });
+  };
+  const resumeChanged = () => {
+    for (const sock of io.sockets.sockets.values()) sendResume(sock);
+  };
+  const newSession = (state: GameState, restored?: Restored) => {
+    const recorder = storage
+      ? new Recorder(
+          storage,
+          () => room.seats,
+          now,
+          restored?.actionCount ?? 0,
+          restored?.createdAt ?? now(),
+        )
+      : null;
+    // 開局或接續時先存一份快照，之後每個動作追加紀錄
+    recorder?.snapshot(state, restored?.stateVersion ?? 0);
+    return new GameSession(state, {
       viewers: () => [...io.sockets.sockets.values()].map(viewerOf),
       seats: () =>
         Object.fromEntries(
           room.seats.map((seat) => [
             seat.playerId,
             {
-              connected: [...io.sockets.sockets.values()].some(
-                (x) => x.data.playerId === seat.playerId,
-              ),
+              connected: online(seat.playerId),
               bot: false,
             },
           ]),
@@ -122,7 +164,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
+      ...(restored ? { stateVersion: restored.stateVersion } : {}),
+      ...(recorder ? { onCommit: recorder.record.bind(recorder) } : {}),
     });
+  };
 
   io.on('connection', (socket) => {
     const data = socket.data;
@@ -131,11 +176,11 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       role: data.role,
       serverTime: Date.now(),
     });
-    const welcome = (seat: Seat) => {
+    const welcome = ({ seat, token }: Issued) => {
       socket.emit('S2C_WELCOME', {
         playerId: seat.playerId,
         seatIndex: seat.seatIndex,
-        sessionToken: seat.sessionToken,
+        sessionToken: token,
         isHost: seat.isHost,
         profileId: seat.profileId,
       });
@@ -143,15 +188,22 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
     // 重連（或大螢幕、未入座手機連上）立即送一次完整投影（規格書 §4.6）
-    if (reconnected) welcome(reconnected);
+    if (reconnected)
+      welcome({ seat: reconnected, token: String(socket.handshake.auth['sessionToken']) });
     else room.game?.sendTo(viewerOf(socket));
+    // 接續存檔集結中：燈號有變，通知所有連線
+    if (reconnected) resumeChanged();
+    else sendResume(socket);
+    socket.on('disconnect', () => {
+      if (data.playerId) resumeChanged();
+    });
 
     const sendSaveList = (p: Parameters<ServerToClientEvents['S2C_SAVE_LIST']>[0]) =>
       socket.emit('S2C_SAVE_LIST', p);
     // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
     socket.onAny((event: string, ...args: unknown[]) => {
       dispatch(
-        { room, conn: data, now, welcome, newSession, storage, sendSaveList },
+        { room, conn: data, now, welcome, newSession, resumeChanged, storage, sendSaveList },
         event,
         args[0],
         args[1],

@@ -15,7 +15,8 @@ import {
   type SaveSummary,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
-import type { Room, Seat } from './room.ts';
+import type { Issued, Room } from './room.ts';
+import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
@@ -37,10 +38,12 @@ export interface CommandContext {
   room: Room;
   conn: ConnData;
   now: () => number;
-  /** 入座或找回座位成功時通知這條連線 */
-  welcome: (seat: Seat) => void;
-  /** 建立一局（掛上這台伺服器的連線與計時設定） */
-  newSession: (state: GameState) => GameSession;
+  /** 入座或找回座位成功時通知這條連線（明文 token 只在這裡送出） */
+  welcome: (issued: Issued) => void;
+  /** 建立一局（掛上這台伺服器的連線、計時與存檔）；restored 為接續存檔 */
+  newSession: (state: GameState, restored?: Restored) => GameSession;
+  /** RESUME_LOBBY 時座位連線有變：重送集結畫面 */
+  resumeChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
   storage: Storage | null;
   /** 回傳存檔清單給這條連線（S2C_SAVE_LIST） */
@@ -101,6 +104,13 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
         st.setRetention((payload as C2SPayload<'C2S_HOST_SET_RETENTION'>).days);
         return null;
       });
+    case 'C2S_HOST_RESUME_SAVE':
+      return resume(ctx, (payload as C2SPayload<'C2S_HOST_RESUME_SAVE'>).saveId);
+    case 'C2S_HOST_DISCARD_RESUME':
+      if (!ctx.room.resumeSaveId) return invalid('沒有待接續的存檔');
+      ctx.room.resumeSaveId = null;
+      ctx.resumeChanged();
+      return OK;
     case 'C2S_HOST_START_GAME':
       return startGame(ctx);
     case 'C2S_ACTION':
@@ -172,6 +182,7 @@ function saves(ctx: CommandContext, fn: (st: Storage) => string | null): Command
 function startGame(ctx: CommandContext): CommandResult {
   const { room } = ctx;
   if (room.game && room.game.state.phase !== 'GAME_OVER') return invalid('遊戲已經開始');
+  if (room.resumeSaveId) return invalid('請先決定是否接續存檔');
   if (room.seats.length < 3) return invalid('至少 3 人才能開始');
   const seed = [0, 1, 2, 3].map((i) => randomBytes(16).readUInt32LE(i * 4));
   const state = createGame({
@@ -187,6 +198,18 @@ function startGame(ctx: CommandContext): CommandResult {
   room.game = ctx.newSession(state);
   room.game.start();
   return OK;
+}
+
+/** RESUME_LOBBY：房主按「繼續」→ 讀快照＋重播，接續這一局（§13.1） */
+function resume(ctx: CommandContext, saveId: string): CommandResult {
+  const { room, storage } = ctx;
+  if (!storage || room.resumeSaveId !== saveId) return invalid('沒有這個待接續的存檔');
+  const r = restoreGame(storage, saveId);
+  if (typeof r === 'string') return invalid(r);
+  room.resumeSaveId = null;
+  room.game = ctx.newSession(r.state, r);
+  room.game.start(); // 待決事項的倒數從頭開始
+  return { ok: true, stateVersion: r.stateVersion };
 }
 
 /** PIN 錯誤計數：同一連線錯 5 次鎖 60 秒。回傳鎖定中的錯誤，未鎖定回 null */
@@ -205,10 +228,11 @@ function pinFailed(ctx: CommandContext, message: string): CommandResult {
   return invalid(message);
 }
 
-function seatIn(ctx: CommandContext, seat: Seat): CommandResult {
-  ctx.conn.playerId = seat.playerId;
+function seatIn(ctx: CommandContext, issued: Issued): CommandResult {
+  ctx.conn.playerId = issued.seat.playerId;
   ctx.conn.pinFails = 0;
-  ctx.welcome(seat);
+  ctx.welcome(issued);
+  ctx.resumeChanged();
   return OK;
 }
 
@@ -217,6 +241,8 @@ function join(ctx: CommandContext, p: C2SPayload<'C2S_JOIN_ROOM'>): CommandResul
   if (lock) return lock;
   if (!ctx.room.checkPin(p.roomPin)) return pinFailed(ctx, '房間 PIN 錯誤');
   if (ctx.conn.playerId && ctx.room.byPlayerId(ctx.conn.playerId)) return invalid('你已經入座');
+  // 接續存檔時座位固定，只能以原手機或座位 PIN 歸位
+  if (ctx.room.resumeSaveId) return invalid('正在接續存檔，請用原座位歸位');
   const seat = ctx.room.join(p);
   if (!seat) return invalid('房間已滿');
   return seatIn(ctx, seat);

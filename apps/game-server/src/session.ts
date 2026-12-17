@@ -7,6 +7,7 @@ import {
   applyAction,
   duelAdjudicator,
   findLeaks,
+  publicEvents,
   toPrivateGamePart,
   toPublicGameView,
   type EngineAction,
@@ -14,9 +15,17 @@ import {
   type GameState,
   type SeatRuntime,
 } from '@tavern/game-rules';
-import type { CommandResult, GameResult, Notice, PrivateView, PublicView } from '@tavern/protocol';
+import type {
+  CommandResult,
+  GameResult,
+  Notice,
+  PrivateView,
+  PublicView,
+  VisualAction,
+} from '@tavern/protocol';
 import { Countdown } from './countdown.ts';
 import { GameLog } from './game-log.ts';
+import { buildScript } from './scripts/build-script.ts';
 import { UndoHistory } from './undo-history.ts';
 
 /** 暫停後繼續時，每個倒數至少補回的時間（§13.8） */
@@ -33,6 +42,8 @@ export interface ViewMsg {
 /** 一條要收投影的連線：viewer 為 null 表示只看公開資料（大螢幕、未入座的手機） */
 export interface Viewer {
   viewer: string | null;
+  /** 大螢幕：演出期間照常收投影（其他連線要等演出播完） */
+  screen?: boolean;
   send: (msg: ViewMsg) => void;
 }
 
@@ -55,6 +66,10 @@ export interface SessionOptions {
   verdictWaitMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
   undoTimeoutMs?: number;
+  /** 送演出腳本給大螢幕；回傳是否有在線的大螢幕收到（沒有就不等待） */
+  sendScript?: (msg: { scriptId: string; actions: VisualAction[] }) => boolean;
+  /** 等大螢幕 C2S_SCRIPT_ACK 的上限（§11.4，預設 8 秒） */
+  scriptAckMs?: number;
   /** 進入 GAME_OVER 時通知（送 S2C_GAME_OVER） */
   onGameOver?: (result: GameResult) => void;
   /** 提前結束倒數長度；測試可縮短 */
@@ -98,6 +113,10 @@ export class GameSession {
   private endedClock: number | null = null;
   readonly history: UndoHistory;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 播放中的演出：期間手機的投影延後，等 ACK 或逾時（§11.4） */
+  private holdScript: string | null = null;
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
+  private scriptSeq = 0;
   /** 等待動作者（或房主）同意的撤銷請求 */
   undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
@@ -139,6 +158,7 @@ export class GameSession {
     }
     this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
     this.log.add(r.state, r.events);
+    this.playScript(r.events);
     this.broadcast();
     this.armTimer();
     if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {
@@ -146,6 +166,40 @@ export class GameSession {
       if (result) this.opts.onGameOver?.(result);
     }
     return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 把公開事件轉成演出送大螢幕；有大螢幕收到時，手機的投影等演出播完（或逾時）才送 */
+  private playScript(events: GameEvent[]): void {
+    const actions = buildScript(publicEvents(events));
+    if (actions.length === 0 || !this.opts.sendScript) return;
+    this.scriptSeq += 1;
+    const msg = { scriptId: `s${this.stateVersion}-${this.scriptSeq}`, actions };
+    const leaks = findLeaks(this.state, msg, null);
+    if (leaks.length > 0) {
+      this.leaks += 1;
+      const text = `演出腳本外洩：${leaks.join('；')}`;
+      if (this.opts.strictLeaks) throw new Error(text);
+      this.opts.log?.(text);
+      return;
+    }
+    if (!this.opts.sendScript(msg)) return;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdScript = msg.scriptId;
+    this.holdTimer = setTimeout(() => this.releaseScript(), this.opts.scriptAckMs ?? 8_000);
+  }
+
+  /** 大螢幕播完（C2S_SCRIPT_ACK）；只認最新一段演出 */
+  ackScript(scriptId: string): void {
+    if (scriptId === this.holdScript) this.releaseScript();
+  }
+
+  /** 演出結束、逾時或大螢幕離線：把最新投影送給所有連線 */
+  releaseScript(): void {
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+    if (this.holdScript === null) return;
+    this.holdScript = null;
+    this.broadcast();
   }
 
   /** 扣除暫停時間的時鐘：統計用的「現在」 */
@@ -334,7 +388,7 @@ export class GameSession {
   }
 
   broadcast(): void {
-    for (const v of this.opts.viewers()) this.sendTo(v);
+    for (const v of this.opts.viewers()) if (this.holdScript === null || v.screen) this.sendTo(v);
     this.armVerdict();
   }
 
@@ -357,6 +411,8 @@ export class GameSession {
   stop(): void {
     if (this.verdictTimer) clearTimeout(this.verdictTimer);
     this.verdictTimer = null;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = null;
     this.undoTimer.clear();
     this.endTimer.clear();
     this.clearDecisionTimer();

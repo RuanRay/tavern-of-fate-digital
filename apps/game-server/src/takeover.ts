@@ -68,6 +68,7 @@ export function claimTakeover(
   if (!seat) return invalid('這個座位沒有玩家');
   if (!room.pinMatches(seat, p.seatPin)) return pinFailed('座位 PIN 錯誤');
   room.takeovers.delete(seatIndex); // 一次性
+  room.notice('SEAT_TAKEOVER', `座位 ${seatIndex + 1} ${seat.nickname} 已換機`, now);
   ctx.conn.playerId = seat.playerId;
   ctx.conn.pinFails = 0;
   ctx.welcome(room.issue(seat));

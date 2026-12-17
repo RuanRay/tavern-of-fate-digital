@@ -52,6 +52,8 @@ export interface CommandContext {
     takeoverCode: string;
     expiresAt: number;
   }) => void;
+  /** 目前代行房主職權的玩家（房主離線超過寬限時間時為暫代者，§13.3） */
+  actingHostId: () => string;
   /** RESUME_LOBBY 時座位連線有變：重送集結畫面 */
   resumeChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
@@ -77,7 +79,11 @@ export function dispatch(ctx: CommandContext, event: string, msg: unknown, ack: 
 
   const { conn, room } = ctx;
   const seat = conn.playerId ? room.byPlayerId(conn.playerId) : undefined;
-  const roles = rolesOf({ role: conn.role, seated: !!seat, host: !!seat?.isHost });
+  const roles = rolesOf({
+    role: conn.role,
+    seated: !!seat,
+    host: !!seat && seat.playerId === ctx.actingHostId(),
+  });
   if (!isAllowed(event, roles)) {
     return reply({ ok: false, code: 'FORBIDDEN', message: '沒有權限執行這個指令' });
   }

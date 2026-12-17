@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
+import type { GameState } from '@tavern/game-rules';
 import {
   PROTOCOL_VERSION,
   type ClientToServerEvents,
@@ -9,6 +10,7 @@ import {
 } from '@tavern/protocol';
 import { dispatch, type ConnData } from './commands.ts';
 import { Room, type Seat } from './room.ts';
+import { GameSession, type Viewer } from './session.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 
 export interface GameServerOptions {
@@ -23,6 +25,10 @@ export interface GameServerOptions {
   roomPin?: string;
   /** 時鐘（PIN 鎖定計時用），測試可替換 */
   now?: () => number;
+  /** 決策逾時（毫秒），測試用；不給時依房規 */
+  decisionTimeoutMs?: number;
+  /** 發現投影外洩時丟錯；預設非正式環境（NODE_ENV !== 'production'）才丟 */
+  strictLeaks?: boolean;
 }
 
 export interface GameServer {
@@ -85,6 +91,32 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     next();
   });
 
+  type Sock = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, ConnData>;
+  const viewerOf = (sock: Sock): Viewer => ({
+    viewer: sock.data.role === 'SCREEN' ? null : sock.data.playerId,
+    send: (msg) => sock.emit('S2C_VIEW', msg),
+  });
+  const newSession = (state: GameState) =>
+    new GameSession(state, {
+      viewers: () => [...io.sockets.sockets.values()].map(viewerOf),
+      seats: () =>
+        Object.fromEntries(
+          room.seats.map((seat) => [
+            seat.playerId,
+            {
+              connected: [...io.sockets.sockets.values()].some(
+                (x) => x.data.playerId === seat.playerId,
+              ),
+              bot: false,
+            },
+          ]),
+        ),
+      now,
+      strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
+      ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
+      log: (msg) => console.error(msg),
+    });
+
   io.on('connection', (socket) => {
     const data = socket.data;
     socket.emit('S2C_SERVER_INFO', {
@@ -100,13 +132,16 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         isHost: seat.isHost,
         profileId: seat.profileId,
       });
+      room.game?.sendTo(viewerOf(socket));
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
+    // 重連（或大螢幕、未入座手機連上）立即送一次完整投影（規格書 §4.6）
     if (reconnected) welcome(reconnected);
+    else room.game?.sendTo(viewerOf(socket));
 
     // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
     socket.onAny((event: string, ...args: unknown[]) => {
-      dispatch({ room, conn: data, now, welcome }, event, args[0], args[1]);
+      dispatch({ room, conn: data, now, welcome, newSession }, event, args[0], args[1]);
     });
   });
 
@@ -123,6 +158,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     port,
     close: () =>
       new Promise<void>((resolve) => {
+        room.game?.stop();
         void io.close(() => resolve());
       }),
   };

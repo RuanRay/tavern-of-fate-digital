@@ -1,17 +1,21 @@
 /**
  * C2S 指令管線（任務 P2-01）。每個事件固定流程：
  * Zod 校驗 → 權限表 → clientMsgId 去重 → 處理 → ack(CommandResult)。
- * 此階段不接規則引擎（P2-02 才接）。
+ * P2-02 起接上規則引擎：開局、玩家動作、決策回應、對決回報。
  */
+import { randomBytes, randomUUID } from 'node:crypto';
+import { createGame, type GameState } from '@tavern/game-rules';
 import {
   C2S_PAYLOADS,
   CommandEnvelopeSchema,
+  DEFAULT_HOUSE_RULES,
   type C2SEventName,
   type C2SPayload,
   type CommandResult,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
 import type { Room, Seat } from './room.ts';
+import type { GameSession } from './session.ts';
 
 export const PIN_MAX_FAILS = 5;
 export const PIN_LOCK_MS = 60_000;
@@ -33,6 +37,8 @@ export interface CommandContext {
   now: () => number;
   /** 入座或找回座位成功時通知這條連線 */
   welcome: (seat: Seat) => void;
+  /** 建立一局（掛上這台伺服器的連線與計時設定） */
+  newSession: (state: GameState) => GameSession;
 }
 
 const OK: CommandResult = { ok: true, stateVersion: 0 };
@@ -78,10 +84,77 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return join(ctx, payload as C2SPayload<'C2S_JOIN_ROOM'>);
     case 'C2S_RECLAIM_SEAT':
       return reclaim(ctx, payload as C2SPayload<'C2S_RECLAIM_SEAT'>);
+    case 'C2S_HOST_START_GAME':
+      return startGame(ctx);
+    case 'C2S_ACTION':
+      return inGame(ctx, (g, pid) => {
+        const p = g.state.pending;
+        if (p?.kind !== 'FREE_ACTION' || p.playerId !== pid) return NOT_YOUR_TURN;
+        const action = payload as C2SPayload<'C2S_ACTION'>;
+        return g.dispatch({ type: 'PLAYER_ACTION', playerId: pid, action });
+      });
+    case 'C2S_DECISION_RESPONSE':
+      return inGame(ctx, (g, pid) => {
+        const { decisionId, choice } = payload as C2SPayload<'C2S_DECISION_RESPONSE'>;
+        const p = g.state.pending;
+        if (p?.kind !== 'DECISION' || p.request.decisionId !== decisionId) return STALE;
+        if (p.request.responderPlayerId !== pid) return NOT_YOUR_TURN;
+        return g.dispatch({
+          type: 'DECIDE',
+          playerId: pid,
+          decisionId,
+          optionIds: choice.optionIds,
+        });
+      });
+    case 'C2S_DUEL_REPORT':
+      return inGame(ctx, (g, pid) => {
+        const { duelId, winner } = payload as C2SPayload<'C2S_DUEL_REPORT'>;
+        if (g.state.duel?.duelId !== duelId) return STALE;
+        return g.dispatch({ type: 'DUEL_REPORT', playerId: pid, duelId, winner });
+      });
     default:
       // 其餘指令由後續任務接上（P2-02 起）；明確拒絕，不假裝成功
       return invalid('這個指令尚未開放');
   }
+}
+
+const STALE: CommandResult = { ok: false, code: 'STALE', message: '這個請求已經過期' };
+const NOT_YOUR_TURN: CommandResult = {
+  ok: false,
+  code: 'NOT_YOUR_TURN',
+  message: '現在不是你的行動時段',
+};
+
+/** 遊戲中的指令：沒開局回 INVALID、暫停回 PAUSED，其餘交給 fn */
+function inGame(
+  ctx: CommandContext,
+  fn: (g: GameSession, pid: string) => CommandResult,
+): CommandResult {
+  const g = ctx.room.game;
+  const pid = ctx.conn.playerId;
+  if (!g || !pid || !g.state.players[pid]) return invalid('遊戲尚未開始');
+  if (g.paused) return { ok: false, code: 'PAUSED', message: '遊戲暫停中' };
+  return fn(g, pid);
+}
+
+function startGame(ctx: CommandContext): CommandResult {
+  const { room } = ctx;
+  if (room.game && room.game.state.phase !== 'GAME_OVER') return invalid('遊戲已經開始');
+  if (room.seats.length < 3) return invalid('至少 3 人才能開始');
+  const seed = [0, 1, 2, 3].map((i) => randomBytes(16).readUInt32LE(i * 4));
+  const state = createGame({
+    gameId: randomUUID(),
+    seed,
+    players: [...room.seats]
+      .sort((a, b) => a.seatIndex - b.seatIndex)
+      .map((s) => ({ id: s.playerId, nickname: s.nickname, isHost: s.isHost })),
+    houseRules: DEFAULT_HOUSE_RULES,
+    startedAt: ctx.now(),
+  });
+  room.game?.stop();
+  room.game = ctx.newSession(state);
+  room.game.start();
+  return OK;
 }
 
 /** PIN 錯誤計數：同一連線錯 5 次鎖 60 秒。回傳鎖定中的錯誤，未鎖定回 null */

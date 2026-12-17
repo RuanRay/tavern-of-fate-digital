@@ -3,6 +3,7 @@
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import type { GameSession } from './session.ts';
 
 export const MAX_SEATS = 6;
 
@@ -28,6 +29,8 @@ export function samePin(a: string, b: string): boolean {
 export class Room {
   readonly pin: string;
   readonly seats: Seat[] = [];
+  /** 進行中（或剛結束）的一局；大廳時為 null */
+  game: GameSession | null = null;
 
   constructor(pin = String(randomInt(0, 10000)).padStart(4, '0')) {
     this.pin = pin;

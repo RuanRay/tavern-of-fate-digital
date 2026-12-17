@@ -95,6 +95,41 @@ body {
     color: #8a96a3;
     background: #2a333d;
   }
+  /* 次要按鈕 */
+  .btn {
+    @apply border-line min-h-11 border px-4 text-sm;
+  }
+  /* 熱區 44 px、框 24 px 的勾選框 */
+  .check {
+    @apply flex size-11 flex-none appearance-none items-center justify-center;
+  }
+  .check::before {
+    content: '';
+    @apply border-line size-6 border text-center leading-6;
+  }
+  .check:checked::before {
+    content: '✓';
+    @apply bg-gold border-gold text-stage font-bold;
+  }
+  /* 並排的單選鈕 */
+  .segments {
+    @apply border-line divide-line flex divide-x border;
+  }
+  .segments > button {
+    @apply flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5;
+  }
+  .role-card {
+    @apply border-line flex min-w-0 flex-col items-center gap-1 border px-1 py-2 text-sm;
+  }
+  .role-card:disabled {
+    @apply text-muted border-transparent grayscale;
+  }
+  .segments > [aria-pressed='true'],
+  .role-card[aria-pressed='true'] {
+    @apply text-focus font-bold;
+    background: linear-gradient(180deg, rgb(242 210 121 / 0.22), rgb(242 210 121 / 0.08));
+    box-shadow: inset 0 0 0 1px var(--color-focus);
+  }
   .age-badge {
     @apply border-focus mt-16 mb-10 flex size-24 rotate-45 items-center justify-center border-2;
   }

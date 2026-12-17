@@ -69,4 +69,5 @@ it('P2-01 A6 每個 C2S 事件各送 200 筆隨機資料 → 不崩潰，回條�
     ok: true,
   });
   expect(server.room.seats).toHaveLength(1);
-});
+  // 每種指令各 200 筆；CI 機器慢時會超過預設的 5 秒
+}, 30_000);

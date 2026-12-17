@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { MINIGAMES } from '@tavern/catalog';
-import type { PrivateView, PublicView } from '@tavern/protocol';
+import { MINIGAMES, ROLE_BY_ID } from '@tavern/catalog';
+import type { LobbySeat, PrivateView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial } from '../placeholders.ts';
+import HostSettings from './HostSettings.vue';
+import PickRole from './PickRole.vue';
 
 const MAX_SEATS = 6;
 const props = defineProps<{ lobby: NonNullable<PublicView['lobby']>; me: PrivateView }>();
 const error = ref('');
+const panel = ref<'settings' | 'pick' | null>(null);
 const rules = computed(() => net.view?.houseRules);
 const mine = computed(() => props.lobby.seats.find((s) => s.playerId === props.me.playerId));
 const summary = computed(() =>
@@ -24,6 +27,12 @@ const sober = computed(() => {
   const theme = rules.value?.penaltyTheme;
   return theme && theme !== 'ALCOHOL_STANDARD' ? t.soberNote[theme] : '';
 });
+const picking = computed(() => rules.value?.roleMode === 'PICK');
+const status = (s: LobbySeat) => {
+  if (!s.connected) return t.offline;
+  if (!picking.value) return t.ready;
+  return s.pickedRole ? ROLE_BY_ID[s.pickedRole].name : t.picking;
+};
 
 async function start() {
   error.value = (await send('C2S_HOST_START_GAME', {})) ?? '';
@@ -31,14 +40,30 @@ async function start() {
 </script>
 
 <template>
-  <main class="page">
+  <HostSettings
+    v-if="panel === 'settings' && me.isHost && rules"
+    :rules="rules"
+    :seats="lobby.seats"
+    :my-id="me.playerId"
+    @close="panel = null"
+  />
+  <PickRole
+    v-else-if="panel === 'pick' && picking"
+    :seats="lobby.seats"
+    :my-id="me.playerId"
+    @close="panel = null"
+  />
+  <main v-else class="page">
     <h2 class="title">{{ t.lobbyTitle }}</h2>
     <div v-if="mine" class="flex flex-col items-center gap-2 text-center">
       <span class="avatar size-20 text-4xl" aria-hidden="true">{{ initial(mine.nickname) }}</span>
       <strong class="text-xl">{{ mine.nickname }}</strong>
       <p class="text-soft text-sm">
-        {{ rules?.roleMode === 'PICK' ? t.lobbyPick : t.lobbyRandom }}
+        {{ picking ? t.lobbyPick : t.lobbyRandom }}
       </p>
+      <button v-if="picking" class="btn" @click="panel = 'pick'">
+        {{ mine.pickedRole ? t.changeRole(ROLE_BY_ID[mine.pickedRole].name) : t.pickRole }}
+      </button>
     </div>
 
     <h3 class="title title-sm">{{ t.joined(lobby.seats.length, MAX_SEATS) }}</h3>
@@ -50,7 +75,7 @@ async function start() {
           <small v-if="s.isHost" class="text-gold text-sm">{{ t.host }}</small>
         </span>
         <span class="text-sm" :class="s.connected ? 'text-ready' : 'text-muted'">
-          {{ s.connected ? t.ready : t.offline }}
+          {{ status(s) }}
         </span>
       </li>
     </ul>
@@ -58,6 +83,8 @@ async function start() {
     <h3 class="title title-sm">{{ t.rulesTitle }}</h3>
     <p class="text-soft text-sm leading-6">{{ summary }}</p>
     <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
+
+    <button v-if="me.isHost" class="btn" @click="panel = 'settings'">{{ t.settings }}</button>
 
     <div class="actions">
       <template v-if="me.isHost">

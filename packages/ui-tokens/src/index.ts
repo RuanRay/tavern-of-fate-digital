@@ -58,3 +58,4 @@ export const strings = {
 
 export { screenLayout, screenFontSize } from './layout.ts';
 export { screenStrings } from './strings/screen.ts';
+export { mobileStrings } from './strings/mobile.ts';

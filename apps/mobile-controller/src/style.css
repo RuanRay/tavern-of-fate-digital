@@ -7,6 +7,13 @@
   --color-parchment: #f3ebd6;
   --color-gold: #c8a252;
   --color-focus: #f2d279;
+  --color-ready: #7fa07a;
+  --color-danger: #db7e73;
+  /* 手機示意圖的次要文字、提醒與分隔線 */
+  --color-muted: #a3adb8;
+  --color-soft: #c9d1d9;
+  --color-warn: #e8c07a;
+  --color-line: #3a4652;
 }
 
 html,
@@ -14,4 +21,84 @@ body {
   background: var(--color-stage);
   color: var(--color-parchment);
   font-family: 'LXGW WenKai TC', 'Noto Serif TC', 'PingFang TC', serif;
+}
+
+@layer components {
+  .screen {
+    @apply mx-auto flex min-h-dvh max-w-[430px] flex-col px-4;
+    background: radial-gradient(ellipse at 50% 35%, #16202a, #0b1016 70%);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .page {
+    @apply flex flex-1 flex-col gap-4;
+  }
+  /* 主按鈕與說明固定在下方拇指區 */
+  .actions {
+    @apply mt-auto flex flex-col items-center gap-2 pt-4 text-center text-sm;
+  }
+  .title {
+    @apply text-focus flex items-center justify-center gap-3 text-xl font-bold;
+  }
+  .title-sm {
+    @apply text-base;
+  }
+  .title::before,
+  .title::after {
+    content: '';
+    @apply h-px w-12;
+    background: linear-gradient(90deg, transparent, var(--color-gold));
+  }
+  .title::after {
+    transform: scaleX(-1);
+  }
+  .field {
+    @apply border-line bg-panel/40 flex h-14 items-center justify-center border;
+  }
+  /* 只有正在輸入的那一欄亮框 */
+  :focus-within > * > .field-next,
+  .field:focus {
+    @apply border-focus outline-none;
+  }
+  .pin-dot {
+    @apply bg-parchment size-6 rounded-full;
+  }
+  .avatar {
+    @apply border-gold text-focus flex flex-none items-center justify-center rounded-full border-2;
+  }
+  .row {
+    @apply border-panel flex min-h-14 items-center gap-3 border-b py-2;
+  }
+  .note {
+    @apply border-gold border-l-2 px-3 py-2 leading-7;
+    background: linear-gradient(90deg, rgb(200 162 82 / 0.12), transparent);
+  }
+  /* 寶石形主按鈕，每畫面只一顆（UI 規範第 8 節） */
+  .btn-gem {
+    @apply h-15 w-full max-w-[340px] flex-none text-xl font-bold transition duration-100;
+    color: #1e1610;
+    background: linear-gradient(180deg, #f7e3a1, #c8a252 60%, #965f15);
+    clip-path: polygon(
+      16px 0,
+      calc(100% - 16px) 0,
+      100% 50%,
+      calc(100% - 16px) 100%,
+      16px 100%,
+      0 50%
+    );
+  }
+  .btn-gem:active {
+    @apply scale-95 brightness-90;
+  }
+  .btn-gem:disabled {
+    @apply grayscale;
+    color: #8a96a3;
+    background: #2a333d;
+  }
+  .age-badge {
+    @apply border-focus mt-16 mb-10 flex size-24 rotate-45 items-center justify-center border-2;
+  }
+  .age-badge > span {
+    @apply text-focus -rotate-45 text-3xl;
+  }
 }

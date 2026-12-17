@@ -1,42 +1,65 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
-import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, ServerToClientEvents } from '@tavern/protocol';
-import { strings } from '@tavern/ui-tokens';
+import { computed } from 'vue';
+import { mobileStrings as t, strings } from '@tavern/ui-tokens';
+import { confirmAdult, net } from './connection.ts';
+import JoinView from './views/JoinView.vue';
+import LobbyView from './views/LobbyView.vue';
+import RoleView from './views/RoleView.vue';
 
-type ConnState = 'connecting' | 'connected' | 'disconnected';
-
-const state = ref<ConnState>('connecting');
-// 手機隨時可能斷線（規格書 §2.3）：Socket.IO 會自動重連
-const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io();
-socket.on('S2C_SERVER_INFO', () => (state.value = 'connected'));
-socket.on('disconnect', () => (state.value = 'disconnected'));
-socket.io.on('reconnect_attempt', () => (state.value = 'connecting'));
-onBeforeUnmount(() => socket.close());
-
-const label: Record<ConnState, string> = {
-  connecting: strings.connecting,
-  connected: strings.connected,
-  disconnected: strings.disconnected,
-};
-const light: Record<ConnState, string> = {
+const light = {
   connecting: 'bg-yellow-400',
   connected: 'bg-green-500',
   disconnected: 'bg-gray-400',
 };
+const phase = computed(() => net.view?.phase);
+/** 喝酒模式才需要；無酒精模式不擋，由大廳說明（規格書 §19.2） */
+const needAge = computed(
+  () => net.view?.houseRules.penaltyTheme === 'ALCOHOL_STANDARD' && !net.adult,
+);
+const player = computed(() => net.view?.game?.players.find((p) => p.id === net.me?.playerId));
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-[430px] flex-col items-center justify-center gap-6 p-6">
-    <h1 class="text-gold text-4xl font-bold tracking-widest">
-      {{ strings.gameTitle }}
-    </h1>
-    <p class="text-center">
-      {{ strings.mobileWelcome }}
-    </p>
-    <div class="flex min-h-11 items-center gap-2 text-sm">
-      <span class="inline-block size-3 rounded-full" :class="light[state]" />
-      <span>{{ label[state] }}</span>
-    </div>
-  </main>
+  <div class="screen">
+    <header class="text-muted flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-sm">
+      <h1 class="tracking-widest">{{ strings.gameTitle }}</h1>
+      <span class="flex items-center gap-2">
+        <span class="inline-block size-3 rounded-full" :class="light[net.conn]" />
+        <span>{{ strings[net.conn] }}</span>
+      </span>
+      <span v-if="net.view?.lobby?.roomPin" data-testid="room-no">
+        {{ t.roomNo(net.view.lobby.roomPin, net.me?.isHost ?? false) }}
+      </span>
+    </header>
+
+    <template v-if="net.view">
+      <template v-if="!net.me">
+        <JoinView v-if="phase === 'LOBBY'" />
+        <p v-else class="m-auto">
+          {{ phase === 'RESUME_LOBBY' ? t.resumeWaiting : t.gameRunning }}
+        </p>
+      </template>
+
+      <main v-else-if="needAge" class="page items-center text-center">
+        <span class="age-badge">
+          <span>{{ t.ageBadge }}</span>
+        </span>
+        <h2 class="text-focus text-3xl font-bold">{{ t.ageTitle }}</h2>
+        <p class="leading-8">
+          <span v-for="line in t.ageLines" :key="line" class="block">{{ line }}</span>
+        </p>
+        <p class="text-muted text-sm leading-6">{{ t.ageNote }}</p>
+        <button class="btn-gem mt-auto" @click="confirmAdult">{{ t.ageConfirm }}</button>
+      </main>
+
+      <LobbyView v-else-if="net.view.lobby" :lobby="net.view.lobby" :me="net.me" />
+      <RoleView
+        v-else-if="phase === 'IN_GAME' && player?.roleId"
+        :player="player"
+        :role-id="player.roleId"
+        :picked="net.view.houseRules.roleMode === 'PICK'"
+      />
+      <p v-else class="m-auto">{{ t.lookUp }}</p>
+    </template>
+  </div>
 </template>

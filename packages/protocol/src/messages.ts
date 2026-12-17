@@ -4,7 +4,7 @@ import { PlayerActionSchema } from './actions.ts';
 import { DecisionChoiceSchema, type DecisionRequest } from './decision.ts';
 import { ReactionPrefSchema, RoleIdSchema } from './enums.ts';
 import { AudioSettingsSchema, HouseRulesConfigSchema, type AudioSettings } from './house-rules.ts';
-import type { GameResult, PrivateView, PublicView } from './views.ts';
+import type { GameResult, LogEntry, PrivateView, PublicView } from './views.ts';
 import type { VisualAction } from './visual.ts';
 
 export const PROTOCOL_VERSION = '1.0.0';
@@ -79,6 +79,10 @@ export const C2S_PAYLOADS = {
   C2S_SET_PROFILE_PIN: z.object({ profilePin: pin4 }),
   C2S_HOST_RESET_PROFILE_PIN: z.object({ profileId: z.string().max(64), newPin: pin4 }),
   C2S_HOST_PAUSE: z.object({ paused: z.boolean() }),
+  /** 一般玩家請求暫停；是否暫停由房主決定（§13.8） */
+  C2S_REQUEST_PAUSE: z.object({}),
+  /** 查看整局紀錄（§12.6），以 S2C_FULL_LOG 回覆 */
+  C2S_GET_FULL_LOG: z.object({}),
   C2S_HOST_END_GAME: z.union([
     z.object({ confirm: z.literal('END') }),
     z.object({ cancel: z.literal(true) }),
@@ -210,6 +214,8 @@ export interface ServerToClientEvents {
   }) => void;
   S2C_SEAT_REVOKED: (payload: { reason: 'TAKEOVER' | 'KICKED' }) => void;
   S2C_GAME_OVER: (payload: GameResult) => void;
+  /** 整局紀錄：公開紀錄＋本人的私有紀錄，依 seq 由舊到新（大螢幕與未入座者只有公開） */
+  S2C_FULL_LOG: (payload: { entries: LogEntry[] }) => void;
   S2C_SAVE_LIST: (payload: { saves: SaveSummary[]; retentionDays: 30 | 90 | 180 | null }) => void;
   S2C_SCREEN_SNAPSHOT_REQUEST: (payload: { reportId: string }) => void;
   S2C_AUDIO_SETTINGS: (payload: AudioSettings) => void;

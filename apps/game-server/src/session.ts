@@ -18,6 +18,7 @@ import {
 import type {
   CommandResult,
   GameResult,
+  LogEntry,
   Notice,
   PrivateView,
   PublicView,
@@ -129,7 +130,11 @@ export class GameSession {
   /** 播放中的演出：期間手機的投影延後，等 ACK 或逾時（§11.4） */
   private holdScript: string | null = null;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 演出中尚未揭曉的第一個事件序號：手機查整局紀錄時不含（§12.6 演出同步） */
+  private heldFrom = Infinity;
   private scriptSeq = 0;
+  /** 玩家的暫停請求（§13.8）：每人只留最新一筆，房主暫停或繼續後清空 */
+  private pauseRequests: { playerId: string; nickname: string; at: number }[] = [];
   /** 等待動作者（或房主）同意的撤銷請求 */
   undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
@@ -192,17 +197,11 @@ export class GameSession {
     if (actions.length === 0 || !this.opts.sendScript) return;
     this.scriptSeq += 1;
     const msg = { scriptId: `s${this.stateVersion}-${this.scriptSeq}`, actions };
-    const leaks = findLeaks(this.state, msg, null);
-    if (leaks.length > 0) {
-      this.leaks += 1;
-      const text = `演出腳本外洩：${leaks.join('；')}`;
-      if (this.opts.strictLeaks) throw new Error(text);
-      this.opts.log?.(text);
-      return;
-    }
+    if (this.leaked('演出腳本', msg, null)) return;
     if (!this.opts.sendScript(msg)) return;
     if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdScript = msg.scriptId;
+    this.heldFrom = Math.min(this.heldFrom, ...events.map((e) => e.seq));
     this.holdTimer = setTimeout(() => this.releaseScript(), this.opts.scriptAckMs ?? 8_000);
   }
 
@@ -217,6 +216,7 @@ export class GameSession {
     this.holdTimer = null;
     if (this.holdScript === null) return;
     this.holdScript = null;
+    this.heldFrom = Infinity;
     this.broadcast();
   }
 
@@ -240,8 +240,44 @@ export class GameSession {
       this.pausedAt = null;
       for (const t of timers) t.resume(RESUME_MIN_MS);
     }
+    this.pauseRequests = [];
     this.opts.onPause?.(this.pauseInfo());
     this.broadcast();
+  }
+
+  /** 玩家請求暫停：只通知房主（或暫代者），由他決定（§13.8） */
+  requestPause(playerId: string): CommandResult {
+    if (this.state.phase === 'GAME_OVER')
+      return { ok: false, code: 'INVALID', message: '遊戲已經結束' };
+    const nickname = this.state.players[playerId]?.nickname ?? playerId;
+    this.pauseRequests = [
+      ...this.pauseRequests.filter((r) => r.playerId !== playerId),
+      { playerId, nickname, at: this.opts.now() },
+    ];
+    this.broadcast();
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 整局紀錄（§12.6）；送出前同樣做外洩檢查，有外洩時回 null */
+  fullLog(v: Pick<Viewer, 'viewer' | 'screen'>): LogEntry[] | null {
+    const entries = this.log.fullLog(v.viewer, v.screen ? Infinity : this.heldFrom);
+    return this.leaked('整局紀錄', entries, v.viewer) ? null : entries;
+  }
+
+  /** 外洩檢查：開發與測試直接丟錯，正式環境記錄後回 true（呼叫端不送） */
+  private leaked(what: string, payload: unknown, viewer: string | null): boolean {
+    const leaks = findLeaks(this.state, payload, viewer);
+    if (leaks.length === 0) return false;
+    this.leaks += 1;
+    const text = `${what}外洩（${viewer ?? '公開'}）：${leaks.join('；')}`;
+    if (this.opts.strictLeaks) throw new Error(text);
+    this.opts.log?.(text);
+    return true;
+  }
+
+  /** 扣除暫停的實際遊玩時間（毫秒）；結束後固定 */
+  get playedMs(): number {
+    return Math.max(0, (this.endedClock ?? this.gameClock()) - this.state.stats.startedAt);
   }
 
   pauseInfo(): PauseInfo {
@@ -350,6 +386,7 @@ export class GameSession {
     const publicView: PublicView = {
       phase: s.phase === 'GAME_OVER' ? 'GAME_OVER' : 'IN_GAME',
       paused: this.paused,
+      pausedSince: this.pausedAt,
       screenOnline: true,
       houseRules: s.houseRules,
       lobby: null,
@@ -385,6 +422,7 @@ export class GameSession {
                 connected: seats[id]?.connected ?? false,
                 bot: seats[id]?.bot ?? false,
               })),
+              pauseRequests: this.pauseRequests,
             }
           : null,
       duelVerdict: verdict,
@@ -399,14 +437,7 @@ export class GameSession {
   /** 對單一連線送投影（重連、入座時）；送前一律做外洩檢查 */
   sendTo(v: Viewer): void {
     const msg = this.view(v.viewer);
-    const leaks = findLeaks(this.state, msg, v.viewer);
-    if (leaks.length > 0) {
-      this.leaks += 1;
-      const text = `投影外洩（${v.viewer ?? '公開'}）：${leaks.join('；')}`;
-      if (this.opts.strictLeaks) throw new Error(text);
-      this.opts.log?.(text);
-      return;
-    }
+    if (this.leaked('投影', msg, v.viewer)) return;
     v.send(msg);
   }
 

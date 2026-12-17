@@ -4,7 +4,7 @@
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
-import type { Notice } from '@tavern/protocol';
+import { DEFAULT_HOUSE_RULES, type HouseRulesConfig, type Notice } from '@tavern/protocol';
 import type { GameSession } from './session.ts';
 
 /** 大螢幕保留的公告則數 */
@@ -55,6 +55,8 @@ export class Room {
   hostOfflineSince: number | null = null;
   /** 房主離線已超過寬限時間：需要房主的操作改由暫代者處理 */
   hostDelegating = false;
+  /** 下一局的房規；啟動時帶入上次開局用的房規（§13.7 house_rule_presets） */
+  houseRules: HouseRulesConfig = DEFAULT_HOUSE_RULES;
   /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
   notices: Notice[] = [];
   private noticeSeq = 0;

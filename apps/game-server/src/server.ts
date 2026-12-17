@@ -5,6 +5,7 @@ import { Server, type Socket } from 'socket.io';
 import type { GameState } from '@tavern/game-rules';
 import {
   DEFAULT_HOUSE_RULES,
+  HouseRulesConfigSchema,
   PROTOCOL_VERSION,
   type LanCandidate,
   type PublicView,
@@ -16,6 +17,8 @@ import { dispatch, type ConnData } from './commands.ts';
 import { Room, type Issued } from './room.ts';
 import { GameSession, type PauseInfo, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
+import { RecordsDb } from './storage/records.ts';
+import { resultRow } from './records.ts';
 import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
@@ -72,9 +75,14 @@ export interface GameServer {
 
 const LOCALHOST = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-const conn = (role: ConnData['role'], playerId: string | null): ConnData => ({
+const conn = (
+  role: ConnData['role'],
+  playerId: string | null,
+  profileId: string | null = null,
+): ConnData => ({
   role,
   playerId,
+  profileId,
   results: new Map(),
   pinFails: 0,
   lockedUntil: 0,
@@ -86,6 +94,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const room = new Room(options.roomPin);
   const now = options.now ?? Date.now;
   const storage = options.dataDir ? new Storage(options.dataDir) : null;
+  const records = options.dataDir ? new RecordsDb(options.dataDir) : null;
+  // 上次開局用的房規（不合法或沒有時用預設）
+  const lastRules = HouseRulesConfigSchema.safeParse(records?.lastHouseRules());
+  if (lastRules.success) room.houseRules = lastRules.data;
   // 啟動清理：刪除超過保留天數的單局存檔（§13.7）
   storage?.cleanup(now());
   // 有未結束的存檔 → RESUME_LOBBY：放回原座位（只有雜湊），等房主決定（§13.1）
@@ -128,7 +140,12 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       // sessionToken 對得上座位就直接回到原座位；對不上視為尚未入座
       const token = auth['sessionToken'];
       const seat = typeof token === 'string' ? room.byToken(token) : undefined;
-      socket.data = conn('MOBILE', seat?.playerId ?? null);
+      const profileId = auth['profileId'];
+      socket.data = conn(
+        'MOBILE',
+        seat?.playerId ?? null,
+        typeof profileId === 'string' && profileId.length <= 64 ? profileId : null,
+      );
     }
     next();
   });
@@ -216,7 +233,18 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       now,
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
-      onGameOver: (result) => io.emit('S2C_GAME_OVER', result),
+      onGameOver: (result) => {
+        // 戰績在遊戲結束時一次寫入（§13.7）；寫入失敗不影響結算畫面
+        const g = room.game;
+        if (records && g) {
+          try {
+            records.writeResult(resultRow(g.state, room.seats, now(), g.playedMs));
+          } catch (e) {
+            console.error('戰績寫入失敗', e);
+          }
+        }
+        io.emit('S2C_GAME_OVER', result);
+      },
       sendScript: (msg) => {
         const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
         for (const s of screens) s.emit('S2C_EXECUTE_SCRIPT', msg);
@@ -313,6 +341,9 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendSaveList,
           revokeSeat,
           sendTakeoverCode,
+          records,
+          sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
+          sendFullLog: (p) => socket.emit('S2C_FULL_LOG', p),
           actingHostId: () => actingHostId(room, online),
         },
         event,
@@ -361,6 +392,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       new Promise<void>((resolve) => {
         room.game?.stop();
         if (graceTimer) clearTimeout(graceTimer);
+        records?.close();
         void io.close(() => resolve());
       }),
   };

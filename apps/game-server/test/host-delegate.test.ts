@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { io as connect, type Socket } from 'socket.io-client';
 import { availableActions, makeRand, randomAction, type GameState } from '@tavern/game-rules';
 import type { ClientToServerEvents, CommandResult, ServerToClientEvents } from '@tavern/protocol';
 import { startGameServer, type GameServer, type GameServerOptions } from '../src/server.ts';
 import type { ViewMsg } from '../src/session.ts';
+
+// 隨機推進最多 5000 步找對局狀態：CI 較慢，會超過預設的 5 秒
+vi.setConfig({ testTimeout: 30_000 });
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 interface Conn {

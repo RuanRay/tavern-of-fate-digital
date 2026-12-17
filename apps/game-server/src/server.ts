@@ -11,6 +11,7 @@ import {
 import { dispatch, type ConnData } from './commands.ts';
 import { Room, type Seat } from './room.ts';
 import { GameSession, type Viewer } from './session.ts';
+import { Storage } from './storage/index.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 
 export interface GameServerOptions {
@@ -25,6 +26,8 @@ export interface GameServerOptions {
   roomPin?: string;
   /** 時鐘（PIN 鎖定計時用），測試可替換 */
   now?: () => number;
+  /** 資料目錄（規格書 §13.7）；不給時不提供存檔功能 */
+  dataDir?: string;
   /** 決策逾時（毫秒），測試用；不給時依房規 */
   decisionTimeoutMs?: number;
   /** 發現投影外洩時丟錯；預設非正式環境（NODE_ENV !== 'production'）才丟 */
@@ -35,6 +38,7 @@ export interface GameServer {
   http: HttpServer;
   io: Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, ConnData>;
   room: Room;
+  storage: Storage | null;
   /** 大螢幕的一次性密鑰（規格書 §3.1），只接受 localhost 連線 */
   screenKey: string;
   port: number;
@@ -56,6 +60,9 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const mounts = options.staticMounts ?? [];
   const room = new Room(options.roomPin);
   const now = options.now ?? Date.now;
+  const storage = options.dataDir ? new Storage(options.dataDir) : null;
+  // 啟動清理：刪除超過保留天數的單局存檔（§13.7）
+  storage?.cleanup(now());
 
   const http = createServer((req, res) => {
     if (serveStatic(mounts, req, res)) return;
@@ -139,9 +146,16 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected) welcome(reconnected);
     else room.game?.sendTo(viewerOf(socket));
 
+    const sendSaveList = (p: Parameters<ServerToClientEvents['S2C_SAVE_LIST']>[0]) =>
+      socket.emit('S2C_SAVE_LIST', p);
     // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
     socket.onAny((event: string, ...args: unknown[]) => {
-      dispatch({ room, conn: data, now, welcome, newSession }, event, args[0], args[1]);
+      dispatch(
+        { room, conn: data, now, welcome, newSession, storage, sendSaveList },
+        event,
+        args[0],
+        args[1],
+      );
     });
   });
 
@@ -154,6 +168,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     http,
     io,
     room,
+    storage,
     screenKey,
     port,
     close: () =>

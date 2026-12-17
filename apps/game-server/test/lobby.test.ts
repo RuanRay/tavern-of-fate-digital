@@ -313,7 +313,9 @@ describe('P2-28 伺服器大廳', () => {
     expect(await back(host)).toMatchObject({ ok: true });
     await synced(host, b, c, d);
     expect(last(b)?.publicView).toMatchObject({ phase: 'LOBBY', game: null, houseRules: PICK });
-    expect(lobby(b)?.seats.map((s) => s.pickedRole)).toEqual([
+    // 座位沿用上一局排定的順序，所以用玩家對照角色
+    const roleOf = new Map(lobby(b)?.seats.map((s) => [s.playerId, s.pickedRole]));
+    expect([host, b, c, d].map((p) => roleOf.get(p?.pid ?? ''))).toEqual([
       'RANGER',
       'MERCHANT',
       'BARD',

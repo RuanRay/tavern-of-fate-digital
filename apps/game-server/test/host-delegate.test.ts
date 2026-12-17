@@ -72,6 +72,19 @@ const game = () => {
   return g;
 };
 
+/** 開局時座位重新排過（規格書 §6.1 SETUP）：用玩家找目前的座位號，不能用加入順序 */
+const seatOf = (p: Conn | undefined): number => {
+  const seat = server?.room.byPlayerId(p?.pid ?? '');
+  if (!seat) throw new Error('沒有這個座位');
+  return seat.seatIndex;
+};
+/** 房主之後、依座位順序的其他玩家 */
+const afterHost = (players: Conn[]): Conn[] => {
+  const n = players.length;
+  const gap = (p: Conn) => (seatOf(p) - seatOf(players[0]) + n) % n;
+  return players.slice(1).sort((a, b) => gap(a) - gap(b));
+};
+
 const last = (c: Conn) => c.views.at(-1);
 const noticeTexts = (c: Conn) => (last(c)?.publicView.notices ?? []).map((n) => n.text);
 
@@ -171,31 +184,35 @@ describe('房主暫代、伺服器擲骰裁決、撤銷逾時、公開公告', (
 
   it('§13.3 房主離線超過寬限時間：暫代者拿到房主身分與操作，大螢幕公告；寬限內不行', async () => {
     const players = await table({ hostGraceMs: 300 });
-    const [host, next] = players;
+    const [host] = players;
+    const [next, target, other] = afterHost(players);
     if (!host || !next) throw new Error('座位不足');
+    const seatIndex = seatOf(target);
     host.c.close();
     await until(() => !game().isOnline(host.pid));
     // 寬限時間內：還不是房主
     expect(
       await next.c.emitWithAck('C2S_HOST_SEAT_TAKEOVER', {
         clientMsgId: mid(),
-        payload: { seatIndex: 2 },
+        payload: { seatIndex },
       }),
     ).toMatchObject({ ok: false, code: 'FORBIDDEN' });
 
     await until(() => last(next)?.privateView?.isHost === true, 3000);
     expect(last(next)?.privateView?.host).not.toBeNull();
-    expect(noticeTexts(next)).toContain('由 玩家2 暫代房主');
+    expect(noticeTexts(next)).toContain(
+      `由 ${server?.room.byPlayerId(next.pid)?.nickname ?? ''} 暫代房主`,
+    );
     const code = new Promise((r) => next.c.once('S2C_TAKEOVER_CODE', r));
     expect(
       await next.c.emitWithAck('C2S_HOST_SEAT_TAKEOVER', {
         clientMsgId: mid(),
-        payload: { seatIndex: 2 },
+        payload: { seatIndex },
       }),
     ).toMatchObject({ ok: true });
     await code;
     // 其他人不是房主
-    for (const p of players.slice(2)) expect(last(p)?.privateView?.isHost).toBe(false);
+    for (const p of [target, other]) expect(p && last(p)?.privateView?.isHost).toBe(false);
   });
 
   it('撤銷請求逾時未回覆 → 視為拒絕，狀態不變', async () => {
@@ -233,7 +250,7 @@ describe('房主暫代、伺服器擲骰裁決、撤銷逾時、公開公告', (
     const got = new Promise<{ takeoverCode: string }>((r) => host.c.once('S2C_TAKEOVER_CODE', r));
     await host.c.emitWithAck('C2S_HOST_SEAT_TAKEOVER', {
       clientMsgId: mid(),
-      payload: { seatIndex: 3 },
+      payload: { seatIndex: seatOf(players[3]) },
     });
     const { takeoverCode } = await got;
     const fresh = await open();
@@ -243,7 +260,7 @@ describe('房主暫代、伺服器擲骰裁決、撤銷逾時、公開公告', (
         payload: { takeoverCode, seatPin: PINS[3] ?? '' },
       }),
     ).toMatchObject({ ok: true });
-    await until(() => noticeTexts(fresh).includes('座位 4 玩家4 已換機'));
+    await until(() => noticeTexts(fresh).includes(`座位 ${seatOf(players[3]) + 1} 玩家4 已換機`));
     const seqs = (last(fresh)?.publicView.notices ?? []).map((n) => n.seq);
     expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
   });

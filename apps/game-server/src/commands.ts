@@ -289,6 +289,7 @@ function startGame(ctx: CommandContext): CommandResult {
   });
   ctx.records?.saveLastHouseRules(room.houseRules, ctx.now());
   room.game?.stop();
+  room.reseat(state.turnOrder);
   room.game = ctx.newSession(state);
   room.game.start();
   return OK;

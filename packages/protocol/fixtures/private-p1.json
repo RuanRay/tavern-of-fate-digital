@@ -1,6 +1,6 @@
 {
   "playerId": "p1",
-  "seatIndex": 4,
+  "seatIndex": 3,
   "isHost": true,
   "items": [
     {
@@ -170,28 +170,28 @@
     "duelVerdict": null,
     "seatStatus": [
       {
-        "seatIndex": 1,
+        "seatIndex": 0,
         "playerId": "p4",
         "nickname": "玩家4",
         "connected": true,
         "bot": false
       },
       {
-        "seatIndex": 2,
+        "seatIndex": 1,
         "playerId": "p3",
         "nickname": "玩家3",
         "connected": true,
         "bot": false
       },
       {
-        "seatIndex": 3,
+        "seatIndex": 2,
         "playerId": "p2",
         "nickname": "玩家2",
         "connected": true,
         "bot": false
       },
       {
-        "seatIndex": 4,
+        "seatIndex": 3,
         "playerId": "p1",
         "nickname": "玩家1",
         "connected": true,

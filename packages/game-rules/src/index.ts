@@ -2,7 +2,7 @@
  * 規則引擎（規格書 §5）。核心介面 applyAction(state, action) → { state, events, error }。
  * 本套件禁止 Math.random、Date、計時器、Promise 與任何 I/O（ESLint 會擋）。
  */
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.0.1';
 
 export {
   applyAction,

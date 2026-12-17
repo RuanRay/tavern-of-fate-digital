@@ -101,7 +101,7 @@ export function createGame(cfg: NewGameConfig): GameState {
     if (!cp || !roleId) return;
     const lastSeats = n === 6 ? [4, 5] : [n - 1];
     const crystals = (lastSeats.includes(seat) ? 5 : 4) + ROLE_BY_ID[roleId].crystalAdjust;
-    s.players[cp.id] = newPlayer(cp.id, cp.nickname, cp.isHost, roleId, seat + 1, crystals);
+    s.players[cp.id] = newPlayer(cp.id, cp.nickname, cp.isHost, roleId, seat, crystals);
     s.turnOrder.push(cp.id);
   });
   s.playerCount = n;
@@ -245,7 +245,7 @@ export function joinPlayer(
   s.turnOrder.splice(idx, 0, id);
   s.players[id] = { ...newPlayer(id, nickname, false, role, 0, crystals), joinedMidgame: true };
   s.turnOrder.forEach((pid, i) => {
-    P(s, pid).seatIndex = i + 1;
+    P(s, pid).seatIndex = i;
   });
   s.playerCount = s.turnOrder.length;
   s.moon.max = moonMaxFor(s.playerCount);

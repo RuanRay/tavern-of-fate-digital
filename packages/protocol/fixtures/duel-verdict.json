@@ -27,7 +27,7 @@
       {
         "id": "p3",
         "nickname": "玩家3",
-        "seatIndex": 1,
+        "seatIndex": 0,
         "roleId": "RANGER",
         "isHost": false,
         "connected": true,
@@ -53,7 +53,7 @@
       {
         "id": "p1",
         "nickname": "玩家1",
-        "seatIndex": 2,
+        "seatIndex": 1,
         "roleId": "PRIEST",
         "isHost": true,
         "connected": true,
@@ -79,7 +79,7 @@
       {
         "id": "p2",
         "nickname": "玩家2",
-        "seatIndex": 3,
+        "seatIndex": 2,
         "roleId": "MERCHANT",
         "isHost": false,
         "connected": true,
@@ -105,7 +105,7 @@
       {
         "id": "p5",
         "nickname": "玩家5",
-        "seatIndex": 4,
+        "seatIndex": 3,
         "roleId": "GAMBLER",
         "isHost": false,
         "connected": true,
@@ -131,7 +131,7 @@
       {
         "id": "p4",
         "nickname": "玩家4",
-        "seatIndex": 5,
+        "seatIndex": 4,
         "roleId": "TEMPLAR",
         "isHost": false,
         "connected": true,

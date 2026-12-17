@@ -1,8 +1,9 @@
 /**
  * 記憶體中的房間（規格書 §2.2、§3.1）：房間 PIN、座位、sessionToken、座位 PIN。
+ * sessionToken 與座位 PIN 只存雜湊（P2-03 A5）：明文 token 只在核發當下回給手機。
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { GameSession } from './session.ts';
 
 export const MAX_SEATS = 6;
@@ -11,13 +12,24 @@ export interface Seat {
   seatIndex: number;
   playerId: string;
   nickname: string;
-  seatPin: string;
-  sessionToken: string;
   profileId: string;
   isHost: boolean;
+  /** sessionToken 的 SHA-256（token 為 256 位元隨機值，不需加鹽） */
+  tokenHash: string;
+  /** 座位 PIN 只有 4 位數：加鹽 scrypt */
+  pinSalt: string;
+  pinHash: string;
+}
+
+/** 入座或找回座位的結果：明文 token 只出現在這裡 */
+export interface Issued {
+  seat: Seat;
+  token: string;
 }
 
 const newToken = () => randomBytes(32).toString('hex');
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const hashPin = (pin: string, salt: string) => scryptSync(pin, salt, 32).toString('hex');
 
 /** 固定時間比較，避免從回應時間猜出 PIN */
 export function samePin(a: string, b: string): boolean {
@@ -31,6 +43,8 @@ export class Room {
   readonly seats: Seat[] = [];
   /** 進行中（或剛結束）的一局；大廳時為 null */
   game: GameSession | null = null;
+  /** 伺服器重啟後等待房主決定接續的存檔（RESUME_LOBBY）；沒有時為 null */
+  resumeSaveId: string | null = null;
 
   constructor(pin = String(randomInt(0, 10000)).padStart(4, '0')) {
     this.pin = pin;
@@ -41,25 +55,34 @@ export class Room {
   }
 
   /** 入座；第一位為房主。房間已滿回 null */
-  join(p: { nickname: string; seatPin: string; profileId?: string | undefined }): Seat | null {
+  join(p: { nickname: string; seatPin: string; profileId?: string | undefined }): Issued | null {
     if (this.seats.length >= MAX_SEATS) return null;
     const used = new Set(this.seats.map((s) => s.seatIndex));
     const seatIndex = [...Array(MAX_SEATS).keys()].find((i) => !used.has(i)) ?? 0;
+    const token = newToken();
+    const pinSalt = randomBytes(16).toString('hex');
     const seat: Seat = {
       seatIndex,
       playerId: `p${seatIndex + 1}`,
       nickname: p.nickname,
-      seatPin: p.seatPin,
-      sessionToken: newToken(),
       profileId: p.profileId ?? randomBytes(8).toString('hex'),
       isHost: this.seats.length === 0,
+      tokenHash: hashToken(token),
+      pinSalt,
+      pinHash: hashPin(p.seatPin, pinSalt),
     };
     this.seats.push(seat);
-    return seat;
+    return { seat, token };
+  }
+
+  /** 還原存檔時放回座位（只有雜湊，玩家以原手機的 token 歸位） */
+  restoreSeats(seats: Seat[]): void {
+    this.seats.splice(0, this.seats.length, ...seats);
   }
 
   byToken(token: string): Seat | undefined {
-    return this.seats.find((s) => samePin(token, s.sessionToken));
+    const h = hashToken(token);
+    return this.seats.find((s) => samePin(h, s.tokenHash));
   }
 
   byPlayerId(playerId: string): Seat | undefined {
@@ -67,10 +90,11 @@ export class Room {
   }
 
   /** token 遺失時以座位 PIN 找回座位；成功時換發新 token，舊 token 失效 */
-  reclaim(seatIndex: number, seatPin: string): Seat | null {
+  reclaim(seatIndex: number, seatPin: string): Issued | null {
     const seat = this.seats.find((s) => s.seatIndex === seatIndex);
-    if (!seat || !samePin(seatPin, seat.seatPin)) return null;
-    seat.sessionToken = newToken();
-    return seat;
+    if (!seat || !samePin(hashPin(seatPin, seat.pinSalt), seat.pinHash)) return null;
+    const token = newToken();
+    seat.tokenHash = hashToken(token);
+    return { seat, token };
   }
 }

@@ -32,6 +32,10 @@ const meta = (gameId: string, updatedAt: number): SaveMeta => ({
   status: 'IN_PROGRESS',
   players: [{ nickname: '阿明', roleId: 'TEMPLAR' }],
   round: 3,
+  appVersion: '0.0.0',
+  engineVersion: '1.0.0',
+  saveFormatVersion: 1,
+  seats: [],
 });
 
 afterEach(async () => {

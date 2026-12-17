@@ -177,7 +177,7 @@ describe('P2-04 換機接管與房主暫代', () => {
   });
 
   it('A4 房主斷線＋對決需裁決：寬限時間後下一位在線非當事人收到裁決請求', async () => {
-    const players = await table(300);
+    const players = await table(2000); // 要比「推進後畫面送達」久，CI 較慢時 300 ms 不夠
     const [host] = players;
     if (!host) throw new Error('沒有房主');
     // 推進到一場房主不是當事人的對決，進入回報階段
@@ -223,7 +223,7 @@ describe('P2-04 換機接管與房主暫代', () => {
     // 寬限時間後：座位順序中房主之後第一位在線、非當事人的玩家收到裁決請求
     const delegate = others.find((p) => p.pid !== duel.attackerId && p.pid !== duel.defenderId);
     if (!delegate) throw new Error('沒有非當事人');
-    await until(() => delegate.views.at(-1)?.privateView?.duelVerdict !== null, 3000);
+    await until(() => delegate.views.at(-1)?.privateView?.duelVerdict !== null, 8000);
     expect(delegate.views.at(-1)?.privateView?.duelVerdict).toEqual({
       duelId: duel.duelId,
       attackerId: duel.attackerId,

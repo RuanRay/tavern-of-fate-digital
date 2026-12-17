@@ -223,9 +223,6 @@ export const ACTIVE_ITEMS: Record<string, ActiveItemDef> = {
       return [];
     },
   },
-  // 死亡時自動觸發的部分在 ops/stats.ts。
-  // 亡魂目前也能「使用」它，但只會棄掉、沒有效果：沿用原行為，是否該禁止待設計者決定
-  ITEM_38_LAST_WILL: { living: null, ghost: always, run: () => [] },
   ITEM_39_GRAVE_BELL: {
     living: null,
     ghost: always,
@@ -307,4 +304,5 @@ export const PASSIVE_ITEMS: Record<string, 'dice' | 'stats' | 'duel' | 'market' 
   ITEM_29_SILENCE_TALISMAN: 'skills',
   ITEM_31_GUARDIAN_RUNE: 'duel',
   ITEM_33_SUBSTITUTE_DOLL: 'stats',
+  ITEM_38_LAST_WILL: 'stats', // 活人死亡時自動觸發；亡魂不能使用（使用者 2026-12-17 決定）
 };

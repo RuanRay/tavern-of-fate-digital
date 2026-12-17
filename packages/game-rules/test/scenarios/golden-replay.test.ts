@@ -85,8 +85,10 @@ describe('比對基準：固定種子的完整對局', () => {
     ]);
     expect(faces.filter((x) => !drawnFaces.has(x))).toEqual([]);
     // 守護符文只有護送中的持有者被挑戰時能用，隨機對局很難遇到；由 rulings.test.ts 的情境測試涵蓋
+    // 遺囑要持有者死亡時正好擁有酒館，這 48 局沒有遇到；同樣由 rulings.test.ts 涵蓋（RUL-12）
     expect(ITEMS.map((i) => i.templateId).filter((x) => !usedItems.has(x))).toEqual([
       'ITEM_31_GUARDIAN_RUNE',
+      'ITEM_38_LAST_WILL',
     ]);
     // 遊俠的技能在抽小牌時發動，不是 USE_SKILL
     expect([...usedSkills].sort()).toEqual(['BARD', 'GAMBLER', 'MERCHANT', 'PRIEST', 'TEMPLAR']);

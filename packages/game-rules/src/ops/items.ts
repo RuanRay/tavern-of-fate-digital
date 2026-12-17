@@ -20,7 +20,12 @@ export function itemUsableReason(
   window: 'A' | 'B',
 ): string | null {
   const def = ACTIVE_ITEMS[templateId];
-  if (P(s, pid).isGhost) return def?.ghost ? def.ghost(s, pid, window) : '亡魂只能使用亡魂道具';
+  if (P(s, pid).isGhost) {
+    if (def?.ghost) return def.ghost(s, pid, window);
+    return itemTemplate(templateId).category === 'GHOST'
+      ? '這張道具不能主動使用'
+      : '亡魂只能使用亡魂道具';
+  }
   return def?.living ? def.living(s, pid, window) : '這張道具不能主動使用';
 }
 

@@ -14,7 +14,19 @@ import { mobileStrings } from '@tavern/ui-tokens';
 
 const TOKEN = 'tavern.sessionToken';
 const ADULT = 'tavern.adultFor';
+/** 已看過角色揭曉的座位；回到大廳就清掉，下一局重新揭曉 */
+const ROLE_SEEN = 'tavern.roleSeenFor';
 const ACK_TIMEOUT_MS = 8000;
+
+type ViewMsg = Parameters<ServerToClientEvents['S2C_VIEW']>[0];
+declare global {
+  interface Window {
+    /** 只在網址帶 ?fixture 時提供：端對端測試直接送投影進來、讀取送出的指令 */
+    __tavernView?: (msg: ViewMsg) => void;
+    __tavernSent?: { event: string; payload: unknown }[];
+  }
+}
+const fixture = new URLSearchParams(location.search).has('fixture');
 
 export const net = reactive({
   conn: 'connecting' as 'connecting' | 'connected' | 'disconnected',
@@ -24,8 +36,17 @@ export const net = reactive({
   notice: '',
   /** 這個座位已確認年滿 18 歲；換座位（新 token）要重新確認 */
   adult: isAdult(),
+  roleSeen: localStorage.getItem(ROLE_SEEN) === seatKey(),
 });
 
+function seatKey(): string {
+  return localStorage.getItem(TOKEN) ?? '';
+}
+export function setRoleSeen(seen: boolean): void {
+  if (seen) localStorage.setItem(ROLE_SEEN, seatKey());
+  else localStorage.removeItem(ROLE_SEEN);
+  net.roleSeen = seen;
+}
 function isAdult(): boolean {
   const token = localStorage.getItem(TOKEN);
   return token !== null && localStorage.getItem(ADULT) === token;
@@ -39,6 +60,7 @@ export function confirmAdult(): void {
 let version = -1;
 
 const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
+  autoConnect: !fixture,
   auth: (cb) => {
     const sessionToken = localStorage.getItem(TOKEN);
     cb(sessionToken ? { sessionToken } : {});
@@ -52,12 +74,19 @@ socket.on('S2C_WELCOME', ({ sessionToken }) => {
   net.notice = '';
   net.adult = isAdult();
 });
-socket.on('S2C_VIEW', ({ stateVersion, publicView, privateView }) => {
+function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   if (stateVersion < version) return;
   version = stateVersion;
   net.view = publicView;
   net.me = privateView ?? null;
-});
+  if (publicView.phase === 'LOBBY' && net.roleSeen) setRoleSeen(false);
+}
+socket.on('S2C_VIEW', receive);
+if (fixture) {
+  window.__tavernView = receive;
+  window.__tavernSent = [];
+  net.conn = 'connected';
+}
 socket.on('S2C_SEAT_REVOKED', ({ reason }) => {
   localStorage.removeItem(TOKEN);
   net.notice = mobileStrings.seatRevoked[reason];
@@ -79,6 +108,10 @@ export async function send<E extends C2SEventName>(
   event: E,
   payload: C2SPayload<E>,
 ): Promise<string | null> {
+  if (fixture) {
+    window.__tavernSent?.push({ event, payload });
+    return null;
+  }
   try {
     const result = (await (socket as Socket)
       .timeout(ACK_TIMEOUT_MS)

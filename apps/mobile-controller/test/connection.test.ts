@@ -39,6 +39,7 @@ async function load() {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('location', { search: '' });
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => data.get(k) ?? null,

@@ -19,6 +19,7 @@ import { Storage } from './storage/index.ts';
 import { Recorder, findResumable, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
+import { HOST_GRACE_MS, actingHostId } from './takeover.ts';
 
 export interface GameServerOptions {
   port: number;
@@ -36,6 +37,8 @@ export interface GameServerOptions {
   dataDir?: string;
   /** 決策逾時（毫秒），測試用；不給時依房規 */
   decisionTimeoutMs?: number;
+  /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
+  hostGraceMs?: number;
   /** 網卡候選；測試可替換，不給時列舉本機網卡 */
   lanCandidates?: LanCandidate[];
   /** 指定埠被占用時往後試幾個埠（§16.5）；預設 10，埠 0 不需要 */
@@ -148,6 +151,25 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const sendResume = (sock: Sock) => {
     if (room.resumeSaveId) sock.emit('S2C_VIEW', { stateVersion: 0, publicView: resumeView() });
   };
+  // 房主上下線（§13.3）：離線滿寬限時間後重送投影，讓暫代者收到裁決請求
+  const hostGrace = options.hostGraceMs ?? HOST_GRACE_MS;
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
+  const hostPresence = () => {
+    const host = room.host;
+    if (!host) return;
+    const isOnline = online(host.playerId);
+    if (isOnline === (room.hostOfflineSince === null)) return;
+    if (graceTimer) clearTimeout(graceTimer);
+    graceTimer = null;
+    room.hostOfflineSince = isOnline ? null : now();
+    room.hostDelegating = false;
+    if (!isOnline)
+      graceTimer = setTimeout(() => {
+        room.hostDelegating = true;
+        room.game?.broadcast();
+      }, hostGrace);
+    room.game?.broadcast();
+  };
   const resumeChanged = () => {
     for (const sock of io.sockets.sockets.values()) sendResume(sock);
   };
@@ -176,6 +198,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           ]),
         ),
       now,
+      actingHostId: () => actingHostId(room, online),
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
@@ -206,6 +229,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         profileId: seat.profileId,
       });
       room.game?.sendTo(viewerOf(socket));
+      hostPresence(); // 入座、找回、接管、重連都會經過這裡
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
     // 重連（或大螢幕、未入座手機連上）立即送一次完整投影（規格書 §4.6）
@@ -216,15 +240,38 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected) resumeChanged();
     else sendResume(socket);
     socket.on('disconnect', () => {
-      if (data.playerId) resumeChanged();
+      if (!data.playerId) return;
+      resumeChanged();
+      hostPresence();
     });
 
+    const revokeSeat = (playerId: string) => {
+      for (const sock of io.sockets.sockets.values()) {
+        if (sock.data.playerId !== playerId) continue;
+        sock.emit('S2C_SEAT_REVOKED', { reason: 'TAKEOVER' });
+        sock.data.playerId = null;
+        sock.disconnect(true);
+      }
+    };
+    const sendTakeoverCode = (p: Parameters<ServerToClientEvents['S2C_TAKEOVER_CODE']>[0]) =>
+      socket.emit('S2C_TAKEOVER_CODE', p);
     const sendSaveList = (p: Parameters<ServerToClientEvents['S2C_SAVE_LIST']>[0]) =>
       socket.emit('S2C_SAVE_LIST', p);
     // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
     socket.onAny((event: string, ...args: unknown[]) => {
       dispatch(
-        { room, conn: data, now, welcome, newSession, resumeChanged, storage, sendSaveList },
+        {
+          room,
+          conn: data,
+          now,
+          welcome,
+          newSession,
+          resumeChanged,
+          storage,
+          sendSaveList,
+          revokeSeat,
+          sendTakeoverCode,
+        },
         event,
         args[0],
         args[1],
@@ -270,6 +317,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     close: () =>
       new Promise<void>((resolve) => {
         room.game?.stop();
+        if (graceTimer) clearTimeout(graceTimer);
         void io.close(() => resolve());
       }),
   };

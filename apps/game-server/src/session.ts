@@ -5,6 +5,7 @@
  */
 import {
   applyAction,
+  duelAdjudicator,
   eventsToLog,
   findLeaks,
   toPrivateGamePart,
@@ -38,6 +39,8 @@ export interface SessionOptions {
   strictLeaks: boolean;
   /** 決策逾時（毫秒）；不給時用房規 decisionTimeoutSec */
   decisionTimeoutMs?: number;
+  /** 目前代行房主職權的玩家（房主離線超過 30 秒時為暫代者，§13.3）；不給時為房主 */
+  actingHostId?: () => string;
   /** 還原存檔時從這個版本接續 */
   stateVersion?: number;
   /** 每次狀態成功改變後呼叫（存檔用）；在送投影之前 */
@@ -92,12 +95,25 @@ export class GameSession {
     return { ok: true, stateVersion: this.stateVersion };
   }
 
+  private hostId(): string {
+    const s = this.state;
+    return this.opts.actingHostId?.() ?? s.turnOrder.find((id) => s.players[id]?.isHost) ?? '';
+  }
+
+  /** 對決回報不一致時的裁決者（§10.4；房主暫代見 §13.3）；不需要裁決時為 null */
+  adjudicator(): string | null {
+    const d = this.state.duel;
+    if (d?.stage !== 'VERDICT') return null;
+    const seats = this.opts.seats();
+    return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
+  }
+
   /** 該連線看得到的完整投影 */
   view(viewer: string | null): ViewMsg {
     if (this.opts.project) return this.opts.project(this, viewer);
     const s = this.state;
     const seats = this.opts.seats();
-    const hostId = s.turnOrder.find((id) => s.players[id]?.isHost) ?? '';
+    const hostId = this.hostId();
     const publicView: PublicView = {
       phase: s.phase === 'GAME_OVER' ? 'GAME_OVER' : 'IN_GAME',
       paused: this.paused,
@@ -111,6 +127,11 @@ export class GameSession {
     };
     const p = viewer ? s.players[viewer] : undefined;
     if (!viewer || !p) return { stateVersion: this.stateVersion, publicView };
+    const d = s.duel;
+    const verdict =
+      d && this.adjudicator() === viewer
+        ? { duelId: d.duelId, attackerId: d.attackerId, defenderId: d.defenderId }
+        : null;
     const privateView: PrivateView = {
       playerId: viewer,
       seatIndex: p.seatIndex,
@@ -120,7 +141,7 @@ export class GameSession {
       host: p.isHost
         ? {
             joinRequests: [],
-            duelVerdict: null,
+            duelVerdict: verdict,
             seatStatus: s.turnOrder.map((id) => ({
               seatIndex: s.players[id]?.seatIndex ?? 0,
               playerId: id,
@@ -130,7 +151,7 @@ export class GameSession {
             })),
           }
         : null,
-      duelVerdict: null,
+      duelVerdict: verdict,
     };
     return { stateVersion: this.stateVersion, publicView, privateView };
   }

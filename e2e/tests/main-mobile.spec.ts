@@ -85,10 +85,12 @@ test.describe('P2-08 主畫面', () => {
       await expect(p.getByText(`等待 ${owner}`)).toBeVisible();
       for (const b of await main.getByRole('button').all()) await expect(b).toBeDisabled();
     }
-    // 真的送到伺服器：擲骰後離開自由行動時段
+    // 真的送到伺服器：擲骰前的提示只在伺服器更新狀態後消失（之後可能要做決定，也可能直接能結束回合）
     const me = phones[turns.indexOf(true)] ?? page;
+    const beforeRoll = me.getByText('先打大牌、用道具，或直接擲骰');
+    await expect(beforeRoll).toBeVisible();
     await me.getByRole('button', { name: '擲骰' }).click();
-    await expect(me.getByRole('button', { name: '擲骰' })).toBeDisabled();
+    await expect(beforeRoll).toHaveCount(0);
   });
 
   test('A3 結束回合需長按 0.6 秒，短按不送出', async ({ page }) => {

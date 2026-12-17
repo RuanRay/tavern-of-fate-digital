@@ -8,10 +8,10 @@ import { createGame, type GameState } from '@tavern/game-rules';
 import {
   C2S_PAYLOADS,
   CommandEnvelopeSchema,
-  DEFAULT_HOUSE_RULES,
   type C2SEventName,
   type C2SPayload,
   type CommandResult,
+  type PlayerRecordSummary,
   type SaveSummary,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
@@ -20,6 +20,8 @@ import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
 import { claimTakeover, startTakeover, verdict } from './takeover.ts';
 import { requestUndo, respondUndo } from './undo.ts';
+import { clearAllRecords, deleteMyRecords, getMyRecords } from './records.ts';
+import type { RecordsDb } from './storage/records.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
 export const PIN_MAX_FAILS = 5;
@@ -34,6 +36,8 @@ export interface ConnData {
   results: Map<string, CommandResult>;
   pinFails: number;
   lockedUntil: number;
+  /** 手機握手帶的玩家資料 ID（未入座時查戰績用） */
+  profileId: string | null;
 }
 
 export interface CommandContext {
@@ -58,6 +62,9 @@ export interface CommandContext {
   resumeChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
   storage: Storage | null;
+  /** 跨局資料（tavern.db）；資料目錄未設定時為 null */
+  records: RecordsDb | null;
+  sendMyRecords: (payload: PlayerRecordSummary) => void;
   /** 回傳存檔清單給這條連線（S2C_SAVE_LIST） */
   sendSaveList: (payload: { saves: SaveSummary[]; retentionDays: RetentionDays }) => void;
 }
@@ -171,6 +178,12 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
     case 'C2S_SCRIPT_ACK':
       ctx.room.game?.ackScript((payload as C2SPayload<'C2S_SCRIPT_ACK'>).scriptId);
       return OK;
+    case 'C2S_GET_MY_RECORDS':
+      return getMyRecords(ctx);
+    case 'C2S_DELETE_MY_RECORDS':
+      return deleteMyRecords(ctx);
+    case 'C2S_HOST_CLEAR_ALL_RECORDS':
+      return clearAllRecords(ctx);
     case 'C2S_HOST_UNDO':
       return requestUndo(ctx);
     case 'C2S_UNDO_RESPONSE':
@@ -235,9 +248,10 @@ function startGame(ctx: CommandContext): CommandResult {
     players: [...room.seats]
       .sort((a, b) => a.seatIndex - b.seatIndex)
       .map((s) => ({ id: s.playerId, nickname: s.nickname, isHost: s.isHost })),
-    houseRules: DEFAULT_HOUSE_RULES,
+    houseRules: room.houseRules,
     startedAt: ctx.now(),
   });
+  ctx.records?.saveLastHouseRules(room.houseRules, ctx.now());
   room.game?.stop();
   room.game = ctx.newSession(state);
   room.game.start();
@@ -289,6 +303,7 @@ function join(ctx: CommandContext, p: C2SPayload<'C2S_JOIN_ROOM'>): CommandResul
   if (ctx.room.resumeSaveId) return invalid('正在接續存檔，請用原座位歸位');
   const seat = ctx.room.join(p);
   if (!seat) return invalid('房間已滿');
+  ctx.records?.touchProfile(seat.seat.profileId, seat.seat.nickname, ctx.now());
   return seatIn(ctx, seat);
 }
 

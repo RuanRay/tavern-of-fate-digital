@@ -1,14 +1,13 @@
 /**
  * 遊戲事件紀錄（任務 P2-21，規格書 §12.6）。
- * 文字一律由引擎的 eventsToLog 產生；這裡只負責分成公開與各玩家的私有紀錄、保留最近幾筆。
+ * 文字一律由引擎的 eventsToLog 產生；這裡只負責分成公開與各玩家的私有紀錄。
+ * 整局都留在記憶體（供「整局紀錄」查詢），投影只帶最近 50 筆。
  */
 import { eventsToLog, type GameEvent, type GameState } from '@tavern/game-rules';
 import type { LogEntry } from '@tavern/protocol';
 
 /** 投影帶出的筆數（§12.6） */
 export const LOG_SHOW = 50;
-/** 記憶體多留一些，撤銷移除後仍能補滿 50 筆 */
-const LOG_KEEP = 100;
 
 export class GameLog {
   private pub: LogEntry[] = [];
@@ -20,11 +19,10 @@ export class GameLog {
   add(s: GameState, events: GameEvent[]): void {
     const pub = eventsToLog(s, events, null);
     const seen = new Set(pub.map((e) => e.seq));
-    this.pub = [...this.pub, ...pub].slice(-LOG_KEEP);
+    this.pub.push(...pub);
     for (const id of s.turnOrder) {
       const mine = eventsToLog(s, events, id).filter((e) => !seen.has(e.seq));
-      if (mine.length > 0)
-        this.priv.set(id, [...(this.priv.get(id) ?? []), ...mine].slice(-LOG_KEEP));
+      if (mine.length > 0) this.priv.set(id, [...(this.priv.get(id) ?? []), ...mine]);
     }
     this.lastFrom = events.length > 0 ? Math.min(...events.map((e) => e.seq)) : null;
   }
@@ -49,5 +47,11 @@ export class GameLog {
   /** 只含本人的私有紀錄；客戶端以 seq 與公開紀錄合併 */
   privateLog(playerId: string): LogEntry[] {
     return (this.priv.get(playerId) ?? []).slice(-LOG_SHOW);
+  }
+
+  /** 整局紀錄，依 seq 由舊到新；viewer 為 null 時只有公開。before：只取此序號之前的 */
+  fullLog(viewer: string | null, before = Infinity): LogEntry[] {
+    const mine = viewer ? (this.priv.get(viewer) ?? []) : [];
+    return [...this.pub, ...mine].filter((e) => e.seq < before).sort((a, b) => a.seq - b.seq);
   }
 }

@@ -11,6 +11,7 @@ import {
   type C2SEventName,
   type C2SPayload,
   type CommandResult,
+  type LogEntry,
   type PlayerRecordSummary,
   type SaveSummary,
 } from '@tavern/protocol';
@@ -65,6 +66,8 @@ export interface CommandContext {
   /** 跨局資料（tavern.db）；資料目錄未設定時為 null */
   records: RecordsDb | null;
   sendMyRecords: (payload: PlayerRecordSummary) => void;
+  /** 整局紀錄只送給查詢的這條連線（S2C_FULL_LOG） */
+  sendFullLog: (payload: { entries: LogEntry[] }) => void;
   /** 回傳存檔清單給這條連線（S2C_SAVE_LIST） */
   sendSaveList: (payload: { saves: SaveSummary[]; retentionDays: RetentionDays }) => void;
 }
@@ -169,6 +172,20 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       const g = ctx.room.game;
       if (!g || g.state.phase === 'GAME_OVER') return invalid('沒有進行中的遊戲');
       g.setPaused((payload as C2SPayload<'C2S_HOST_PAUSE'>).paused);
+      return { ok: true, stateVersion: g.stateVersion };
+    }
+    case 'C2S_REQUEST_PAUSE':
+      return inGame(ctx, (g, pid) => g.requestPause(pid));
+    case 'C2S_GET_FULL_LOG': {
+      // 唯讀：暫停中與結算後都能查
+      const g = ctx.room.game;
+      if (!g) return invalid('遊戲尚未開始');
+      const entries = g.fullLog({
+        viewer: ctx.conn.playerId,
+        screen: ctx.conn.role === 'SCREEN',
+      });
+      if (!entries) return invalid('目前無法提供紀錄');
+      ctx.sendFullLog({ entries });
       return { ok: true, stateVersion: g.stateVersion };
     }
     case 'C2S_HOST_END_GAME': {

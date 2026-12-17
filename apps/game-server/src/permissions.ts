@@ -42,6 +42,9 @@ export const PERMISSIONS: Record<C2SEventName, readonly Role[]> = {
   C2S_SET_PROFILE_PIN: ['ANY'],
   C2S_HOST_RESET_PROFILE_PIN: ['HOST'],
   C2S_HOST_PAUSE: ['HOST'],
+  C2S_REQUEST_PAUSE: ['SEATED'],
+  // 大螢幕與未入座的手機只拿得到公開紀錄
+  C2S_GET_FULL_LOG: ['ANY', 'SCREEN'],
   C2S_HOST_END_GAME: ['HOST'],
   C2S_HOST_UNDO: ['HOST'],
   // 動作者本人同意；動作者離線時由房主決定。是否為該請求的回覆者由 undo.ts 判斷

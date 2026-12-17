@@ -6,7 +6,9 @@ import type { GameState } from '@tavern/game-rules';
 import {
   DEFAULT_HOUSE_RULES,
   PROTOCOL_VERSION,
+  type LanCandidate,
   type PublicView,
+  type ServerInfo,
   type ClientToServerEvents,
   type ServerToClientEvents,
 } from '@tavern/protocol';
@@ -16,6 +18,7 @@ import { GameSession, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
 import { Recorder, findResumable, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
+import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
 
 export interface GameServerOptions {
   port: number;
@@ -33,6 +36,10 @@ export interface GameServerOptions {
   dataDir?: string;
   /** 決策逾時（毫秒），測試用；不給時依房規 */
   decisionTimeoutMs?: number;
+  /** 網卡候選；測試可替換，不給時列舉本機網卡 */
+  lanCandidates?: LanCandidate[];
+  /** 指定埠被占用時往後試幾個埠（§16.5）；預設 10，埠 0 不需要 */
+  portRetries?: number;
   /** 發現投影外洩時丟錯；預設非正式環境（NODE_ENV !== 'production'）才丟 */
   strictLeaks?: boolean;
 }
@@ -45,6 +52,10 @@ export interface GameServer {
   /** 大螢幕的一次性密鑰（規格書 §3.1），只接受 localhost 連線 */
   screenKey: string;
   port: number;
+  /** 指定埠被占用而改用其他埠時的說明（啟動訊息用）；沒換埠時為 null */
+  portNote: string | null;
+  /** 大廳連線自我檢查完成時的結果 */
+  lanReady: Promise<NonNullable<ServerInfo['lan']>>;
   close: () => Promise<void>;
 }
 
@@ -74,6 +85,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   }
 
   const http = createServer((req, res) => {
+    if (req.url === SELF_CHECK_PATH) {
+      res.writeHead(200).end('ok');
+      return;
+    }
     if (serveStatic(mounts, req, res)) return;
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('找不到頁面');
   });
@@ -169,13 +184,19 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     });
   };
 
+  /** 大廳連線自我檢查結果（監聽後才開始測） */
+  let lan: NonNullable<ServerInfo['lan']> | null = null;
+  const sendInfo = (sock: Sock) =>
+    sock.emit('S2C_SERVER_INFO', {
+      protocolVersion: PROTOCOL_VERSION,
+      role: sock.data.role,
+      serverTime: Date.now(),
+      ...(lan ? { lan } : {}),
+    });
+
   io.on('connection', (socket) => {
     const data = socket.data;
-    socket.emit('S2C_SERVER_INFO', {
-      protocolVersion: PROTOCOL_VERSION,
-      role: data.role,
-      serverTime: Date.now(),
-    });
+    sendInfo(socket);
     const welcome = ({ seat, token }: Issued) => {
       socket.emit('S2C_WELCOME', {
         playerId: seat.playerId,
@@ -211,10 +232,31 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     });
   });
 
-  await new Promise<void>((resolve) =>
-    http.listen(options.port, options.host ?? '0.0.0.0', resolve),
-  );
+  const wanted = options.port;
+  const retries = wanted === 0 ? 0 : (options.portRetries ?? 10);
+  let portNote: string | null = null;
+  for (let i = 0; ; i++) {
+    try {
+      await listen(http, wanted + i, options.host ?? '0.0.0.0');
+      if (i > 0) portNote = `連接埠 ${wanted} 已被其他程式占用，已自動改用 ${wanted + i}`;
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || i >= retries)
+        throw new Error(
+          `連接埠 ${wanted}～${wanted + i} 都被占用，請關閉占用的程式，或以 PORT=<其他埠> 重新啟動`,
+          { cause: e },
+        );
+    }
+  }
   const port = (http.address() as AddressInfo).port;
+
+  // 自我連線測試（§16.5）：完成後通知所有連線
+  const candidates = options.lanCandidates ?? lanCandidates();
+  const lanReady = selfCheck(candidates, port).then((check) => {
+    lan = { port, candidates, selfCheck: check };
+    for (const sock of io.sockets.sockets.values()) sendInfo(sock);
+    return lan;
+  });
 
   return {
     http,
@@ -223,10 +265,24 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     storage,
     screenKey,
     port,
+    portNote,
+    lanReady,
     close: () =>
       new Promise<void>((resolve) => {
         room.game?.stop();
         void io.close(() => resolve());
       }),
   };
+}
+
+/** 開始監聽；埠被占用時以 EADDRINUSE 拒絕 */
+function listen(http: HttpServer, port: number, host: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onError = (e: Error) => reject(e);
+    http.once('error', onError);
+    http.listen(port, host, () => {
+      http.off('error', onError);
+      resolve();
+    });
+  });
 }

@@ -406,30 +406,46 @@ describe('P1-41 規則解讀情境（實作筆記 §4）', () => {
     }
   });
 
-  it('RUL-12 遺囑：活人死亡時自動觸發，選 1 間酒館保留，其餘變回無主', () => {
-    const { s, a, b } = newGame(112);
-    clearHands(s);
-    const will =
-      Object.keys(s.items).find((k) => s.items[k]?.templateId === 'ITEM_38_LAST_WILL') ?? '';
-    moveCard(s, will, { zone: 'HAND_ITEM', playerId: a });
-    const [keep, lose] = Object.keys(s.taverns);
-    if (!keep || !lose) throw new Error('酒館不足');
-    for (const t of [keep, lose]) {
-      const tv = s.taverns[t];
-      if (tv) tv.ownerId = a;
-    }
-    const [other = ''] = giveItems(s, a, ['ITEM_25_SLING']);
-    exec(s, damage(a, 99, b, '測試'));
-    // 死亡時先自選 1 張道具棄掉：棄彈弓，留下遺囑
-    const dead = answer(s, [other]).state;
-    const r = req(dead);
-    expect(r?.kind).toBe('CHOOSE_TARGET_TILE');
-    expect(r?.responderPlayerId).toBe(a);
-    expect(r?.options.map((o) => o.id).sort()).toEqual([keep, lose].sort());
-    const { state } = answer(dead, [keep]);
-    expect(P(state, a).isGhost).toBe(true);
-    expect(state.taverns[keep]).toMatchObject({ ownerId: a, willProtected: true });
-    expect(state.taverns[lose]).toMatchObject({ ownerId: null, willProtected: false });
-    expect(state.zones[will]?.zone).toBe('ITEM_DISCARD');
+  describe('RUL-12 遺囑：活人死亡時自動觸發，先於自選棄 1 張道具', () => {
+    /** a 擁有兩間酒館並持有遺囑與 extra，然後被 b 打死 */
+    const die = (extra: string[]) => {
+      const { s, a, b } = newGame(112);
+      clearHands(s);
+      const will =
+        Object.keys(s.items).find((k) => s.items[k]?.templateId === 'ITEM_38_LAST_WILL') ?? '';
+      moveCard(s, will, { zone: 'HAND_ITEM', playerId: a });
+      const others = giveItems(s, a, extra);
+      const [keep, lose] = Object.keys(s.taverns);
+      if (!keep || !lose) throw new Error('酒館不足');
+      for (const t of [keep, lose]) {
+        const tv = s.taverns[t];
+        if (tv) tv.ownerId = a;
+      }
+      exec(s, damage(a, 99, b, '測試'));
+      const r = req(s);
+      expect(r?.kind).toBe('CHOOSE_TARGET_TILE');
+      expect(r?.responderPlayerId).toBe(a);
+      expect(r?.options.map((o) => o.id).sort()).toEqual([keep, lose].sort());
+      const check = (state: GameState) => {
+        expect(P(state, a).isGhost).toBe(true);
+        expect(state.taverns[keep]).toMatchObject({ ownerId: a, willProtected: true });
+        expect(state.taverns[lose]).toMatchObject({ ownerId: null, willProtected: false });
+        expect(state.zones[will]?.zone).toBe('ITEM_DISCARD');
+      };
+      return { state: answer(s, [keep]).state, others, check };
+    };
+
+    it('手上只有遺囑：仍保住酒館，不必再棄道具', () => {
+      const { state, check } = die([]);
+      check(state);
+    });
+
+    it('還有其他道具：選完酒館再自選棄 1 張，選項不含遺囑', () => {
+      const { state, others, check } = die(['ITEM_25_SLING', 'ITEM_16_HEALING_POTION']);
+      const r = req(state);
+      expect(r?.kind).toBe('CHOOSE_CARDS');
+      expect(r?.options.map((o) => o.id).sort()).toEqual([...others].sort());
+      check(answer(state, [others[0] ?? '']).state);
+    });
   });
 });

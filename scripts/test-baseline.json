@@ -4,7 +4,7 @@
     "apps/game-server": 87,
     "e2e/tests": 4,
     "packages/catalog": 13,
-    "packages/game-rules": 63,
+    "packages/game-rules": 64,
     "packages/protocol": 5,
     "packages/ui-tokens": 6,
     "tools/catalog-import": 1,

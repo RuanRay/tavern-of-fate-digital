@@ -300,14 +300,31 @@ export interface DeathFrame extends Frame {
   target: PlayerId;
   by: PlayerId | null;
   step: number;
+  /** 遺囑保留的酒館格子；沒有觸發遺囑時不存在 */
+  keep?: number;
   discard?: string;
 }
 export const deathOp = defineOp<DeathFrame>('DEATH', (s, f) => {
   const p = P(s, f.target);
   if (p.isGhost) return;
   const id = f.target;
-  // 步驟 1：先自選 1 張道具棄掉
-  const items = itemsOf(s, id);
+  // 遺囑先生效：保留 1 間酒館（規格書 §6.4 步驟 3 在棄道具的步驟 5 之前）
+  const will = findItem(s, id, 'ITEM_38_LAST_WILL');
+  const owned = tavernsOf(s, id);
+  const keep = f.keep;
+  if (will && owned.length > 0 && keep === undefined) {
+    const ans = ask(s, f, {
+      responder: id,
+      kind: 'CHOOSE_TARGET_TILE',
+      prompt: '遺囑：選 1 間酒館保留',
+      options: owned.map((t) => opt(String(t), BOARD.tile(t).name, { tileId: t })),
+    });
+    if (!ans) return;
+    push(s, again(f, { keep: Number(ans[0]) }));
+    return;
+  }
+  // 再從其餘道具自選 1 張棄掉（已生效的遺囑不能選）
+  const items = itemsOf(s, id).filter((i) => keep === undefined || i !== will);
   if (f.step === 0 && items.length > 0 && !f.discard) {
     const ans = ask(s, f, {
       responder: id,
@@ -321,26 +338,6 @@ export const deathOp = defineOp<DeathFrame>('DEATH', (s, f) => {
     if (!ans) return;
     push(s, again(f, { step: 1, discard: ans[0] ?? '' }));
     return;
-  }
-  // 遺囑：保留 1 間酒館
-  const will = findItem(s, id, 'ITEM_38_LAST_WILL');
-  const owned = tavernsOf(s, id);
-  let keep: number | null = null;
-  if (will && owned.length > 0 && f.discard !== will) {
-    const ans =
-      f.step === 2
-        ? f.answer
-        : ask(s, again(f, { step: 2 }), {
-            responder: id,
-            kind: 'CHOOSE_TARGET_TILE',
-            prompt: '遺囑：選 1 間酒館保留',
-            options: owned.map((t) => opt(String(t), BOARD.tile(t).name, { tileId: t })),
-          });
-    if (!ans) {
-      if (s.pending?.kind === 'DECISION') s.pending.frame = again(f, { step: 2 });
-      return;
-    }
-    keep = Number(ans[0]);
   }
   // 晶石
   const crystals = p.crystals;
@@ -361,7 +358,7 @@ export const deathOp = defineOp<DeathFrame>('DEATH', (s, f) => {
     tv.willProtected = false;
     emit(s, { t: 'TAVERN', tileId: t, ownerId: null });
   }
-  if (will && keep !== null) {
+  if (will && keep !== undefined) {
     discardItem(s, will);
     emit(s, { t: 'ITEM_USED', playerId: id, templateId: 'ITEM_38_LAST_WILL' });
   }

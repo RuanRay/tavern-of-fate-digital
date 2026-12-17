@@ -4,19 +4,27 @@ import '@fontsource/lxgw-wenkai-tc/700.css';
 import '@fontsource/cinzel/400.css';
 import '@fontsource/cinzel/700.css';
 import Phaser from 'phaser';
-import { colors } from '@tavern/ui-tokens';
-import { connectScreen } from './connection.ts';
-import { LobbyScene } from './scenes/lobby-scene.ts';
+import { colors, fonts, screenLayout } from '@tavern/ui-tokens';
+import { ScreenScene } from './scenes/screen-scene.ts';
+import { openViewSource } from './view-source.ts';
 
-const socket = connectScreen();
+const source = openViewSource();
 
-// 以 1920×1080 設計，依螢幕等比縮放（規格書 §11.6）
+// Phaser 的文字畫在 canvas 上：先等字型載入，否則第一次會用後備字型排版
+await Promise.all(
+  [fonts.body, fonts.screenNumber].flatMap((f) => [
+    document.fonts.load(`400 32px ${f}`, '命運酒館0123'),
+    document.fonts.load(`700 32px ${f}`, '命運酒館0123'),
+  ]),
+).catch(() => undefined);
+
+// 以 1920×1080 設計，依螢幕等比縮放（規格書 §11.3）
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 1920,
-  height: 1080,
+  width: screenLayout.width,
+  height: screenLayout.height,
   backgroundColor: colors.stage,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [new LobbyScene(socket)],
+  scene: [new ScreenScene(source)],
 });

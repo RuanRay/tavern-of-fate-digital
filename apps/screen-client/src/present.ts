@@ -1,0 +1,108 @@
+/**
+ * 把伺服器給的公開投影整理成畫面要顯示的文字與標記（不計算任何規則，§11.3 的顯示門檻除外）。
+ * 純函式，不依賴 Phaser。
+ */
+import { CONSTELLATION_BY_ID, ITEM_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
+import type { MarketSlot, PlayerPublic, PublicGameView } from '@tavern/protocol';
+import { screenLayout, screenStrings as S } from '@tavern/ui-tokens';
+
+/** 顯示門檻（§11.3）：活人生命 ≤ 2 紅色；亡魂魂火 ≥ 7 即將復活；醉意 5 脈衝 */
+export const HP_LOW = 2;
+export const SOUL_REVIVE = 7;
+export const DRUNK_MAX = 5;
+
+export interface CardModel {
+  id: string;
+  seatNo: number;
+  nickname: string;
+  roleName: string;
+  active: boolean;
+  offline: boolean;
+  bot: boolean;
+  ghost: boolean;
+  tags: string[];
+  hp: number;
+  drunk: number;
+  crystals: number;
+  soulFire: number;
+  hpLow: boolean;
+  drunkMax: boolean;
+  reviveSoon: boolean;
+  taverns: number;
+  items: number;
+  majors: number;
+  hasRelic: boolean;
+}
+
+/** 狀態標籤：行動中占第一格，最多顯示 3 個，溢出以 +N 表示 */
+export function tagsFor(p: PlayerPublic, active: boolean, max = screenLayout.maxTags): string[] {
+  const all = [
+    ...(active ? [S.active] : []),
+    ...(p.isGhost ? [S.ghost] : []),
+    ...(!p.isGhost && p.hp <= HP_LOW ? [S.dying] : []),
+    ...p.statuses.map((s) => s.label),
+  ];
+  return all.length <= max ? all : [...all.slice(0, max), S.moreTags(all.length - max)];
+}
+
+export function cardModel(p: PlayerPublic, g: PublicGameView): CardModel {
+  const active = p.id === g.turnOwnerId && g.result === null;
+  return {
+    id: p.id,
+    seatNo: p.seatIndex + 1,
+    nickname: p.nickname,
+    roleName: p.roleId ? ROLE_BY_ID[p.roleId].name : '',
+    active,
+    offline: !p.connected,
+    bot: p.bot,
+    ghost: p.isGhost,
+    tags: tagsFor(p, active),
+    hp: p.hp,
+    drunk: p.drunk,
+    crystals: p.crystals,
+    soulFire: p.soulFire,
+    hpLow: !p.isGhost && p.hp <= HP_LOW,
+    drunkMax: !p.isGhost && p.drunk >= DRUNK_MAX,
+    reviveSoon: p.isGhost && p.soulFire >= SOUL_REVIVE,
+    taverns: p.tavernCount,
+    items: p.itemCount,
+    majors: p.majorCount,
+    hasRelic: p.relic !== null,
+  };
+}
+
+/** 依座位順序排好的玩家卡 */
+export const cardModels = (g: PublicGameView): CardModel[] =>
+  [...g.players].sort((a, b) => a.seatIndex - b.seatIndex).map((p) => cardModel(p, g));
+
+export function marketName(m: MarketSlot): string {
+  if (m.kind === 'RELIC') return RELIC_BY_ID[m.templateId as keyof typeof RELIC_BY_ID]?.name ?? '';
+  return ITEM_BY_ID[m.templateId]?.name ?? '';
+}
+
+export function constellationText(g: PublicGameView) {
+  const c = CONSTELLATION_BY_ID[g.constellation.active];
+  return {
+    name: c.name,
+    cardName: c.cardName,
+    count: S.constellationCount(g.constellation.revealedCount, g.constellation.total),
+    positive: c.positive.text,
+    negative: c.negative.text,
+  };
+}
+
+/** 右下回合資訊：「某某的回合」與目前階段 */
+export function turnInfo(g: PublicGameView): { title: string; sub: string } {
+  const name = (id: string) => g.players.find((p) => p.id === id)?.nickname ?? '';
+  if (g.result) return { title: S.gameOver, sub: '' };
+  const w = g.waiting;
+  let sub: string;
+  if (g.duel) sub = S.duelVs(name(g.duel.attackerId), name(g.duel.defenderId));
+  else if (w.kind === 'FREE_ACTION') sub = S.waitFree;
+  else if (w.kind === 'DECISION') sub = S.waitDecision;
+  else if (w.kind === 'FATE_FLOWING') sub = S.waitFate;
+  else if (w.kind === 'DUEL') sub = S.waitDuel;
+  else sub = S.waitNone;
+  if (g.isFinalRound) sub = `${S.finalRound}・${sub}`;
+  return { title: S.turnOf(name(g.turnOwnerId)), sub };
+}

@@ -42,6 +42,13 @@ export default defineConfig({
         isMobile: true,
       },
     },
+    {
+      // 計時測試：等其他專案跑完才單獨執行
+      name: 'screen-perf',
+      testMatch: /screen-perf\.spec\.ts/,
+      dependencies: ['screen', 'mobile-ios', 'mobile-android', 'mobile-small'],
+      use: { ...devices['Desktop Chrome'], ...chromium, viewport: { width: 1920, height: 1080 } },
+    },
   ],
   webServer: {
     // 先執行 pnpm build（根目錄 pnpm e2e 會自動建置）

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ROLE_BY_ID } from '@tavern/catalog';
+import { itemTemplate, ROLE_BY_ID } from '@tavern/catalog';
 import type { PlayerAction, PrivateView, PublicGameView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
@@ -8,6 +8,7 @@ import { initial, roleFrame } from '../placeholders.ts';
 import HoldButton from './HoldButton.vue';
 
 const props = defineProps<{ view: PublicView; game: PublicGameView; me: PrivateView }>();
+const emit = defineEmits<{ hand: [] }>();
 const find = (id: string) => props.game.players.find((p) => p.id === id);
 const nameOf = (id: string) => find(id)?.nickname ?? '';
 
@@ -17,6 +18,12 @@ const myRole = computed(() => find(props.me.playerId)?.roleId);
 /** 能不能按只看伺服器給的可用動作；暫停或斷線時一律停用 */
 const can = computed(() =>
   props.view.paused || net.conn !== 'connected' ? null : props.me.available,
+);
+/** 現在能用的道具（伺服器判斷），提醒玩家去手牌分頁 */
+const usableItems = computed(() =>
+  props.me.items
+    .filter((i) => can.value?.items.find((x) => x.instanceId === i.instanceId)?.usable)
+    .map((i) => itemTemplate(i.templateId).name),
 );
 const title = computed(() => {
   if (over.value) return t.gameOver;
@@ -101,6 +108,9 @@ async function act(action: PlayerAction) {
         </p>
       </template>
     </template>
+    <button v-if="usableItems.length" class="note w-full text-left text-sm" @click="emit('hand')">
+      {{ t.usableItems(usableItems) }}
+    </button>
     <p v-if="error" role="alert" class="text-danger text-sm">{{ error }}</p>
   </div>
 </template>

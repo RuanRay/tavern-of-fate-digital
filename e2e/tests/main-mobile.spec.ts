@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { PrivateView, PublicView } from '../../packages/protocol/src/index.ts';
+import { itemTemplate, MAJOR_BY_ID } from '../../packages/catalog/src/index.ts';
 import { expect, fullHeight, newPhone, shot, sit, test } from './table.ts';
 
 /** 手機掛在 window 上的測試介面，只在網址帶 ?fixture 時提供（connection.ts） */
@@ -30,6 +31,30 @@ const myTurn = () => {
   v.game.turnOwnerId = 'p1';
   v.game.waiting = { kind: 'FREE_ACTION', playerId: 'p1', window: 'A' };
   return v;
+};
+
+/** 兩張大牌：一張盲蓋、一張已公開（審判逆位） */
+const withMajors = () => {
+  const me = mine();
+  if (!me.available) throw new Error('範例沒有可用動作');
+  return mine({
+    majors: [
+      { instanceId: 'm1', isPublic: false, templateId: null, orientation: null },
+      {
+        instanceId: 'm2',
+        isPublic: true,
+        templateId: 'MAJOR_20_JUDGEMENT',
+        orientation: 'REVERSED',
+      },
+    ],
+    available: {
+      ...me.available,
+      majors: [
+        { instanceId: 'm1', usable: true },
+        { instanceId: 'm2', usable: true },
+      ],
+    },
+  });
 };
 
 let version = 0;
@@ -91,6 +116,54 @@ test.describe('P2-08 主畫面', () => {
     await expect(beforeRoll).toBeVisible();
     await me.getByRole('button', { name: '擲骰' }).click();
     await expect(beforeRoll).toHaveCount(0);
+  });
+
+  test('A2 手牌顯示道具與盲蓋大牌，點開顯示卡表原文', async ({ page }) => {
+    await open(page, myTurn(), withMajors());
+    await page.getByRole('tab', { name: '手牌' }).click();
+    await expect(page.getByRole('listitem')).toHaveCount(4);
+    await shot(page, 'main-hand');
+    for (const [id, usable] of [
+      ['ITEM_26_BEAR_TRAP', true],
+      ['ITEM_31_GUARDIAN_RUNE', false],
+    ] as const) {
+      const card = itemTemplate(id);
+      await page.getByRole('button', { name: card.name }).click();
+      const sheet = page.getByRole('dialog');
+      await expect(sheet.getByText(card.text, { exact: true })).toBeVisible();
+      const use = sheet.getByRole('button', { name: '使用' });
+      if (usable) await expect(use).toBeEnabled();
+      else {
+        await expect(use).toBeDisabled();
+        await expect(sheet.getByText('這張道具不能主動使用')).toBeVisible();
+        await shot(page, 'main-hand-card');
+      }
+      await sheet.getByRole('button', { name: '收起' }).click();
+    }
+    // 沒公開的大牌不顯示牌名；已公開的顯示該朝向的原文
+    await page.getByRole('button', { name: /^盲蓋大牌/ }).click();
+    await expect(page.getByText('打出前，你也不知道牌面與正逆位。')).toBeVisible();
+    await page.getByRole('button', { name: '收起' }).click();
+    const judgement = MAJOR_BY_ID['MAJOR_20_JUDGEMENT'];
+    await page.getByRole('button', { name: judgement?.name ?? '' }).click();
+    await expect(page.getByRole('dialog')).toContainText(judgement?.reversed.text ?? '');
+  });
+
+  test('A3 打大牌需長按 0.6 秒；道具在面板按「使用」送出', async ({ page }) => {
+    await open(page, myTurn(), withMajors());
+    await page.getByRole('button', { name: /現在可用，去手牌看看/ }).click();
+    await page.getByRole('button', { name: /^盲蓋大牌/ }).click();
+    await press(page, /打出這張大牌/, 250);
+    await page.waitForTimeout(600);
+    expect(await sent(page)).toEqual([]);
+    await press(page, /打出這張大牌/, 800);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: /捕獸夾/ }).click();
+    await page.getByRole('button', { name: '使用' }).click();
+    expect(await sent(page)).toEqual([
+      { event: 'C2S_ACTION', payload: { type: 'PLAY_MAJOR', instanceId: 'm1' } },
+      { event: 'C2S_ACTION', payload: { type: 'USE_ITEM', instanceId: 'i88' } },
+    ]);
   });
 
   test('A3 結束回合需長按 0.6 秒，短按不送出', async ({ page }) => {
@@ -156,8 +229,10 @@ test.describe('P2-08 主畫面', () => {
         }));
       const clean = { small: [], tiny: [], overflow: 0 };
       expect(await check()).toEqual(clean);
-      await page.getByRole('tab', { name: '情報' }).click();
-      expect(await check()).toEqual(clean);
+      for (const tab of ['手牌', '情報']) {
+        await page.getByRole('tab', { name: tab }).click();
+        expect(await check()).toEqual(clean);
+      }
     });
 
   test('A4 情報分頁截圖（有亡魂的中局）', async ({ page }) => {

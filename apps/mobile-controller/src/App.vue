@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
-import { confirmAdult, net } from './connection.ts';
+import { confirmAdult, net, send } from './connection.ts';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import RoleView from './views/RoleView.vue';
@@ -17,6 +17,13 @@ const needAge = computed(
   () => net.view?.houseRules.penaltyTheme === 'ALCOHOL_STANDARD' && !net.adult,
 );
 const player = computed(() => net.view?.game?.players.find((p) => p.id === net.me?.playerId));
+
+const error = ref('');
+async function goSober() {
+  if (!net.view) return;
+  const houseRules = { ...net.view.houseRules, penaltyTheme: 'NON_ALCOHOL_PARTY' as const };
+  error.value = (await send('C2S_HOST_UPDATE_LOBBY', { houseRules })) ?? '';
+}
 </script>
 
 <template>
@@ -49,6 +56,9 @@ const player = computed(() => net.view?.game?.players.find((p) => p.id === net.m
           <span v-for="line in t.ageLines" :key="line" class="block">{{ line }}</span>
         </p>
         <p class="text-muted text-sm leading-6">{{ t.ageNote }}</p>
+        <!-- 房主未滿 18 歲時也要有路可走 -->
+        <button v-if="net.me.isHost" class="btn" @click="goSober">{{ t.ageSober }}</button>
+        <p v-if="error" role="alert" class="text-danger text-sm">{{ error }}</p>
         <button class="btn-gem mt-auto" @click="confirmAdult">{{ t.ageConfirm }}</button>
       </main>
 

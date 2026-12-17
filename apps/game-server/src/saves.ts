@@ -3,7 +3,13 @@
  * 每個動作追加到 actions.jsonl；每個玩家回合結束（與遊戲結束）存完整快照。
  * 還原＝讀快照＋重播快照之後的動作；只有同一 engineVersion 才重播。
  */
-import { ENGINE_VERSION, applyAction, type EngineAction, type GameState } from '@tavern/game-rules';
+import {
+  ENGINE_VERSION,
+  applyAction,
+  type EngineAction,
+  type GameEvent,
+  type GameState,
+} from '@tavern/game-rules';
 import type { Seat } from './room.ts';
 import type { SaveMeta, Storage } from './storage/index.ts';
 
@@ -23,6 +29,8 @@ export interface ActionLogEntry {
   at: number;
   actorPlayerId: string;
   action: EngineAction;
+  /** 這個動作產生的事件（還原時重建紀錄，§12.6）；舊存檔沒有 */
+  events?: GameEvent[];
 }
 
 export interface Restored {
@@ -30,6 +38,8 @@ export interface Restored {
   stateVersion: number;
   actionCount: number;
   createdAt: number;
+  /** 從開局起每個動作的事件 */
+  pastEvents: GameEvent[][];
 }
 
 export class Recorder {
@@ -72,12 +82,19 @@ export class Recorder {
   }
 
   /** 每個成功的動作都記錄；回合換人或遊戲結束時另存快照 */
-  record(prev: GameState, action: EngineAction, next: GameState, stateVersion: number): void {
+  record(
+    prev: GameState,
+    action: EngineAction,
+    next: GameState,
+    stateVersion: number,
+    events: GameEvent[] = [],
+  ): void {
     const entry: ActionLogEntry = {
       index: this.actionCount,
       at: this.now(),
       actorPlayerId: 'playerId' in action ? action.playerId : 'SYSTEM',
       action,
+      events,
     };
     this.actionCount += 1;
     this.storage.appendAction(next.gameId, entry, entry.at);
@@ -94,9 +111,9 @@ export function restoreGame(storage: Storage, saveId: string): Restored | string
   const snap = save.snapshot as Snapshot;
   let state = snap.state;
   let { stateVersion, actionCount } = snap;
-  const entries = (save.actions as ActionLogEntry[])
-    .filter((e) => e.index >= snap.actionCount)
-    .sort((a, b) => a.index - b.index);
+  const all = (save.actions as ActionLogEntry[]).sort((a, b) => a.index - b.index);
+  const pastEvents = all.map((e) => e.events ?? []);
+  const entries = all.filter((e) => e.index >= snap.actionCount);
   for (const e of entries) {
     if (e.index !== actionCount) return `動作紀錄缺漏（第 ${actionCount} 筆）`;
     const r = applyAction(state, e.action);
@@ -105,7 +122,7 @@ export function restoreGame(storage: Storage, saveId: string): Restored | string
     stateVersion += 1;
     actionCount += 1;
   }
-  return { state, stateVersion, actionCount, createdAt: save.meta.createdAt };
+  return { state, stateVersion, actionCount, createdAt: save.meta.createdAt, pastEvents };
 }
 
 /** 伺服器啟動時：最近一個未結束且讀得到的存檔 */

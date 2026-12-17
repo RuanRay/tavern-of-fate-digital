@@ -1,0 +1,96 @@
+/**
+ * 大螢幕唯一的場景：依 publicView.phase 畫大廳、存檔集結或主畫面（§11.2、§11.3）。
+ * 每次收到 S2C_VIEW 就整個重畫（簡易版，沒有演出；演出屬 P3）。只讀公開投影。
+ */
+import Phaser from 'phaser';
+import { colors, screenFontSize as F, screenLayout as L, strings } from '@tavern/ui-tokens';
+import { drawBoard } from '../draw/board.ts';
+import { drawCard } from '../draw/cards.ts';
+import { drawCenter } from '../draw/center.ts';
+import { drawnTexts, text, type Layer } from '../draw/kit.ts';
+import { drawLobby } from '../draw/lobby.ts';
+import { drawFooter, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
+import { cardRects } from '../layout.ts';
+import { cardModels } from '../present.ts';
+import type { ConnState, ViewMsg, ViewSource } from '../view-source.ts';
+
+declare global {
+  interface Window {
+    /** fixture 模式：最近一次繪製的文字清單（A2 字級斷言） */
+    __tavernTexts?: typeof drawnTexts;
+  }
+}
+
+export class ScreenScene extends Phaser.Scene {
+  private layer!: Layer;
+  private latest: ViewMsg | null = null;
+  private conn: ConnState = 'connecting';
+
+  constructor(private readonly source: ViewSource) {
+    super('screen');
+  }
+
+  create(): void {
+    this.layer = this.add.container(0, 0);
+    this.render();
+    this.source.onView((msg) => {
+      this.latest = msg;
+      this.render();
+    });
+    this.source.onConn((s) => {
+      this.conn = s;
+      if (!this.latest) this.render();
+    });
+  }
+
+  private render(): void {
+    this.layer.removeAll(true);
+    drawnTexts.length = 0;
+    const msg = this.latest;
+    if (!msg) {
+      this.renderWaiting();
+      return;
+    }
+    const v = msg.publicView;
+    if (v.phase === 'LOBBY') drawLobby(this.layer, v);
+    else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
+    else if (v.game) {
+      const g = v.game;
+      drawBoard(this.layer, g);
+      drawCenter(this.layer, g);
+      const models = cardModels(g);
+      const rects = cardRects(models.length);
+      models.forEach((m, i) => {
+        const r = rects[i];
+        if (r) drawCard(this.layer, m, r);
+      });
+      drawFooter(this.layer, v, g);
+      drawResult(this.layer, g);
+    }
+    if (v.paused) drawPaused(this.layer);
+    // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
+    document.body.dataset['phase'] = v.phase;
+    document.body.dataset['renderedVersion'] = String(msg.stateVersion);
+    window.__tavernTexts = [...drawnTexts];
+  }
+
+  /** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */
+  private renderWaiting(): void {
+    const status = {
+      connecting: strings.connecting,
+      connected: `${strings.connected}｜${strings.screenWaiting}`,
+      error: strings.disconnected,
+      disconnected: strings.disconnected,
+    }[this.conn];
+    text(this.layer, L.width / 2, L.height / 2 - 80, strings.gameTitle, {
+      size: F.pin,
+      color: colors.stainedGold,
+      origin: [0.5, 0.5],
+    });
+    text(this.layer, L.width / 2, L.height / 2 + 80, status, {
+      size: F.status,
+      color: colors.parchment,
+      origin: [0.5, 0.5],
+    });
+  }
+}

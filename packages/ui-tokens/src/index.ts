@@ -55,3 +55,6 @@ export const strings = {
   screenWaiting: '等待玩家加入',
   mobileWelcome: '歡迎來到霧鐘鎮的命運酒館',
 } as const;
+
+export { screenLayout, screenFontSize } from './layout.ts';
+export { screenStrings } from './strings/screen.ts';

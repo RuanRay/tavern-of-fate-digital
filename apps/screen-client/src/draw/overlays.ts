@@ -1,0 +1,114 @@
+/** 左下事件紀錄、右下回合資訊、結算與暫停覆蓋層（§11.3）。 */
+import type { LogEntry, PublicGameView, PublicView } from '@tavern/protocol';
+import {
+  colors,
+  screenFontSize as F,
+  screenLayout as L,
+  screenStrings as S,
+} from '@tavern/ui-tokens';
+import { innerCourt } from '../layout.ts';
+import { turnInfo } from '../present.ts';
+import { graphics, hex, panel, text, type Layer } from './kit.ts';
+
+const TONE: Record<LogEntry['tone'], string> = {
+  INFO: colors.parchment,
+  GOOD: colors.ghost,
+  BAD: colors.dyingText,
+};
+
+export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): void {
+  const { top, bottom } = L.footer;
+  const w = L.card.width;
+  // 事件紀錄：最近 3 筆，最新在上
+  const box = { x: L.column.leftX, y: top, w, h: bottom - top };
+  panel(layer, box, colors.panel);
+  graphics(layer).fillStyle(hex(colors.stainedGold), 1).fillRect(box.x, box.y, 3, box.h);
+  let y = top + 14;
+  for (const e of view.log.slice(-L.logLines).reverse()) {
+    const t = text(layer, box.x + 20, y, e.text, {
+      size: F.body,
+      color: TONE[e.tone],
+      wrap: w - 40,
+    });
+    y += t.height + 4;
+    if (y > bottom - 30) break;
+  }
+
+  // 回合資訊
+  const info = turnInfo(g);
+  const right = L.column.rightX + w;
+  panel(layer, { x: L.column.rightX, y: top, w, h: bottom - top }, colors.panel);
+  text(layer, right - 20, top + 20, info.title, {
+    size: F.title,
+    bold: true,
+    color: colors.focusGold,
+    origin: [1, 0],
+  });
+  text(layer, right - 20, top + 84, info.sub, {
+    size: F.label,
+    color: colors.parchment,
+    origin: [1, 0],
+  });
+}
+
+/** 遊戲結束：在內庭上方顯示勝者與名次 */
+export function drawResult(layer: Layer, g: PublicGameView): void {
+  const r = g.result;
+  if (!r) return;
+  const c = innerCourt;
+  panel(layer, c, colors.stage, colors.stainedGold, 3);
+  const cx = c.x + c.w / 2;
+  text(layer, cx, c.y + 40, S.gameOver, {
+    size: F.title,
+    bold: true,
+    color: colors.focusGold,
+    origin: [0.5, 0],
+  });
+  const names = r.winnerIds
+    .map((id) => g.players.find((p) => p.id === id)?.nickname ?? '')
+    .join('、');
+  text(layer, cx, c.y + 110, names ? S.winner(names) : S.noWinner, {
+    size: F.name,
+    color: colors.parchment,
+    origin: [0.5, 0],
+  });
+  r.scoreboard.forEach((s, i) => {
+    text(layer, cx, c.y + 200 + i * 56, S.scoreRow(s.rank, s.nickname, s.total), {
+      size: F.number,
+      color: i === 0 ? colors.focusGold : colors.parchment,
+      origin: [0.5, 0],
+    });
+  });
+}
+
+export function drawPaused(layer: Layer): void {
+  graphics(layer).fillStyle(hex(colors.stage), 0.7).fillRect(0, 0, L.width, L.height);
+  text(layer, L.width / 2, L.height / 2, S.paused, {
+    size: F.pin,
+    color: colors.parchment,
+    origin: [0.5, 0.5],
+  });
+}
+
+/** 存檔恢復集結（§13.1）：各座位連線燈號 */
+export function drawResume(layer: Layer, view: PublicView): void {
+  text(layer, L.width / 2, 160, S.resumeWaiting, {
+    size: F.title,
+    color: colors.stainedGold,
+    origin: [0.5, 0],
+  });
+  (view.resumeWaiting ?? []).forEach((s, i) => {
+    const y = 280 + i * 100;
+    graphics(layer)
+      .fillStyle(hex(s.connected ? colors.online : colors.offline), 1)
+      .fillCircle(L.width / 2 - 260, y + 22, 14);
+    text(layer, L.width / 2 - 220, y, `${S.seatNo(s.seatIndex + 1)}  ${s.nickname}`, {
+      size: F.name,
+    });
+    text(layer, L.width / 2 + 260, y + 6, s.connected ? S.connectedMark : S.offlineMark, {
+      size: F.label,
+      color: s.connected ? colors.online : colors.offline,
+      origin: [1, 0],
+    });
+  });
+}

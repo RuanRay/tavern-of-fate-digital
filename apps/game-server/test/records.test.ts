@@ -141,6 +141,20 @@ describe('P2-17 跨局資料 SQLite', () => {
     for (const c of players) expect((await mine(c)).games).toBe(2);
   }, 30_000); // 兩局各推進數百步
 
+  it('A1 同一份玩家資料不能同時坐兩個座位', async () => {
+    await boot(tempDir());
+    await seat();
+    const dup = await client();
+    const join = (profileId: string) =>
+      dup.emitWithAck('C2S_JOIN_ROOM', {
+        clientMsgId: mid(),
+        payload: { roomPin: '1234', nickname: '重複', seatPin: '0000', profileId },
+      });
+    expect(await join('prof-a')).toMatchObject({ ok: false, code: 'INVALID' });
+    expect(server?.room.seats).toHaveLength(3);
+    expect(await join('prof-d')).toMatchObject({ ok: true });
+  });
+
   it('A2 玩家刪除自己的戰績後查詢為空，他人不受影響', async () => {
     await boot(tempDir());
     const players = await seat();

@@ -301,6 +301,9 @@ function join(ctx: CommandContext, p: C2SPayload<'C2S_JOIN_ROOM'>): CommandResul
   if (ctx.conn.playerId && ctx.room.byPlayerId(ctx.conn.playerId)) return invalid('你已經入座');
   // 接續存檔時座位固定，只能以原手機或座位 PIN 歸位
   if (ctx.room.resumeSaveId) return invalid('正在接續存檔，請用原座位歸位');
+  // 同一局內兩個座位不能是同一份玩家資料（§13.7）
+  if (p.profileId && ctx.room.seats.some((s) => s.profileId === p.profileId))
+    return invalid('這份玩家資料已經入座');
   const seat = ctx.room.join(p);
   if (!seat) return invalid('房間已滿');
   ctx.records?.touchProfile(seat.seat.profileId, seat.seat.nickname, ctx.now());

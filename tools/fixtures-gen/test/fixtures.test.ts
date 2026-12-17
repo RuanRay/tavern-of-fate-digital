@@ -143,7 +143,7 @@ describe('protocol fixtures (P1-38)', () => {
         expect(raw.includes(forbidden)).toBe(false);
       }
     }
-  });
+  }, 60_000); // 產生一次完整 fixtures；CI 機器約 6 秒
 
   it('A4 pnpm fixtures 重新產生後內容不變（確定性）', () => {
     const first = generateFixtures();

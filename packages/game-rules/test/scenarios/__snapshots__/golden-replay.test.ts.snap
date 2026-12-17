@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`比對基準：固定種子的完整對局 > 3～6 人各 12 局逐步結果不變，且涵蓋所有牌面、道具與技能 > 3 人 1`] = `
+{
+  "種子 1": "296 步 HIGHEST_SCORE dd85ef83413841d2",
+  "種子 10": "216 步 ELIMINATION 9b5c3aa736840439",
+  "種子 11": "164 步 ELIMINATION 4d4e81ff7f354f19",
+  "種子 12": "264 步 ELIMINATION 8f4ec1e6c9bb4db7",
+  "種子 2": "204 步 ELIMINATION 83a65ada39c2a0c6",
+  "種子 3": "356 步 HIGHEST_SCORE 225f8bd974112005",
+  "種子 4": "233 步 ELIMINATION c7bad18318d995aa",
+  "種子 5": "319 步 HIGHEST_SCORE 4ba74df7bfdaae3b",
+  "種子 6": "256 步 ELIMINATION fb6d4676fef705d4",
+  "種子 7": "327 步 HIGHEST_SCORE 1f1700210b80fb5f",
+  "種子 8": "276 步 ELIMINATION 41f50c78dac2ee4c",
+  "種子 9": "310 步 HIGHEST_SCORE a47c66f08fbf403c",
+}
+`;
+
+exports[`比對基準：固定種子的完整對局 > 3～6 人各 12 局逐步結果不變，且涵蓋所有牌面、道具與技能 > 4 人 1`] = `
+{
+  "種子 1": "373 步 HIGHEST_SCORE 02fca55a429b843d",
+  "種子 10": "369 步 ELIMINATION a9a2b3161a1e5a4e",
+  "種子 11": "440 步 HIGHEST_SCORE 79643e2866b431f6",
+  "種子 12": "438 步 HIGHEST_SCORE 89dea29d41cb6a6f",
+  "種子 2": "381 步 HIGHEST_SCORE 67ea38b7a6f24c2e",
+  "種子 3": "407 步 RELIC_ESCORT e243ab8ffdfae745",
+  "種子 4": "433 步 HIGHEST_SCORE 5b5b30b6e9605ffc",
+  "種子 5": "386 步 HIGHEST_SCORE 553dea21f1d4e68d",
+  "種子 6": "385 步 HIGHEST_SCORE 4ee46324d0f088b2",
+  "種子 7": "407 步 HIGHEST_SCORE ad05428d4465793e",
+  "種子 8": "442 步 HIGHEST_SCORE 4ed79184b91fc873",
+  "種子 9": "419 步 HIGHEST_SCORE 5860d0d95b8d4f07",
+}
+`;
+
+exports[`比對基準：固定種子的完整對局 > 3～6 人各 12 局逐步結果不變，且涵蓋所有牌面、道具與技能 > 5 人 1`] = `
+{
+  "種子 1": "373 步 HIGHEST_SCORE 0205982e892ff965",
+  "種子 10": "356 步 HIGHEST_SCORE 33f9d7b30df25c77",
+  "種子 11": "388 步 HIGHEST_SCORE 883e49c37da368d8",
+  "種子 12": "396 步 HIGHEST_SCORE 2ec7f3e5506e370c",
+  "種子 2": "323 步 HIGHEST_SCORE efcb60ca383286df",
+  "種子 3": "378 步 HIGHEST_SCORE 6758a14b4da35f14",
+  "種子 4": "361 步 HIGHEST_SCORE 91958075f2cf69d7",
+  "種子 5": "406 步 HIGHEST_SCORE a92efef4874d9c96",
+  "種子 6": "367 步 HIGHEST_SCORE 0d242aad73243cc9",
+  "種子 7": "377 步 HIGHEST_SCORE 4621f44321472c3c",
+  "種子 8": "397 步 HIGHEST_SCORE 726d97d3922fb0c8",
+  "種子 9": "393 步 HIGHEST_SCORE 48f244a567e39884",
+}
+`;
+
+exports[`比對基準：固定種子的完整對局 > 3～6 人各 12 局逐步結果不變，且涵蓋所有牌面、道具與技能 > 6 人 1`] = `
+{
+  "種子 1": "411 步 HIGHEST_SCORE f12721d7a4ccac21",
+  "種子 10": "444 步 HIGHEST_SCORE 91df8f01c7526668",
+  "種子 11": "364 步 RELIC_ESCORT 6cfffcc1ed6dc455",
+  "種子 12": "393 步 HIGHEST_SCORE 1a5e16963224266d",
+  "種子 2": "264 步 RELIC_ESCORT dd62f98b7c0bd1a2",
+  "種子 3": "456 步 HIGHEST_SCORE 04bd6f5014b281df",
+  "種子 4": "469 步 HIGHEST_SCORE 1d833fdf35ef0c70",
+  "種子 5": "455 步 HIGHEST_SCORE 58788fc7b93ba7fa",
+  "種子 6": "394 步 HIGHEST_SCORE 9e183b03cd3d8a5d",
+  "種子 7": "464 步 HIGHEST_SCORE d7ffa4ba4e7bfd64",
+  "種子 8": "483 步 HIGHEST_SCORE d4b5ad6097f984a0",
+  "種子 9": "468 步 HIGHEST_SCORE d0706e49714a7a9c",
+}
+`;

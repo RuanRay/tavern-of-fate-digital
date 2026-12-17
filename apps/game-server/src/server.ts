@@ -14,11 +14,12 @@ import {
 } from '@tavern/protocol';
 import { dispatch, type ConnData } from './commands.ts';
 import { Room, type Issued } from './room.ts';
-import { GameSession, type Viewer } from './session.ts';
+import { GameSession, type PauseInfo, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
-import { Recorder, findResumable, type Restored } from './saves.ts';
+import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
+import { HOST_GRACE_MS, actingHostId } from './takeover.ts';
 
 export interface GameServerOptions {
   port: number;
@@ -36,6 +37,16 @@ export interface GameServerOptions {
   dataDir?: string;
   /** 決策逾時（毫秒），測試用；不給時依房規 */
   decisionTimeoutMs?: number;
+  /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
+  hostGraceMs?: number;
+  /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
+  verdictWaitMs?: number;
+  /** 等大螢幕演出 ACK 的上限（§11.4）；測試可縮短 */
+  scriptAckMs?: number;
+  /** 提前結束的取消倒數（§13.9）；測試可縮短 */
+  endCountdownMs?: number;
+  /** 撤銷請求的回覆期限；測試可縮短 */
+  undoTimeoutMs?: number;
   /** 網卡候選；測試可替換，不給時列舉本機網卡 */
   lanCandidates?: LanCandidate[];
   /** 指定埠被占用時往後試幾個埠（§16.5）；預設 10，埠 0 不需要 */
@@ -125,6 +136,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   type Sock = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, ConnData>;
   const viewerOf = (sock: Sock): Viewer => ({
     viewer: sock.data.role === 'SCREEN' ? null : sock.data.playerId,
+    screen: sock.data.role === 'SCREEN',
     send: (msg) => sock.emit('S2C_VIEW', msg),
   });
   const online = (playerId: string) =>
@@ -139,6 +151,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     game: null,
     log: [],
     endCountdown: null,
+    notices: room.notices,
     resumeWaiting: room.seats.map((s) => ({
       seatIndex: s.seatIndex,
       nickname: s.nickname,
@@ -148,10 +161,34 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const sendResume = (sock: Sock) => {
     if (room.resumeSaveId) sock.emit('S2C_VIEW', { stateVersion: 0, publicView: resumeView() });
   };
+  // 房主上下線（§13.3）：離線滿寬限時間後重送投影，讓暫代者收到裁決請求
+  const hostGrace = options.hostGraceMs ?? HOST_GRACE_MS;
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
+  const hostPresence = () => {
+    const host = room.host;
+    if (!host) return;
+    const isOnline = online(host.playerId);
+    if (isOnline === (room.hostOfflineSince === null)) return;
+    if (graceTimer) clearTimeout(graceTimer);
+    graceTimer = null;
+    room.hostOfflineSince = isOnline ? null : now();
+    room.hostDelegating = false;
+    if (!isOnline)
+      graceTimer = setTimeout(() => {
+        room.hostDelegating = true;
+        const acting = room.byPlayerId(actingHostId(room, online));
+        if (acting && !acting.isHost)
+          room.notice('HOST_DELEGATE', `由 ${acting.nickname} 暫代房主`, now());
+        room.game?.broadcast();
+        resumeChanged();
+      }, hostGrace);
+    room.game?.broadcast(); // 房主回來：暫代者收回房主面板
+  };
   const resumeChanged = () => {
     for (const sock of io.sockets.sockets.values()) sendResume(sock);
   };
   const newSession = (state: GameState, restored?: Restored) => {
+    const pausedMs = restored ? pauseAfterRestore(restored, now()) : 0;
     const recorder = storage
       ? new Recorder(
           storage,
@@ -159,6 +196,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           now,
           restored?.actionCount ?? 0,
           restored?.createdAt ?? now(),
+          restored ? { paused: true, pausedAt: now(), pausedMs } : undefined,
         )
       : null;
     // 開局或接續時先存一份快照，之後每個動作追加紀錄
@@ -176,11 +214,33 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           ]),
         ),
       now,
+      actingHostId: () => actingHostId(room, online),
+      notices: () => room.notices,
+      onGameOver: (result) => io.emit('S2C_GAME_OVER', result),
+      sendScript: (msg) => {
+        const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
+        for (const s of screens) s.emit('S2C_EXECUTE_SCRIPT', msg);
+        return screens.length > 0;
+      },
+      ...(options.scriptAckMs === undefined ? {} : { scriptAckMs: options.scriptAckMs }),
+      ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
+      notify: (kind, text) => room.notice(kind, text, now()),
+      ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
+      ...(options.undoTimeoutMs === undefined ? {} : { undoTimeoutMs: options.undoTimeoutMs }),
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
-      ...(restored ? { stateVersion: restored.stateVersion } : {}),
-      ...(recorder ? { onCommit: recorder.record.bind(recorder) } : {}),
+      ...(restored
+        ? {
+            stateVersion: restored.stateVersion,
+            pastEvents: restored.pastEvents,
+            startPaused: { pausedMs },
+          }
+        : {}),
+      ...(recorder ? { onPause: (p: PauseInfo) => recorder.setPause(state.gameId, p) } : {}),
+      ...(recorder
+        ? { onCommit: recorder.record.bind(recorder), onUndo: recorder.undo.bind(recorder) }
+        : {}),
     });
   };
 
@@ -206,6 +266,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         profileId: seat.profileId,
       });
       room.game?.sendTo(viewerOf(socket));
+      hostPresence(); // 入座、找回、接管、重連都會經過這裡
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
     // 重連（或大螢幕、未入座手機連上）立即送一次完整投影（規格書 §4.6）
@@ -216,15 +277,44 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected) resumeChanged();
     else sendResume(socket);
     socket.on('disconnect', () => {
-      if (data.playerId) resumeChanged();
+      // 大螢幕離線時不等待演出（§11.4）
+      const screenLeft = data.role === 'SCREEN';
+      const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
+      if (screenLeft && screens.length === 0) room.game?.releaseScript();
+      if (!data.playerId) return;
+      resumeChanged();
+      hostPresence();
+      room.game?.broadcast(); // 離線標記；也讓對決的伺服器擲骰計時重新判斷
     });
 
+    const revokeSeat = (playerId: string) => {
+      for (const sock of io.sockets.sockets.values()) {
+        if (sock.data.playerId !== playerId) continue;
+        sock.emit('S2C_SEAT_REVOKED', { reason: 'TAKEOVER' });
+        sock.data.playerId = null;
+        sock.disconnect(true);
+      }
+    };
+    const sendTakeoverCode = (p: Parameters<ServerToClientEvents['S2C_TAKEOVER_CODE']>[0]) =>
+      socket.emit('S2C_TAKEOVER_CODE', p);
     const sendSaveList = (p: Parameters<ServerToClientEvents['S2C_SAVE_LIST']>[0]) =>
       socket.emit('S2C_SAVE_LIST', p);
     // 所有 C2S 事件（含不認得的事件名）走同一條管線，見 commands.ts
     socket.onAny((event: string, ...args: unknown[]) => {
       dispatch(
-        { room, conn: data, now, welcome, newSession, resumeChanged, storage, sendSaveList },
+        {
+          room,
+          conn: data,
+          now,
+          welcome,
+          newSession,
+          resumeChanged,
+          storage,
+          sendSaveList,
+          revokeSeat,
+          sendTakeoverCode,
+          actingHostId: () => actingHostId(room, online),
+        },
         event,
         args[0],
         args[1],
@@ -270,6 +360,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     close: () =>
       new Promise<void>((resolve) => {
         room.game?.stop();
+        if (graceTimer) clearTimeout(graceTimer);
         void io.close(() => resolve());
       }),
   };

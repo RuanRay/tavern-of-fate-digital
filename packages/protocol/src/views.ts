@@ -190,6 +190,18 @@ export interface PublicView {
   endCountdown: { endsAt: number } | null;
   /** 存檔恢復集結：等待歸位的座位 */
   resumeWaiting: { seatIndex: number; nickname: string; connected: boolean }[] | null;
+  /**
+   * 伺服器公告（大螢幕公開顯示）：換機、暫代房主、撤銷、伺服器擲骰裁決等。
+   * 只保留最近幾則，seq 遞增；客戶端以 seq 判斷是否為新公告。沒有時省略。
+   */
+  notices?: Notice[];
+}
+
+export interface Notice {
+  seq: number;
+  kind: 'SEAT_TAKEOVER' | 'HOST_DELEGATE' | 'UNDO' | 'AUTO_VERDICT';
+  text: string;
+  at: number;
 }
 
 export interface PrivateView {
@@ -224,4 +236,9 @@ export interface PrivateView {
   } | null;
   /** 非房主的對決裁決者（房主是當事人時） */
   duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+  /**
+   * 房主要撤銷你的上一個動作，請你同意或拒絕（§13.6）；動作者離線時改給房主。
+   * 以 C2S_UNDO_RESPONSE 回覆。沒有請求時省略。
+   */
+  undoRequest?: { requestId: string; actionText: string } | null;
 }

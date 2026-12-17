@@ -18,6 +18,8 @@ import { isAllowed, rolesOf } from './permissions.ts';
 import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
+import { claimTakeover, startTakeover, verdict } from './takeover.ts';
+import { requestUndo, respondUndo } from './undo.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
 export const PIN_MAX_FAILS = 5;
@@ -42,6 +44,16 @@ export interface CommandContext {
   welcome: (issued: Issued) => void;
   /** 建立一局（掛上這台伺服器的連線、計時與存檔）；restored 為接續存檔 */
   newSession: (state: GameState, restored?: Restored) => GameSession;
+  /** 換機接管：送 S2C_SEAT_REVOKED 給該座位所有連線並斷開 */
+  revokeSeat: (playerId: string) => void;
+  /** 接管碼只送給發起的房主這條連線 */
+  sendTakeoverCode: (payload: {
+    seatIndex: number;
+    takeoverCode: string;
+    expiresAt: number;
+  }) => void;
+  /** 目前代行房主職權的玩家（房主離線超過寬限時間時為暫代者，§13.3） */
+  actingHostId: () => string;
   /** RESUME_LOBBY 時座位連線有變：重送集結畫面 */
   resumeChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
@@ -67,7 +79,11 @@ export function dispatch(ctx: CommandContext, event: string, msg: unknown, ack: 
 
   const { conn, room } = ctx;
   const seat = conn.playerId ? room.byPlayerId(conn.playerId) : undefined;
-  const roles = rolesOf({ role: conn.role, seated: !!seat, host: !!seat?.isHost });
+  const roles = rolesOf({
+    role: conn.role,
+    seated: !!seat,
+    host: !!seat && seat.playerId === ctx.actingHostId(),
+  });
   if (!isAllowed(event, roles)) {
     return reply({ ok: false, code: 'FORBIDDEN', message: '沒有權限執行這個指令' });
   }
@@ -133,6 +149,34 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
           optionIds: choice.optionIds,
         });
       });
+    case 'C2S_HOST_SEAT_TAKEOVER':
+      return startTakeover(ctx, payload as C2SPayload<'C2S_HOST_SEAT_TAKEOVER'>);
+    case 'C2S_CLAIM_SEAT_TAKEOVER': {
+      const lock = locked(ctx);
+      if (lock) return lock;
+      return claimTakeover(ctx, payload as C2SPayload<'C2S_CLAIM_SEAT_TAKEOVER'>, (m) =>
+        pinFailed(ctx, m),
+      );
+    }
+    case 'C2S_HOST_PAUSE': {
+      const g = ctx.room.game;
+      if (!g || g.state.phase === 'GAME_OVER') return invalid('沒有進行中的遊戲');
+      g.setPaused((payload as C2SPayload<'C2S_HOST_PAUSE'>).paused);
+      return { ok: true, stateVersion: g.stateVersion };
+    }
+    case 'C2S_HOST_END_GAME': {
+      const p = payload as C2SPayload<'C2S_HOST_END_GAME'>;
+      return inGame(ctx, (g) => ('cancel' in p ? g.cancelEndCountdown() : g.startEndCountdown()));
+    }
+    case 'C2S_SCRIPT_ACK':
+      ctx.room.game?.ackScript((payload as C2SPayload<'C2S_SCRIPT_ACK'>).scriptId);
+      return OK;
+    case 'C2S_HOST_UNDO':
+      return requestUndo(ctx);
+    case 'C2S_UNDO_RESPONSE':
+      return respondUndo(ctx, payload as C2SPayload<'C2S_UNDO_RESPONSE'>);
+    case 'C2S_HOST_DUEL_VERDICT':
+      return verdict(ctx, payload as C2SPayload<'C2S_HOST_DUEL_VERDICT'>);
     case 'C2S_DUEL_REPORT':
       return inGame(ctx, (g, pid) => {
         const { duelId, winner } = payload as C2SPayload<'C2S_DUEL_REPORT'>;
@@ -208,7 +252,7 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
   if (typeof r === 'string') return invalid(r);
   room.resumeSaveId = null;
   room.game = ctx.newSession(r.state, r);
-  room.game.start(); // 待決事項的倒數從頭開始
+  room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始
   return { ok: true, stateVersion: r.stateVersion };
 }
 

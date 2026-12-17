@@ -4,7 +4,11 @@
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import type { Notice } from '@tavern/protocol';
 import type { GameSession } from './session.ts';
+
+/** 大螢幕保留的公告則數 */
+const NOTICE_KEEP = 5;
 
 export const MAX_SEATS = 6;
 
@@ -45,6 +49,24 @@ export class Room {
   game: GameSession | null = null;
   /** 伺服器重啟後等待房主決定接續的存檔（RESUME_LOBBY）；沒有時為 null */
   resumeSaveId: string | null = null;
+  /** 進行中的換機接管（§13.2）：一次性接管碼只存在記憶體，只送房主手機 */
+  takeovers = new Map<number, { code: string; expiresAt: number }>();
+  /** 房主離線的開始時間；在線時為 null（§13.3 暫代） */
+  hostOfflineSince: number | null = null;
+  /** 房主離線已超過寬限時間：需要房主的操作改由暫代者處理 */
+  hostDelegating = false;
+  /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
+  notices: Notice[] = [];
+  private noticeSeq = 0;
+
+  notice(kind: Notice['kind'], text: string, at: number): void {
+    this.noticeSeq += 1;
+    this.notices = [...this.notices, { seq: this.noticeSeq, kind, text, at }].slice(-NOTICE_KEEP);
+  }
+
+  get host(): Seat | undefined {
+    return this.seats.find((s) => s.isHost);
+  }
 
   constructor(pin = String(randomInt(0, 10000)).padStart(4, '0')) {
     this.pin = pin;
@@ -92,9 +114,23 @@ export class Room {
   /** token 遺失時以座位 PIN 找回座位；成功時換發新 token，舊 token 失效 */
   reclaim(seatIndex: number, seatPin: string): Issued | null {
     const seat = this.seats.find((s) => s.seatIndex === seatIndex);
-    if (!seat || !samePin(hashPin(seatPin, seat.pinSalt), seat.pinHash)) return null;
+    if (!seat || !this.pinMatches(seat, seatPin)) return null;
+    return this.issue(seat);
+  }
+
+  pinMatches(seat: Seat, seatPin: string): boolean {
+    return samePin(hashPin(seatPin, seat.pinSalt), seat.pinHash);
+  }
+
+  /** 換發新 token，舊 token 立即失效 */
+  issue(seat: Seat): Issued {
     const token = newToken();
     seat.tokenHash = hashToken(token);
     return { seat, token };
+  }
+
+  /** 作廢座位的 token（換機接管開始時），沒有人知道新值 */
+  revoke(seat: Seat): void {
+    seat.tokenHash = hashToken(newToken());
   }
 }

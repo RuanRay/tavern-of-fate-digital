@@ -5,8 +5,9 @@
  */
 import {
   applyAction,
-  eventsToLog,
+  duelAdjudicator,
   findLeaks,
+  publicEvents,
   toPrivateGamePart,
   toPublicGameView,
   type EngineAction,
@@ -14,7 +15,32 @@ import {
   type GameState,
   type SeatRuntime,
 } from '@tavern/game-rules';
-import type { CommandResult, PrivateView, PublicView } from '@tavern/protocol';
+import type {
+  CommandResult,
+  GameResult,
+  Notice,
+  PrivateView,
+  PublicView,
+  VisualAction,
+} from '@tavern/protocol';
+import { Countdown } from './countdown.ts';
+import { GameLog } from './game-log.ts';
+import { buildScript } from './scripts/build-script.ts';
+import { UndoHistory } from './undo-history.ts';
+
+/** 暫停後繼續時，每個倒數至少補回的時間（§13.8） */
+export const RESUME_MIN_MS = 10_000;
+/** 提前結束的取消倒數（§13.9） */
+export const END_COUNTDOWN_MS = 10_000;
+
+/** 暫停狀態（§13.8）：寫進存檔 meta */
+export interface PauseInfo {
+  paused: boolean;
+  /** 這次暫停的開始時間；未暫停時為 null */
+  pausedAt: number | null;
+  /** 之前累計的暫停時間（本局時間扣除，§13.12） */
+  pausedMs: number;
+}
 
 export interface ViewMsg {
   stateVersion: number;
@@ -25,6 +51,8 @@ export interface ViewMsg {
 /** 一條要收投影的連線：viewer 為 null 表示只看公開資料（大螢幕、未入座的手機） */
 export interface Viewer {
   viewer: string | null;
+  /** 大螢幕：演出期間照常收投影（其他連線要等演出播完） */
+  screen?: boolean;
   send: (msg: ViewMsg) => void;
 }
 
@@ -38,17 +66,47 @@ export interface SessionOptions {
   strictLeaks: boolean;
   /** 決策逾時（毫秒）；不給時用房規 decisionTimeoutSec */
   decisionTimeoutMs?: number;
+  /** 目前代行房主職權的玩家（房主離線超過 30 秒時為暫代者，§13.3）；不給時為房主 */
+  actingHostId?: () => string;
+  /** 伺服器公告（公開投影帶出）與新增公告 */
+  notices?: () => Notice[];
+  notify?: (kind: Notice['kind'], text: string) => void;
+  /** 沒有在線的非當事人可裁決時，等多久由伺服器擲 D8（§10.4，預設 30 秒） */
+  verdictWaitMs?: number;
+  /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
+  undoTimeoutMs?: number;
+  /** 以暫停狀態開始（還原存檔後一律暫停，§13.8）；pausedMs 為之前累計的暫停時間 */
+  startPaused?: { pausedMs: number };
+  /** 暫停或繼續時通知（寫進存檔 meta） */
+  onPause?: (pause: PauseInfo) => void;
+  /** 送演出腳本給大螢幕；回傳是否有在線的大螢幕收到（沒有就不等待） */
+  sendScript?: (msg: { scriptId: string; actions: VisualAction[] }) => boolean;
+  /** 等大螢幕 C2S_SCRIPT_ACK 的上限（§11.4，預設 8 秒） */
+  scriptAckMs?: number;
+  /** 進入 GAME_OVER 時通知（送 S2C_GAME_OVER） */
+  onGameOver?: (result: GameResult) => void;
+  /** 提前結束倒數長度；測試可縮短 */
+  endCountdownMs?: number;
+  /** 從舊版存檔遷移而來：遷移後的第一步不能撤銷（§13.10） */
+  migrated?: boolean;
+  /** 撤銷後通知存檔（移除最後一筆動作紀錄並重存快照） */
+  onUndo?: (state: GameState, version: number) => void;
   /** 還原存檔時從這個版本接續 */
   stateVersion?: number;
   /** 每次狀態成功改變後呼叫（存檔用）；在送投影之前 */
-  onCommit?: (prev: GameState, action: EngineAction, next: GameState, version: number) => void;
+  onCommit?: (
+    prev: GameState,
+    action: EngineAction,
+    next: GameState,
+    version: number,
+    events: GameEvent[],
+  ) => void;
+  /** 接續存檔時，之前每個動作產生的事件（重建紀錄，§12.6） */
+  pastEvents?: GameEvent[][];
   /** 投影函式；只有外洩測試會替換 */
   project?: (s: GameSession, viewer: string | null) => ViewMsg;
   log?: (msg: string) => void;
 }
-
-const LOG_KEEP = 200;
-const LOG_SHOW = 50;
 
 export class GameSession {
   state: GameState;
@@ -56,9 +114,24 @@ export class GameSession {
   /** 暫停本身由 P2-20 實作；這裡只負責暫停時拒絕動作 */
   paused = false;
   leaks = 0;
-  private events: GameEvent[] = [];
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly log = new GameLog();
+  private readonly decisionTimer: Countdown;
   private timerFor: string | null = null;
+  private readonly undoTimer: Countdown;
+  private readonly endTimer: Countdown;
+  /** 暫停累計時間與這次暫停的開始時間（本局時間扣除，§13.12） */
+  private pausedMs = 0;
+  private pausedAt: number | null = null;
+  /** 進入 GAME_OVER 時的本局時鐘，之後結算時間不再增加 */
+  private endedClock: number | null = null;
+  readonly history: UndoHistory;
+  private verdictTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 播放中的演出：期間手機的投影延後，等 ACK 或逾時（§11.4） */
+  private holdScript: string | null = null;
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
+  private scriptSeq = 0;
+  /** 等待動作者（或房主）同意的撤銷請求 */
+  undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
   constructor(
     state: GameState,
@@ -66,6 +139,16 @@ export class GameSession {
   ) {
     this.state = state;
     this.stateVersion = opts.stateVersion ?? 0;
+    this.history = new UndoHistory(state, opts.migrated ?? false);
+    for (const ev of opts.pastEvents ?? []) this.log.add(state, ev);
+    this.decisionTimer = new Countdown(opts.now);
+    this.undoTimer = new Countdown(opts.now);
+    this.endTimer = new Countdown(opts.now);
+    if (opts.startPaused) {
+      this.paused = true;
+      this.pausedAt = opts.now();
+      this.pausedMs = opts.startPaused.pausedMs;
+    }
   }
 
   /** 開局後第一次送投影並開始計時 */
@@ -85,11 +168,177 @@ export class GameSession {
     const prev = this.state;
     this.state = r.state;
     this.stateVersion += 1;
-    this.opts.onCommit?.(prev, action, r.state, this.stateVersion);
-    this.events = [...this.events, ...r.events].slice(-LOG_KEEP);
+    this.opts.onCommit?.(prev, action, r.state, this.stateVersion, r.events);
+    this.history.record(prev, action, r.state);
+    if (prev.phase !== 'GAME_OVER' && r.state.phase === 'GAME_OVER') {
+      this.endedClock = this.gameClock();
+      this.endTimer.clear();
+    }
+    this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
+    this.log.add(r.state, r.events);
+    this.playScript(r.events);
+    this.broadcast();
+    this.armTimer();
+    if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {
+      const result = this.view(null).publicView.game?.result;
+      if (result) this.opts.onGameOver?.(result);
+    }
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 把公開事件轉成演出送大螢幕；有大螢幕收到時，手機的投影等演出播完（或逾時）才送 */
+  private playScript(events: GameEvent[]): void {
+    const actions = buildScript(publicEvents(events));
+    if (actions.length === 0 || !this.opts.sendScript) return;
+    this.scriptSeq += 1;
+    const msg = { scriptId: `s${this.stateVersion}-${this.scriptSeq}`, actions };
+    const leaks = findLeaks(this.state, msg, null);
+    if (leaks.length > 0) {
+      this.leaks += 1;
+      const text = `演出腳本外洩：${leaks.join('；')}`;
+      if (this.opts.strictLeaks) throw new Error(text);
+      this.opts.log?.(text);
+      return;
+    }
+    if (!this.opts.sendScript(msg)) return;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdScript = msg.scriptId;
+    this.holdTimer = setTimeout(() => this.releaseScript(), this.opts.scriptAckMs ?? 8_000);
+  }
+
+  /** 大螢幕播完（C2S_SCRIPT_ACK）；只認最新一段演出 */
+  ackScript(scriptId: string): void {
+    if (scriptId === this.holdScript) this.releaseScript();
+  }
+
+  /** 演出結束、逾時或大螢幕離線：把最新投影送給所有連線 */
+  releaseScript(): void {
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+    if (this.holdScript === null) return;
+    this.holdScript = null;
+    this.broadcast();
+  }
+
+  /** 扣除暫停時間的時鐘：統計用的「現在」 */
+  private gameClock(): number {
+    const now = this.opts.now();
+    return now - this.pausedMs - (this.pausedAt === null ? 0 : now - this.pausedAt);
+  }
+
+  /** 暫停或繼續（§13.8）：凍結所有倒數；繼續時每個倒數至少補回 10 秒 */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    const now = this.opts.now();
+    this.paused = paused;
+    const timers = [this.decisionTimer, this.undoTimer, this.endTimer];
+    if (paused) {
+      this.pausedAt = now;
+      for (const t of timers) t.pause();
+    } else {
+      this.pausedMs += now - (this.pausedAt ?? now);
+      this.pausedAt = null;
+      for (const t of timers) t.resume(RESUME_MIN_MS);
+    }
+    this.opts.onPause?.(this.pauseInfo());
+    this.broadcast();
+  }
+
+  pauseInfo(): PauseInfo {
+    return { paused: this.paused, pausedAt: this.pausedAt, pausedMs: this.pausedMs };
+  }
+
+  /** 決策倒數的預計到期時間（暫停中為繼續後的估計）；沒有倒數時為 null */
+  get decisionEndsAt(): number | null {
+    return this.decisionTimer.endsAt;
+  }
+
+  /** 提前結束：開始 10 秒倒數，到期以 SYSTEM 寫入 END_GAME_EARLY（§13.9） */
+  startEndCountdown(): CommandResult {
+    if (this.state.phase === 'GAME_OVER')
+      return { ok: false, code: 'INVALID', message: '遊戲已經結束' };
+    if (this.endTimer.endsAt !== null)
+      return { ok: false, code: 'INVALID', message: '已經在倒數結束' };
+    this.endTimer.start(this.opts.endCountdownMs ?? END_COUNTDOWN_MS, () => {
+      this.dispatch({ type: 'END_GAME_EARLY' });
+    });
+    this.broadcast();
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  cancelEndCountdown(): CommandResult {
+    if (this.endTimer.endsAt === null)
+      return { ok: false, code: 'INVALID', message: '沒有進行中的結束倒數' };
+    this.endTimer.clear();
+    this.broadcast();
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 撤銷上一步：從快照重播，版本照樣往前（客戶端只認更新的版本） */
+  undo(): CommandResult {
+    this.state = this.history.rewind();
+    this.log.dropLast();
+    this.stateVersion += 1;
+    this.undoRequest = null;
+    this.opts.onUndo?.(this.state, this.stateVersion);
     this.broadcast();
     this.armTimer();
     return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 送出（或收回）撤銷請求；動作者逾時未回覆視為拒絕 */
+  askUndo(req: GameSession['undoRequest']): void {
+    this.undoRequest = req;
+    this.undoTimer.clear();
+    if (req)
+      this.undoTimer.start(this.opts.undoTimeoutMs ?? 30_000, () => {
+        if (this.undoRequest?.requestId === req.requestId) this.askUndo(null);
+      });
+    this.broadcast();
+  }
+
+  /**
+   * §10.4：需要裁決但沒有任何在線的非當事人（含暫代房主）時，等待後由伺服器擲 D8。
+   * 每次送投影時重新判斷（上下線都會觸發 broadcast）。
+   */
+  private armVerdict(): void {
+    const d = this.state.duel;
+    const stuck =
+      !this.paused &&
+      d?.stage === 'VERDICT' &&
+      !this.state.turnOrder.some(
+        (id) => id !== d.attackerId && id !== d.defenderId && this.isOnline(id),
+      );
+    if (!stuck || !d) {
+      if (this.verdictTimer) clearTimeout(this.verdictTimer);
+      this.verdictTimer = null;
+      return;
+    }
+    if (this.verdictTimer) return;
+    const { duelId } = d;
+    this.verdictTimer = setTimeout(() => {
+      this.verdictTimer = null;
+      if (this.state.duel?.duelId !== duelId || this.state.duel.stage !== 'VERDICT') return;
+      this.opts.notify?.('AUTO_VERDICT', '沒有可裁決的在線玩家，由伺服器擲 D8 決定');
+      this.dispatch({ type: 'DUEL_VERDICT', duelId, winner: 'RANDOM' });
+    }, this.opts.verdictWaitMs ?? 30_000);
+  }
+
+  isOnline(playerId: string): boolean {
+    return this.opts.seats()[playerId]?.connected ?? false;
+  }
+
+  private hostId(): string {
+    const s = this.state;
+    return this.opts.actingHostId?.() ?? s.turnOrder.find((id) => s.players[id]?.isHost) ?? '';
+  }
+
+  /** 對決回報不一致時的裁決者（§10.4；房主暫代見 §13.3）；不需要裁決時為 null */
+  adjudicator(): string | null {
+    const d = this.state.duel;
+    if (d?.stage !== 'VERDICT') return null;
+    const seats = this.opts.seats();
+    return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
   }
 
   /** 該連線看得到的完整投影 */
@@ -97,40 +346,52 @@ export class GameSession {
     if (this.opts.project) return this.opts.project(this, viewer);
     const s = this.state;
     const seats = this.opts.seats();
-    const hostId = s.turnOrder.find((id) => s.players[id]?.isHost) ?? '';
+    const hostId = this.hostId();
     const publicView: PublicView = {
       phase: s.phase === 'GAME_OVER' ? 'GAME_OVER' : 'IN_GAME',
       paused: this.paused,
       screenOnline: true,
       houseRules: s.houseRules,
       lobby: null,
-      game: toPublicGameView(s, { seats, hostId, now: this.opts.now() }),
-      log: eventsToLog(s, this.events, null).slice(-LOG_SHOW),
-      endCountdown: null,
+      game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
+      log: this.log.publicLog(),
+      endCountdown: this.endTimer.endsAt === null ? null : { endsAt: this.endTimer.endsAt },
       resumeWaiting: null,
+      notices: this.opts.notices?.() ?? [],
     };
     const p = viewer ? s.players[viewer] : undefined;
     if (!viewer || !p) return { stateVersion: this.stateVersion, publicView };
+    const d = s.duel;
+    const verdict =
+      d && this.adjudicator() === viewer
+        ? { duelId: d.duelId, attackerId: d.attackerId, defenderId: d.defenderId }
+        : null;
     const privateView: PrivateView = {
       playerId: viewer,
       seatIndex: p.seatIndex,
-      isHost: p.isHost,
+      // 房主離線超過寬限時間時，暫代者拿到房主的身分與面板（§13.3）
+      isHost: viewer === hostId,
       ...toPrivateGamePart(s, viewer),
-      log: eventsToLog(s, this.events, viewer).slice(-LOG_SHOW),
-      host: p.isHost
-        ? {
-            joinRequests: [],
-            duelVerdict: null,
-            seatStatus: s.turnOrder.map((id) => ({
-              seatIndex: s.players[id]?.seatIndex ?? 0,
-              playerId: id,
-              nickname: s.players[id]?.nickname ?? id,
-              connected: seats[id]?.connected ?? false,
-              bot: seats[id]?.bot ?? false,
-            })),
-          }
-        : null,
-      duelVerdict: null,
+      log: this.log.privateLog(viewer),
+      host:
+        viewer === hostId
+          ? {
+              joinRequests: [],
+              duelVerdict: verdict,
+              seatStatus: s.turnOrder.map((id) => ({
+                seatIndex: s.players[id]?.seatIndex ?? 0,
+                playerId: id,
+                nickname: s.players[id]?.nickname ?? id,
+                connected: seats[id]?.connected ?? false,
+                bot: seats[id]?.bot ?? false,
+              })),
+            }
+          : null,
+      duelVerdict: verdict,
+      undoRequest:
+        this.undoRequest?.responderId === viewer
+          ? { requestId: this.undoRequest.requestId, actionText: this.undoRequest.actionText }
+          : null,
     };
     return { stateVersion: this.stateVersion, publicView, privateView };
   }
@@ -150,7 +411,8 @@ export class GameSession {
   }
 
   broadcast(): void {
-    for (const v of this.opts.viewers()) this.sendTo(v);
+    for (const v of this.opts.viewers()) if (this.holdScript === null || v.screen) this.sendTo(v);
+    this.armVerdict();
   }
 
   /** 待決的決策換了就重新計時；到期送引擎的逾時動作（SC-20：以 decisionId 判斷是否過期） */
@@ -158,20 +420,29 @@ export class GameSession {
     const p = this.state.pending;
     const id = p?.kind === 'DECISION' ? p.request.decisionId : null;
     if (id === this.timerFor) return;
-    this.stop();
+    this.clearDecisionTimer();
     if (!id) return;
     this.timerFor = id;
     const ms = this.opts.decisionTimeoutMs ?? this.state.houseRules.decisionTimeoutSec * 1000;
-    this.timer = setTimeout(() => {
-      this.timer = null;
+    this.decisionTimer.start(ms, () => {
       this.timerFor = null;
       this.dispatch({ type: 'TIMEOUT', decisionId: id });
-    }, ms);
+    });
+    if (this.paused) this.decisionTimer.pause();
   }
 
   stop(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
+    if (this.verdictTimer) clearTimeout(this.verdictTimer);
+    this.verdictTimer = null;
+    if (this.holdTimer) clearTimeout(this.holdTimer);
+    this.holdTimer = null;
+    this.undoTimer.clear();
+    this.endTimer.clear();
+    this.clearDecisionTimer();
+  }
+
+  private clearDecisionTimer(): void {
+    this.decisionTimer.clear();
     this.timerFor = null;
   }
 }

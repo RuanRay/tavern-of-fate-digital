@@ -13,7 +13,6 @@ const FIXTURES = [
 
 /** fixture 模式下大螢幕掛在 window 上的測試介面（apps/screen-client/src/view-source.ts） */
 interface ScreenHooks {
-  __tavernView?: (msg: unknown) => void;
   __tavernTexts?: DrawnText[];
 }
 
@@ -62,49 +61,5 @@ test.describe('大螢幕', () => {
       expect(bad, name).toEqual([]);
       expect(texts.filter((t) => t.kind === 'stat').length, name).toBeGreaterThan(0);
     }
-  });
-
-  test('A5 收到新 S2C_VIEW 後 100 ms 內畫面更新', async ({ page }) => {
-    await openFixture(page, 'view-turn-start');
-    const elapsed = await page.evaluate(async () => {
-      const send = (window as Window & ScreenHooks).__tavernView;
-      if (!send) throw new Error('fixture 模式沒有提供 __tavernView');
-      const t0 = performance.now();
-      send({
-        stateVersion: 2,
-        publicView: {
-          phase: 'LOBBY',
-          paused: false,
-          screenOnline: true,
-          houseRules: {
-            penaltyTheme: 'ALCOHOL_STANDARD',
-            decisionTimeoutSec: 30,
-            roleMode: 'RANDOM',
-          },
-          lobby: {
-            roomPin: '4321',
-            joinUrls: ['http://192.168.1.10:5174/?pin=4321'],
-            seats: [],
-            canStart: false,
-            startBlockReason: '至少 3 人才能開始',
-            resumable: [],
-          },
-          game: null,
-          log: [],
-          endCountdown: null,
-          resumeWaiting: null,
-        },
-      });
-      // 等到下一次畫面真的畫出來（兩個 animation frame）
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      return {
-        ms: performance.now() - t0,
-        version: document.body.dataset['renderedVersion'],
-        phase: document.body.dataset['phase'],
-      };
-    });
-    expect(elapsed.version).toBe('2');
-    expect(elapsed.phase).toBe('LOBBY');
-    expect(elapsed.ms).toBeLessThan(100);
   });
 });

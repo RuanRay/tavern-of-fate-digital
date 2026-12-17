@@ -252,7 +252,7 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
   if (typeof r === 'string') return invalid(r);
   room.resumeSaveId = null;
   room.game = ctx.newSession(r.state, r);
-  room.game.start(); // 待決事項的倒數從頭開始
+  room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始
   return { ok: true, stateVersion: r.stateVersion };
 }
 

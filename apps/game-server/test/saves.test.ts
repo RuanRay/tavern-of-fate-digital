@@ -115,6 +115,11 @@ async function restart(dataDir: string, hostToken: string): Promise<void> {
     payload: { saveId: server?.room.resumeSaveId ?? '' },
   });
   expect(r).toMatchObject({ ok: true });
+  // 還原後一律暫停（§13.8），房主按繼續
+  expect(game().paused).toBe(true);
+  expect(
+    await c.emitWithAck('C2S_HOST_PAUSE', { clientMsgId: mid(), payload: { paused: false } }),
+  ).toMatchObject({ ok: true });
 }
 
 function tempDir(): string {

@@ -18,6 +18,7 @@ import {
 import { join } from 'node:path';
 import type { SaveSummary } from '@tavern/protocol';
 import type { Seat } from '../room.ts';
+import type { PauseInfo } from '../session.ts';
 
 export type RetentionDays = 30 | 90 | 180 | null;
 export const DEFAULT_RETENTION: RetentionDays = 90;
@@ -37,6 +38,8 @@ export interface SaveMeta {
   saveFormatVersion: number;
   /** 座位（只有 token 與 PIN 的雜湊），還原後玩家以原手機歸位 */
   seats: Seat[];
+  /** 暫停狀態（§13.8）：暫停不是遊戲動作，記在 meta；舊存檔沒有 */
+  pause?: PauseInfo;
 }
 
 /** 先寫暫存檔再改名：中途崩潰時舊檔仍完整（§13.1） */
@@ -147,6 +150,13 @@ export class Storage {
     appendFileSync(join(d, 'actions.jsonl'), `${JSON.stringify(entry)}\n`);
     const meta = this.readMeta(id);
     if (meta) writeAtomic(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
+  }
+
+  /** 暫停或繼續時只更新 meta 的暫停狀態與最後活動時間 */
+  writePause(id: string, pause: PauseInfo, updatedAt: number): void {
+    const meta = this.readMeta(id);
+    if (meta)
+      writeAtomic(join(this.dir(id), 'meta.json'), JSON.stringify({ ...meta, pause, updatedAt }));
   }
 
   /** 撤銷：移除動作紀錄最後一筆（整檔重寫，先寫暫存檔再改名） */

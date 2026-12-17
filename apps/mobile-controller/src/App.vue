@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
-import { confirmAdult, net, send } from './connection.ts';
+import { confirmAdult, net, send, setRoleSeen } from './connection.ts';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
+import MainView from './views/MainView.vue';
 import RoleView from './views/RoleView.vue';
 
 const light = {
@@ -17,6 +18,10 @@ const needAge = computed(
   () => net.view?.houseRules.penaltyTheme === 'ALCOHOL_STANDARD' && !net.adult,
 );
 const player = computed(() => net.view?.game?.players.find((p) => p.id === net.me?.playerId));
+/** 看過自己的角色之後才進主畫面；主畫面有自己的頂部 */
+const inMain = computed(
+  () => !!net.me && !needAge.value && !!net.view?.game && !!player.value && net.roleSeen,
+);
 
 const error = ref('');
 async function goSober() {
@@ -28,7 +33,10 @@ async function goSober() {
 
 <template>
   <div class="screen">
-    <header class="text-muted flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-sm">
+    <header
+      v-if="!inMain"
+      class="text-muted flex min-h-11 flex-wrap items-center justify-between gap-x-3 text-sm"
+    >
       <h1 class="tracking-widest">{{ strings.gameTitle }}</h1>
       <span class="flex items-center gap-2">
         <span class="inline-block size-3 rounded-full" :class="light[net.conn]" />
@@ -63,12 +71,22 @@ async function goSober() {
       </main>
 
       <LobbyView v-else-if="net.view.lobby" :lobby="net.view.lobby" :me="net.me" />
-      <RoleView
-        v-else-if="phase === 'IN_GAME' && player?.roleId"
+      <MainView
+        v-else-if="inMain && net.view.game && player"
+        :view="net.view"
+        :game="net.view.game"
+        :me="net.me"
         :player="player"
-        :role-id="player.roleId"
-        :picked="net.view.houseRules.roleMode === 'PICK'"
+        @role="setRoleSeen(false)"
       />
+      <template v-else-if="net.view.game && player?.roleId">
+        <RoleView
+          :player="player"
+          :role-id="player.roleId"
+          :picked="net.view.houseRules.roleMode === 'PICK'"
+        />
+        <button class="btn-gem self-center" @click="setRoleSeen(true)">{{ t.enterGame }}</button>
+      </template>
       <p v-else class="m-auto">{{ t.lookUp }}</p>
     </template>
   </div>

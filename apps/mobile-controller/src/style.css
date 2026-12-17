@@ -8,6 +8,7 @@
   --color-gold: #c8a252;
   --color-focus: #f2d279;
   --color-ready: #7fa07a;
+  --color-crystal: #86aecf;
   --color-danger: #db7e73;
   /* 手機示意圖的次要文字、提醒與分隔線 */
   --color-muted: #a3adb8;
@@ -98,6 +99,46 @@ body {
   /* 次要按鈕 */
   .btn {
     @apply border-line min-h-11 border px-4 text-sm;
+  }
+  .btn:disabled {
+    @apply opacity-50 grayscale;
+  }
+  /* 長按確認：底部進度條走滿才送出 */
+  .hold {
+    @apply relative touch-manipulation select-none;
+  }
+  .hold::after {
+    content: '';
+    @apply absolute inset-x-0 bottom-0 h-1.5 origin-left scale-x-0;
+    background: currentColor;
+  }
+  .hold.holding::after {
+    @apply scale-x-100;
+    transition: scale var(--hold) linear;
+  }
+  /* 從底部升起的面板 */
+  .sheet {
+    @apply border-gold bg-panel text-parchment mx-auto mt-auto mb-0 w-full max-w-[430px] flex-col gap-4 border-t p-4;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .sheet[open] {
+    @apply flex;
+  }
+  .sheet::backdrop {
+    background: rgb(6 9 13 / 0.7);
+  }
+  /* 底部分頁列 */
+  .tabs {
+    @apply border-line bg-stage sticky bottom-0 -mx-4 flex border-t;
+    /* 蓋過 .screen 的底部留白，安全區留在分頁列裡 */
+    margin-bottom: calc(-1 * max(20px, env(safe-area-inset-bottom)));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabs > button {
+    @apply text-muted min-h-14 flex-1 border-t-2 border-transparent;
+  }
+  .tabs > [aria-selected='true'] {
+    @apply text-focus border-focus;
   }
   /* 熱區 44 px、框 24 px 的勾選框 */
   .check {

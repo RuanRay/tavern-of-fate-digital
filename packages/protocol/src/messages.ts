@@ -116,10 +116,25 @@ type Handler<E extends C2SEventName> = (
 ) => void;
 export type ClientToServerEvents = { [E in C2SEventName]: Handler<E> };
 
+/** 大廳連線自我檢查的網卡候選（規格書 §16.5） */
+export interface LanCandidate {
+  interfaceName: string;
+  address: string;
+  /** 建議使用：私有網段優先 */
+  recommended: boolean;
+}
+
 export interface ServerInfo {
   protocolVersion: string;
   role: 'SCREEN' | 'MOBILE';
   serverTime: number;
+  /** 大廳連線自我檢查（§16.5）；伺服器尚未完成檢查時省略 */
+  lan?: {
+    port: number;
+    candidates: LanCandidate[];
+    /** 從區網 IP 連回自己的結果；reason 為繁體中文說明（失敗時才有） */
+    selfCheck: { ok: boolean; reason?: string };
+  };
 }
 
 export interface PlayerRecordSummary {

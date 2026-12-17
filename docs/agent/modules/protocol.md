@@ -48,7 +48,7 @@
 | 輪到自己時的行動（打大牌、擲骰、用道具、用技能） | ✓ | ✓ | — |
 | 回應發給自己的決策請求 | ✓ | ✓ | — |
 | 回報自己參與的對決結果 | ✓ | ✓ | — |
-| 開局、修改房規、轉讓房主 | — | ✓ | — |
+| 開局、修改房規、轉讓房主、結算後回大廳 | — | ✓ | — |
 | 發起換機接管、取消接管 | — | ✓ | — |
 | 對決回報不一致時裁決 | 房主為當事人時由指定玩家（§10.4） | ✓ | — |
 | 恢復存檔、放棄存檔 | — | ✓ | — |
@@ -91,7 +91,7 @@ socket.emit('S2C_VIEW', { stateVersion, publicView, privateView });
 - 憑證在 Socket.IO 連線握手的 `auth` 欄位送出（`{ sessionToken }` 或 `{ screenKey }`），不放在每則訊息中。
 - 每個客戶端指令帶 `clientMsgId`（UUID）；伺服器保留最近 200 筆處理結果，重複送達時直接回傳先前結果，不重複執行（例如連點兩下購買、斷線緩衝後重送）。
 - **過時判斷以「目標」為準，不以全域版本號**：決策回應帶 `decisionId`，只有該決策仍在等待且回應者正確時才接受；行動指令只檢查「現在是否輪到你、目前階段是否允許此行動」。別人的動作造成的狀態變動不會讓你的合法指令被拒。
-- **完整狀態同步**：每次權威狀態改變（並依 §11.4 的演出節奏），伺服器對每個連線送出一次 `S2C_VIEW`，內含該連線可見的完整公開與私有投影。客戶端直接以新狀態取代舊狀態，不做差異合併。`stateVersion` 只用來丟棄晚到的舊訊息。
+- **完整狀態同步**：每次權威狀態改變（並依 §11.4 的演出節奏），伺服器對每個連線送出一次 `S2C_VIEW`，內含該連線可見的完整公開與私有投影。客戶端直接以新狀態取代舊狀態，不做差異合併。`stateVersion` 只用來丟棄晚到的舊訊息：同一台伺服器上，大廳與各局共用同一串號碼，只增不減（換局、回大廳都不歸零；同一版本可能重送，例如連線燈號改變）。客戶端只丟棄「小於」目前版本的訊息，並在每次 Socket 連線（含重連）時重新起算，因為伺服器重啟後號碼可能變小。
 - 心跳與離線判定使用 Socket.IO 內建機制（`pingInterval` 5 秒、`pingTimeout` 10 秒）。
 
 ### 4.2 客戶端 → 伺服器
@@ -103,6 +103,7 @@ export interface ClientToServerEvents {
   C2S_RECLAIM_SEAT: (msg: { clientMsgId: string; payload: { seatIndex: number; seatPin: string } }, ack: (r: CommandResult) => void) => void; // token 遺失時找回座位
   C2S_HOST_UPDATE_LOBBY: (msg: { clientMsgId: string; payload: { houseRules?: HouseRulesConfig; seatOrder?: string[] } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_START_GAME: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_RETURN_LOBBY: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void; // 只在 GAME_OVER 有效（§6.1）
   C2S_HOST_RESUME_SAVE: (msg: { clientMsgId: string; payload: { saveId: string } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_SEAT_TAKEOVER: (msg: { clientMsgId: string; payload: { seatIndex: number; cancel?: boolean } }, ack: (r: CommandResult) => void) => void;
   C2S_CLAIM_SEAT_TAKEOVER: (msg: { clientMsgId: string; payload: { takeoverCode: string; seatPin: string } }, ack: (r: CommandResult) => void) => void;

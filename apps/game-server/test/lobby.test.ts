@@ -110,7 +110,7 @@ const last = (p: Conn) => p.views.at(-1);
 const lobby = (p: Conn) => last(p)?.publicView.lobby;
 /** 等這些連線都收到目前版本的大廳投影 */
 const synced = (...ps: Conn[]) =>
-  until(() => ps.every((p) => last(p)?.stateVersion === srv().room.lobbyVersion), '大廳投影');
+  until(() => ps.every((p) => last(p)?.stateVersion === srv().room.viewVersion), '大廳投影');
 const update = (p: Conn, payload: unknown) => send(p, 'C2S_HOST_UPDATE_LOBBY', payload);
 const pick = (p: Conn, roleId: string | null) => send(p, 'C2S_PICK_ROLE', { roleId });
 
@@ -285,6 +285,79 @@ describe('P2-28 伺服器大廳', () => {
     expect(srv().room.host?.playerId).toBe(b.pid);
     expect(srv().room.hostDelegating).toBe(false);
     expect(await update(b, { kickPlayerId: host.pid })).toMatchObject({ ok: true });
+  });
+
+  it('B1 結算後回到大廳：座位、房規、角色保留，可請離後再開局；戰績與存檔已結束', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'tavern-lobby-'));
+    dirs.push(dataDir);
+    await boot({ dataDir, endCountdownMs: 20 });
+    const [host, b, c, d] = await table(4);
+    if (!c || !d) throw new Error('座位不足');
+    const back = (p: Conn) => send(p, 'C2S_HOST_RETURN_LOBBY', {});
+    expect(await back(host)).toMatchObject({ code: 'INVALID', message: '已經在大廳' });
+    await update(host, { houseRules: PICK });
+    for (const [p, role] of [
+      [host, 'RANGER'],
+      [b, 'MERCHANT'],
+      [c, 'BARD'],
+      [d, 'PRIEST'],
+    ] as const)
+      await pick(p, role);
+    expect(await send(host, 'C2S_HOST_START_GAME', {})).toMatchObject({ ok: true });
+    expect(await back(host)).toMatchObject({ code: 'INVALID', message: '遊戲還沒結束' });
+    const first = srv().room.game;
+    await send(host, 'C2S_HOST_END_GAME', { confirm: 'END' });
+    await until(() => last(b)?.publicView.phase === 'GAME_OVER', '結算');
+
+    expect(await back(b)).toMatchObject({ code: 'FORBIDDEN' });
+    expect(await back(host)).toMatchObject({ ok: true });
+    await synced(host, b, c, d);
+    expect(last(b)?.publicView).toMatchObject({ phase: 'LOBBY', game: null, houseRules: PICK });
+    expect(lobby(b)?.seats.map((s) => s.pickedRole)).toEqual([
+      'RANGER',
+      'MERCHANT',
+      'BARD',
+      'PRIEST',
+    ]);
+    expect(lobby(b)).toMatchObject({ canStart: true, resumable: [] });
+
+    expect(await update(host, { kickPlayerId: d.pid })).toMatchObject({ ok: true });
+    expect(await send(host, 'C2S_HOST_START_GAME', {})).toMatchObject({ ok: true });
+    await until(() => last(b)?.publicView.phase === 'IN_GAME', '第二局');
+    expect(srv().room.game?.state.gameId).not.toBe(first?.state.gameId);
+    expect(srv().room.game?.state.playerCount).toBe(3);
+  });
+
+  it('B2 投影版本跨大廳與各局只增不減', async () => {
+    await boot({ endCountdownMs: 20 });
+    const [host, b] = await table(3);
+    for (let n = 1; n <= 2; n++) {
+      await send(host, 'C2S_HOST_START_GAME', {});
+      await until(() => last(b)?.publicView.phase === 'IN_GAME', `第 ${n} 局`);
+      await send(host, 'C2S_HOST_END_GAME', { confirm: 'END' });
+      await until(() => last(b)?.publicView.phase === 'GAME_OVER', `第 ${n} 局結算`);
+      if (n === 1) await send(host, 'C2S_HOST_RETURN_LOBBY', {});
+    }
+    // 沒回大廳、直接再來一局也一樣
+    await send(host, 'C2S_HOST_START_GAME', {});
+    await until(() => last(b)?.publicView.phase === 'IN_GAME', '第 3 局');
+    const phases = b.views.map((v) => v.publicView.phase);
+    expect(phases.filter((p, i) => p !== phases[i - 1])).toEqual([
+      'LOBBY',
+      'IN_GAME',
+      'GAME_OVER',
+      'LOBBY',
+      'IN_GAME',
+      'GAME_OVER',
+      'IN_GAME',
+    ]);
+    for (const [i, v] of b.views.entries()) {
+      const prev = b.views[i - 1];
+      if (!prev) continue;
+      expect(v.stateVersion).toBeGreaterThanOrEqual(prev.stateVersion);
+      if (v.publicView.phase === 'LOBBY' || prev.publicView.phase === 'LOBBY')
+        expect(v.stateVersion).toBeGreaterThan(prev.stateVersion);
+    }
   });
 
   it('A6 resumable 只列未結束且讀得到的存檔', async () => {

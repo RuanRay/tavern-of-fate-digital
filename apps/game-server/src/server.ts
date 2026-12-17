@@ -182,7 +182,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   /** 開局前的投影：存檔集結或大廳（P2-28） */
   const sendPregame = (socks: Iterable<Sock>) => {
     if (room.game) return;
-    const stateVersion = room.lobbyVersion;
+    const stateVersion = room.viewVersion;
     const resume = room.resumeSaveId ? resumeView() : null;
     const mobilePort = options.mobilePort ?? (http.address() as AddressInfo).port;
     const deps = {
@@ -201,7 +201,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   };
   const lobbyChanged = () => {
     if (room.game) return;
-    room.lobbyVersion += 1;
+    room.viewVersion = room.nextVersion();
     sendPregame(io.sockets.sockets.values());
   };
   // 房主上下線（§13.3）：離線滿寬限時間後重送投影，讓暫代者收到裁決請求
@@ -240,7 +240,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         )
       : null;
     // 開局或接續時先存一份快照，之後每個動作追加紀錄
-    const stateVersion = restored?.stateVersion ?? 0;
+    const stateVersion = Math.max(restored?.stateVersion ?? 0, room.nextVersion());
     recorder?.snapshot(state, stateVersion);
     return new GameSession(state, {
       viewers: () => [...io.sockets.sockets.values()].map(viewerOf),

@@ -129,7 +129,7 @@ describe('P2-02 動作處理管線', () => {
     const s = game().state;
     for (const p of players) {
       const v = p.last;
-      expect(v?.stateVersion).toBe(0);
+      expect(v?.stateVersion).toBe(game().stateVersion);
       expect(v?.privateView?.playerId).toBe(p.pid);
       const mine = Object.keys(s.items).filter((id) => {
         const z = s.zones[id];
@@ -147,13 +147,14 @@ describe('P2-02 動作處理管線', () => {
     const owner = game().state.turnOwnerId;
     const other = players.find((p) => p.pid !== owner);
     const before = JSON.stringify(game().state);
+    const version = game().stateVersion;
     const r = await other?.c.emitWithAck('C2S_ACTION', {
       clientMsgId: mid(),
       payload: { type: 'ROLL' },
     });
     expect(r).toMatchObject({ ok: false, code: 'NOT_YOUR_TURN' });
     expect(JSON.stringify(game().state)).toBe(before);
-    expect(game().stateVersion).toBe(0);
+    expect(game().stateVersion).toBe(version);
   });
 
   it('A3 過期 decisionId 的回應 → STALE', async () => {
@@ -226,7 +227,7 @@ describe('P2-02 動作處理管線', () => {
         expect(
           await host?.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} }),
         ).toMatchObject({ ok: true });
-        await until(() => players.every((p) => p.last?.stateVersion === 0));
+        await until(() => players.every((p) => p.last?.stateVersion === game().stateVersion));
       }
       const failures = await drive(players, () => game().state.phase === 'GAME_OVER');
       expect(game().state.phase, `第 ${n} 局`).toBe('GAME_OVER');
@@ -239,6 +240,7 @@ describe('P2-02 動作處理管線', () => {
   it('A7 暫停中所有動作回 PAUSED', async () => {
     const players = await startTable();
     game().paused = true;
+    const version = game().stateVersion;
     const owner = players.find((p) => p.pid === game().state.turnOwnerId);
     const r = await owner?.c.emitWithAck('C2S_ACTION', {
       clientMsgId: mid(),
@@ -250,6 +252,6 @@ describe('P2-02 動作處理管線', () => {
       payload: { decisionId: 'd1', choice: { optionIds: [] } },
     });
     expect(d).toMatchObject({ ok: false, code: 'PAUSED' });
-    expect(game().stateVersion).toBe(0);
+    expect(game().stateVersion).toBe(version);
   });
 });

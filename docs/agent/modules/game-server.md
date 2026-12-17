@@ -74,7 +74,7 @@
 | 輪到自己時的行動（打大牌、擲骰、用道具、用技能） | ✓ | ✓ | — |
 | 回應發給自己的決策請求 | ✓ | ✓ | — |
 | 回報自己參與的對決結果 | ✓ | ✓ | — |
-| 開局、修改房規、轉讓房主 | — | ✓ | — |
+| 開局、修改房規、轉讓房主、結算後回大廳 | — | ✓ | — |
 | 發起換機接管、取消接管 | — | ✓ | — |
 | 對決回報不一致時裁決 | 房主為當事人時由指定玩家（§10.4） | ✓ | — |
 | 恢復存檔、放棄存檔 | — | ✓ | — |
@@ -117,7 +117,7 @@ socket.emit('S2C_VIEW', { stateVersion, publicView, privateView });
 - 憑證在 Socket.IO 連線握手的 `auth` 欄位送出（`{ sessionToken }` 或 `{ screenKey }`），不放在每則訊息中。
 - 每個客戶端指令帶 `clientMsgId`（UUID）；伺服器保留最近 200 筆處理結果，重複送達時直接回傳先前結果，不重複執行（例如連點兩下購買、斷線緩衝後重送）。
 - **過時判斷以「目標」為準，不以全域版本號**：決策回應帶 `decisionId`，只有該決策仍在等待且回應者正確時才接受；行動指令只檢查「現在是否輪到你、目前階段是否允許此行動」。別人的動作造成的狀態變動不會讓你的合法指令被拒。
-- **完整狀態同步**：每次權威狀態改變（並依 §11.4 的演出節奏），伺服器對每個連線送出一次 `S2C_VIEW`，內含該連線可見的完整公開與私有投影。客戶端直接以新狀態取代舊狀態，不做差異合併。`stateVersion` 只用來丟棄晚到的舊訊息。
+- **完整狀態同步**：每次權威狀態改變（並依 §11.4 的演出節奏），伺服器對每個連線送出一次 `S2C_VIEW`，內含該連線可見的完整公開與私有投影。客戶端直接以新狀態取代舊狀態，不做差異合併。`stateVersion` 只用來丟棄晚到的舊訊息：同一台伺服器上，大廳與各局共用同一串號碼，只增不減（換局、回大廳都不歸零；同一版本可能重送，例如連線燈號改變）。客戶端只丟棄「小於」目前版本的訊息，並在每次 Socket 連線（含重連）時重新起算，因為伺服器重啟後號碼可能變小。
 - 心跳與離線判定使用 Socket.IO 內建機制（`pingInterval` 5 秒、`pingTimeout` 10 秒）。
 
 ### 4.2 客戶端 → 伺服器
@@ -129,6 +129,7 @@ export interface ClientToServerEvents {
   C2S_RECLAIM_SEAT: (msg: { clientMsgId: string; payload: { seatIndex: number; seatPin: string } }, ack: (r: CommandResult) => void) => void; // token 遺失時找回座位
   C2S_HOST_UPDATE_LOBBY: (msg: { clientMsgId: string; payload: { houseRules?: HouseRulesConfig; seatOrder?: string[] } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_START_GAME: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void;
+  C2S_HOST_RETURN_LOBBY: (msg: { clientMsgId: string; payload: {} }, ack: (r: CommandResult) => void) => void; // 只在 GAME_OVER 有效（§6.1）
   C2S_HOST_RESUME_SAVE: (msg: { clientMsgId: string; payload: { saveId: string } }, ack: (r: CommandResult) => void) => void;
   C2S_HOST_SEAT_TAKEOVER: (msg: { clientMsgId: string; payload: { seatIndex: number; cancel?: boolean } }, ack: (r: CommandResult) => void) => void;
   C2S_CLAIM_SEAT_TAKEOVER: (msg: { clientMsgId: string; payload: { takeoverCode: string; seatPin: string } }, ack: (r: CommandResult) => void) => void;
@@ -287,7 +288,7 @@ DUEL_ANNOUNCE ──▶ PRE_DUEL_ITEMS（雙方依序決定是否使用戰前道
 適用：玩家手機沒電、當機、換裝置。
 
 1. 房主在**自己的手機**選擇座位，發送 `C2S_HOST_SEAT_TAKEOVER`。
-2. 伺服器作廢該座位舊 token，若舊裝置仍連線則送 `S2C_SEAT_REVOKED`；產生 60 秒有效的一次性接管碼，**只送到房主手機**（`S2C_TAKEOVER_CODE`），以 QR Code 和 6 位數字顯示。
+2. 伺服器作廢該座位舊 token，若舊裝置仍連線則送 `S2C_SEAT_REVOKED`；產生 5 分鐘有效的一次性接管碼，**只送到房主手機**（`S2C_TAKEOVER_CODE`），以 QR Code 和 6 位數字顯示。
 3. 新裝置掃碼（或輸入數字）後，還要輸入該座位的**座位 PIN**，送 `C2S_CLAIM_SEAT_TAKEOVER`。
 4. 驗證通過後回 `S2C_WELCOME`＋`S2C_VIEW`，新裝置繼承手牌與待決事項；大螢幕公告「座位 X 已換機」，讓全桌知情。
 5. 逾時或房主取消時，接管碼作廢，座位維持離線。
@@ -299,8 +300,8 @@ DUEL_ANNOUNCE ──▶ PRE_DUEL_ITEMS（雙方依序決定是否使用戰前道
 房主離線**不會**自動轉移（房主手機常因鎖屏短暫斷線）。只有在「需要房主操作」的時候房主不在線，例如換機接管、對決裁決、恢復存檔：
 
 1. 先等房主 30 秒。
-2. 仍未上線時，這一次操作交給座位順序中房主之後第一位在線玩家代理，大螢幕公告「由 X 暫代房主」。
-3. 房主重新上線後恢復身分。房主也可隨時手動轉讓。
+2. 仍未上線時，交給座位順序中房主之後第一位在線玩家代理，大螢幕公告「由 X 暫代房主」。暫代期間所有房主操作與房主面板都由暫代者處理（已確認，2026-12-17）。
+3. 房主重新上線後立即恢復身分。房主也可隨時手動轉讓。
 
 ### 13.4 決策逾時代行
 
@@ -343,6 +344,7 @@ DUEL_ANNOUNCE ──▶ PRE_DUEL_ITEMS（雙方依序決定是否使用戰前道
 - 可撤銷：最近一個由玩家送出的動作（行動、決策回應、對決回報），以及它引發的所有自動結算。
 - 做法：從動作紀錄移除該動作，從前一個快照重播（§5.2）。因為亂數是確定性的，**重做同樣的選擇會得到同樣的骰子與牌**，所以撤銷不能拿來重擲運氣。
 - 限制：只能撤銷 1 步；遊戲結束後不能撤銷；撤銷需要動作者本人在手機上同意（動作者離線時由房主決定）。
+- 動作者 30 秒內未回覆視為拒絕，狀態不變；期間有新動作時請求也作廢（已確認，2026-12-17）。
 - 撤銷會在大螢幕公開顯示「房主撤銷了：……」。
 - 已經在手機上私下看到的資訊（例如偷看到的牌面）無法收回；這是撤銷的已知限制，在介面上提示。
 

@@ -15,7 +15,7 @@ import './ops/tiles.ts';
 import './ops/casino.ts';
 import './ops/constellation.ts';
 import { duelOpenCups, duelReport, duelVerdict } from './ops/duel.ts';
-import { INSTEAD_OF_ROLL, itemUsableReason, useItem } from './ops/items.ts';
+import { isInsteadOfRoll, itemUsableReason, useItem } from './ops/items.ts';
 import { skillUsableReason } from './ops/skills.ts';
 import { resolveCard, tarotName } from './ops/tarot.ts';
 import { turn } from './ops/turn.ts';
@@ -185,7 +185,7 @@ function playerAction(
       const reason = itemUsableReason(s, pid, tpl, pend.window);
       if (reason) return reason;
       s.pending = null;
-      if (INSTEAD_OF_ROLL.has(tpl)) {
+      if (isInsteadOfRoll(tpl)) {
         popFreeFrame(s);
         s.turn.duelThisMove = false;
         push(s, turn('AFTER_MOVE', pid));

@@ -7,6 +7,7 @@ import * as catalog from '@tavern/catalog';
 import * as protocol from '@tavern/protocol';
 import '../src/engine.ts';
 import { CARD_HANDLERS } from '../src/cards/index.ts';
+import { ACTIVE_ITEMS, PASSIVE_ITEMS } from '../src/defs/items.ts';
 
 describe('內容完整性', () => {
   it('每張塔羅牌的正位、逆位都有處理函式，也沒有多餘的函式', () => {
@@ -15,6 +16,11 @@ describe('內容完整性', () => {
       `${t.templateId}:R`,
     ]);
     expect(Object.keys(CARD_HANDLERS).sort()).toEqual(faces.sort());
+  });
+
+  it('每種道具恰好登記一次：主動使用，或由某個流程處理', () => {
+    const registered = [...Object.keys(ACTIVE_ITEMS), ...Object.keys(PASSIVE_ITEMS)];
+    expect(registered.sort()).toEqual(catalog.ITEMS.map((i) => i.templateId).sort());
   });
 
   it('protocol 與 catalog 的列舉一致，且卡表每個列舉值都有資料', () => {

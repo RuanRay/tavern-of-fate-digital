@@ -83,6 +83,11 @@ describe('P2-21 遊戲事件紀錄', () => {
     expect(log(g, null).some((e) => e.seq === seq)).toBe(false);
     for (const id of IDS.filter((x) => x !== owner))
       expect(log(g, id).some((e) => e.seq === seq)).toBe(false);
+    // 其他人從公開紀錄看到「X取得 1 張道具（原因）」，不含牌名
+    const nick = g.state.players[owner]?.nickname ?? '';
+    const shown = log(g, null).filter((e) => e.text.startsWith(`${nick}取得 1 張道具`));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const e of shown) expect(e.text).not.toContain(name);
     // 私有紀錄只含本人的：不重複公開紀錄
     const pub = new Set(log(g, null).map((e) => e.seq));
     expect(log(g, owner).filter((e) => pub.has(e.seq))).toEqual([]);

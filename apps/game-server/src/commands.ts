@@ -168,6 +168,9 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       const p = payload as C2SPayload<'C2S_HOST_END_GAME'>;
       return inGame(ctx, (g) => ('cancel' in p ? g.cancelEndCountdown() : g.startEndCountdown()));
     }
+    case 'C2S_SCRIPT_ACK':
+      ctx.room.game?.ackScript((payload as C2SPayload<'C2S_SCRIPT_ACK'>).scriptId);
+      return OK;
     case 'C2S_HOST_UNDO':
       return requestUndo(ctx);
     case 'C2S_UNDO_RESPONSE':

@@ -41,6 +41,8 @@ export interface GameServerOptions {
   hostGraceMs?: number;
   /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
   verdictWaitMs?: number;
+  /** 等大螢幕演出 ACK 的上限（§11.4）；測試可縮短 */
+  scriptAckMs?: number;
   /** 提前結束的取消倒數（§13.9）；測試可縮短 */
   endCountdownMs?: number;
   /** 撤銷請求的回覆期限；測試可縮短 */
@@ -134,6 +136,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   type Sock = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, ConnData>;
   const viewerOf = (sock: Sock): Viewer => ({
     viewer: sock.data.role === 'SCREEN' ? null : sock.data.playerId,
+    screen: sock.data.role === 'SCREEN',
     send: (msg) => sock.emit('S2C_VIEW', msg),
   });
   const online = (playerId: string) =>
@@ -212,6 +215,12 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
       onGameOver: (result) => io.emit('S2C_GAME_OVER', result),
+      sendScript: (msg) => {
+        const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
+        for (const s of screens) s.emit('S2C_EXECUTE_SCRIPT', msg);
+        return screens.length > 0;
+      },
+      ...(options.scriptAckMs === undefined ? {} : { scriptAckMs: options.scriptAckMs }),
       ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
       notify: (kind, text) => room.notice(kind, text, now()),
       ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
@@ -259,6 +268,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected) resumeChanged();
     else sendResume(socket);
     socket.on('disconnect', () => {
+      // 大螢幕離線時不等待演出（§11.4）
+      const screenLeft = data.role === 'SCREEN';
+      const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
+      if (screenLeft && screens.length === 0) room.game?.releaseScript();
       if (!data.playerId) return;
       resumeChanged();
       hostPresence();

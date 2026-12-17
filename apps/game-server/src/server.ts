@@ -41,6 +41,8 @@ export interface GameServerOptions {
   hostGraceMs?: number;
   /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
   verdictWaitMs?: number;
+  /** 提前結束的取消倒數（§13.9）；測試可縮短 */
+  endCountdownMs?: number;
   /** 撤銷請求的回覆期限；測試可縮短 */
   undoTimeoutMs?: number;
   /** 網卡候選；測試可替換，不給時列舉本機網卡 */
@@ -209,6 +211,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       now,
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
+      onGameOver: (result) => io.emit('S2C_GAME_OVER', result),
+      ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
       notify: (kind, text) => room.notice(kind, text, now()),
       ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
       ...(options.undoTimeoutMs === undefined ? {} : { undoTimeoutMs: options.undoTimeoutMs }),

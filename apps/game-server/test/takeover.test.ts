@@ -87,6 +87,19 @@ const game = () => {
   return g;
 };
 
+/** 開局時座位重新排過（規格書 §6.1 SETUP）：用玩家找目前的座位號，不能用加入順序 */
+const seatOf = (p: Conn | undefined): number => {
+  const seat = server?.room.byPlayerId(p?.pid ?? '');
+  if (!seat) throw new Error('沒有這個座位');
+  return seat.seatIndex;
+};
+/** 房主之後、依座位順序的其他玩家 */
+const afterHost = (players: Conn[]): Conn[] => {
+  const n = players.length;
+  const gap = (p: Conn) => (seatOf(p) - seatOf(players[0]) + n) % n;
+  return players.slice(1).sort((a, b) => gap(a) - gap(b));
+};
+
 async function requestCode(host: Conn, seatIndex: number): Promise<Code> {
   const got = new Promise<Code>((r) => host.c.once('S2C_TAKEOVER_CODE', r));
   const ack = await host.c.emitWithAck('C2S_HOST_SEAT_TAKEOVER', {
@@ -112,8 +125,9 @@ describe('P2-04 換機接管與房主暫代', () => {
     const before = old.views.at(-1)?.privateView;
     const revoked = new Promise((r) => old.c.once('S2C_SEAT_REVOKED', r));
     const gone = new Promise((r) => old.c.once('disconnect', r));
-    const { takeoverCode, seatIndex, expiresAt } = await requestCode(host, 1);
-    expect(seatIndex).toBe(1);
+    const oldSeat = seatOf(old);
+    const { takeoverCode, seatIndex, expiresAt } = await requestCode(host, oldSeat);
+    expect(seatIndex).toBe(oldSeat);
     expect(expiresAt).toBe(clock + TAKEOVER_TTL_MS);
     expect(await revoked).toEqual({ reason: 'TAKEOVER' });
     await gone;
@@ -129,10 +143,29 @@ describe('P2-04 換機接管與房主暫代', () => {
     expect(server?.room.byPlayerId(old.pid)).toBeDefined();
   });
 
+  it('開局後房間座位、遊戲座位與手機看到的座號一致；照手機看到的座號換機，換到的是同一人', async () => {
+    const players = await table();
+    const [host, target] = players;
+    if (!host || !target) throw new Error('座位不足');
+    expect(server?.room.seats.map((s) => s.playerId)).toEqual(game().state.turnOrder);
+    for (const p of players) expect(p.views.at(-1)?.privateView?.seatIndex).toBe(seatOf(p));
+    // 房主面板列出的座號
+    const shown = host.views
+      .at(-1)
+      ?.privateView?.host?.seatStatus.find((s) => s.playerId === target.pid);
+    const revoked = new Promise((r) => target.c.once('S2C_SEAT_REVOKED', r));
+    const { takeoverCode } = await requestCode(host, shown?.seatIndex ?? -1);
+    await revoked;
+    const fresh = await open();
+    expect(await claim(fresh, takeoverCode, PINS[1] ?? '')).toMatchObject({ ok: true });
+    await until(() => fresh.pid === target.pid);
+  });
+
   it('A2 接管碼錯誤或過期 → INVALID；同一碼第二次使用 → INVALID', async () => {
-    const [host] = await table();
+    const players = await table();
+    const [host] = players;
     if (!host) throw new Error('沒有房主');
-    const { takeoverCode } = await requestCode(host, 2);
+    const { takeoverCode } = await requestCode(host, seatOf(players[2]));
     const a = await open();
     expect(await claim(a, wrong(takeoverCode), PINS[2] ?? '')).toMatchObject({
       ok: false,
@@ -147,7 +180,7 @@ describe('P2-04 換機接管與房主暫代', () => {
     });
 
     // 過期
-    const { takeoverCode: late } = await requestCode(host, 3);
+    const { takeoverCode: late } = await requestCode(host, seatOf(players[3]));
     clock += TAKEOVER_TTL_MS + 1;
     expect(await claim(b, late, PINS[3] ?? '')).toMatchObject({
       ok: false,
@@ -157,9 +190,10 @@ describe('P2-04 換機接管與房主暫代', () => {
   });
 
   it('A3 座位 PIN 錯 → 拒絕，且計入鎖定次數', async () => {
-    const [host] = await table();
+    const players = await table();
+    const [host] = players;
     if (!host) throw new Error('沒有房主');
-    const { takeoverCode } = await requestCode(host, 1);
+    const { takeoverCode } = await requestCode(host, seatOf(players[1]));
     const a = await open();
     for (let i = 0; i < 5; i++)
       expect(await claim(a, takeoverCode, '9999')).toMatchObject({
@@ -214,7 +248,7 @@ describe('P2-04 換機接管與房主暫代', () => {
       winner: 'DEFENDER',
     });
     expect(game().state.duel?.stage).toBe('VERDICT');
-    const others = players.slice(1);
+    const others = afterHost(players);
     await until(() => others.every((p) => p.views.at(-1)?.stateVersion === game().stateVersion));
     expect(others.map((p) => p.views.at(-1)?.privateView?.duelVerdict ?? null)).toEqual(
       others.map(() => null),
@@ -254,7 +288,7 @@ describe('P2-04 換機接管與房主暫代', () => {
     const [host] = players;
     if (!host || !server) throw new Error('沒有房主');
     const screen = await open({ screenKey: server.screenKey });
-    const { takeoverCode } = await requestCode(host, 2);
+    const { takeoverCode } = await requestCode(host, seatOf(players[2]));
     const fresh = await open();
     await claim(fresh, wrong(takeoverCode), '0000');
     expect(await claim(fresh, takeoverCode, PINS[2] ?? '')).toMatchObject({ ok: true });

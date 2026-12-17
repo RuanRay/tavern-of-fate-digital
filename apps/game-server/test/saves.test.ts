@@ -11,7 +11,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { io as connect, type Socket } from 'socket.io-client';
-import { makeRand, randomAction, toDecisionRequest, type GameState } from '@tavern/game-rules';
+import {
+  ENGINE_VERSION,
+  makeRand,
+  randomAction,
+  toDecisionRequest,
+  type GameState,
+} from '@tavern/game-rules';
 import type { ClientToServerEvents, ServerToClientEvents } from '@tavern/protocol';
 import { startGameServer, type GameServer } from '../src/server.ts';
 import { restoreGame } from '../src/saves.ts';
@@ -180,20 +186,28 @@ describe('P2-03 存檔與還原', () => {
     const dir = tempDir();
     const { welcomes } = await table(dir);
     drive(3);
+    const { players, turnOrder } = game().state;
+    const order = turnOrder.map((id) => players[id]?.nickname);
     await kill();
     await boot(dir);
     const w = welcomes[1];
     if (!w) throw new Error('沒有第二位玩家');
+    // 座位是開局時排定的順序，不是加入順序
     const { views, welcomes: back } = await client(w.sessionToken);
+    const seats = server?.room.seats ?? [];
+    expect(seats.map((s) => s.seatIndex)).toEqual([0, 1, 2]);
+    const seatOf = (nick: string) => seats.findIndex((s) => s.nickname === nick);
     await expect
       .poll(() => back[0])
-      .toMatchObject({ playerId: w.playerId, seatIndex: w.seatIndex });
+      .toMatchObject({ playerId: w.playerId, seatIndex: seatOf('玩家2') });
     await expect.poll(() => views.at(-1)?.publicView.phase).toBe('RESUME_LOBBY');
-    expect(views.at(-1)?.publicView.resumeWaiting).toEqual([
-      { seatIndex: 0, nickname: '玩家1', connected: false },
-      { seatIndex: 1, nickname: '玩家2', connected: true },
-      { seatIndex: 2, nickname: '玩家3', connected: false },
-    ]);
+    expect(views.at(-1)?.publicView.resumeWaiting).toEqual(
+      order.map((nickname, seatIndex) => ({
+        seatIndex,
+        nickname,
+        connected: nickname === '玩家2',
+      })),
+    );
     // 集結中不能新入座；錯的 token 不會回到任何座位
     const stranger = await client('not-a-token');
     const r = await stranger.c.emitWithAck('C2S_JOIN_ROOM', {
@@ -205,7 +219,7 @@ describe('P2-03 存檔與還原', () => {
     const lost = await client();
     const re = await lost.c.emitWithAck('C2S_RECLAIM_SEAT', {
       clientMsgId: mid(),
-      payload: { seatIndex: 2, seatPin: PINS[2] ?? '' },
+      payload: { seatIndex: seatOf('玩家3'), seatPin: PINS[2] ?? '' },
     });
     expect(re).toMatchObject({ ok: true });
   });
@@ -232,7 +246,7 @@ describe('P2-03 存檔與還原', () => {
     expect(meta.seats.every((s) => /^[0-9a-f]{64}$/.test(s.pinHash))).toBe(true);
     expect(meta).toMatchObject({
       appVersion: '0.0.0',
-      engineVersion: '1.0.0',
+      engineVersion: ENGINE_VERSION,
       saveFormatVersion: 1,
     });
   });

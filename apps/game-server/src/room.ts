@@ -97,11 +97,15 @@ export class Room {
     if (this.seats.length >= MAX_SEATS) return null;
     const used = new Set(this.seats.map((s) => s.seatIndex));
     const seatIndex = [...Array(MAX_SEATS).keys()].find((i) => !used.has(i)) ?? 0;
+    // 玩過一局後座位重排過，空座位的號碼可能和別人的 playerId 相同，要另外挑沒用過的
+    const ids = new Set(this.seats.map((s) => s.playerId));
+    const playerId = [...Array(MAX_SEATS).keys()].map((i) => `p${i + 1}`).find((x) => !ids.has(x));
+    if (!playerId) return null;
     const token = newToken();
     const pinSalt = randomBytes(16).toString('hex');
     const seat: Seat = {
       seatIndex,
-      playerId: `p${seatIndex + 1}`,
+      playerId,
       nickname: p.nickname,
       profileId: p.profileId ?? randomBytes(8).toString('hex'),
       isHost: this.seats.length === 0,
@@ -118,6 +122,20 @@ export class Room {
     this.seats.splice(this.seats.indexOf(seat), 1);
     this.takeovers.delete(seat.seatIndex);
     this.pickedRoles.delete(seat.playerId);
+  }
+
+  /** 開局時依遊戲排定的座位順序重排（§6.1）；換機、找回座位、暫代房主與公告才會對到同一人 */
+  reseat(turnOrder: readonly string[]): void {
+    const codes = new Map(
+      this.seats.map((s) => [s.playerId, this.takeovers.get(s.seatIndex)] as const),
+    );
+    this.takeovers.clear();
+    for (const s of this.seats) {
+      s.seatIndex = turnOrder.indexOf(s.playerId);
+      const code = codes.get(s.playerId);
+      if (code) this.takeovers.set(s.seatIndex, code);
+    }
+    this.seats.sort((a, b) => a.seatIndex - b.seatIndex);
   }
 
   /** 還原存檔時放回座位（只有雜湊，玩家以原手機的 token 歸位） */

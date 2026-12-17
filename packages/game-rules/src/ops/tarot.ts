@@ -69,11 +69,7 @@ defineOp<DrawTarotFrame>('DRAW_TAROT', (s, f) => {
     }
     const count =
       f.count ??
-      (f.hawkeye && hawk
-        ? hawk.count
-        : f.deck === 'MINOR' && s.constellations.active === 'GEMINI'
-          ? 2
-          : 1);
+      (f.hawkeye ? 3 : f.deck === 'MINOR' && s.constellations.active === 'GEMINI' ? 2 : 1);
     const cards: string[] = [];
     for (let i = 0; i < count; i++) {
       const id = drawTarotId(s, f.deck);

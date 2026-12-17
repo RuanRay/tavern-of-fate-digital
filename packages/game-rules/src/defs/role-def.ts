@@ -19,8 +19,8 @@ export interface RoleDef {
     /** 結算技能；f.stage 從 2 開始（0、1 是宣告與沉默符咒） */
     run: (s: S, f: SkillFrame) => void;
   };
-  /** 抽小牌時改為看多張選 1 張的技能（使用後本圈技能視為已用） */
-  drawMinorSkill?: { prompt: string; useLabel: string; count: number };
+  /** 抽小牌時改為看 3 張選 1 張的技能（使用後本圈技能視為已用） */
+  drawMinorSkill?: { prompt: string; useLabel: string };
   /** 逐格移動途中經過某格，立即結算（不觸發格子效果的移動也算） */
   onStepOver?: (s: S, me: PlayerId, tile: TileType) => void;
   /** 經過某格：在該格的經過效果之後結算 */

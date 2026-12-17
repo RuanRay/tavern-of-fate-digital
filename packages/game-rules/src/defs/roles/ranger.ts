@@ -14,7 +14,6 @@ export const RANGER: RoleDef = {
   drawMinorSkill: {
     prompt: '鷹眼：要看最上面 3 張小牌選 1 張嗎？（本圈技能）',
     useLabel: '發動鷹眼',
-    count: 3,
   },
   skill: {
     blockReason: () => '鷹眼在抽小牌時發動',

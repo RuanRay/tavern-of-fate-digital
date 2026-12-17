@@ -149,6 +149,17 @@ export class Storage {
     if (meta) writeAtomic(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
   }
 
+  /** 撤銷：移除動作紀錄最後一筆（整檔重寫，先寫暫存檔再改名） */
+  dropLastAction(id: string): void {
+    const file = join(this.dir(id), 'actions.jsonl');
+    if (!existsSync(file)) return;
+    const lines = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((l) => l.trim() !== '');
+    lines.pop();
+    writeAtomic(file, lines.map((l) => `${l}\n`).join(''));
+  }
+
   /** 刪除存檔；包含進行中的那一局時整批拒絕，回傳錯誤訊息 */
   deleteSaves(ids: string[], activeId: string | null): string | null {
     if (activeId && ids.includes(activeId)) return '進行中的存檔不能刪除';

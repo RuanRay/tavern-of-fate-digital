@@ -64,6 +64,13 @@ export class Recorder {
     this.storage.writeSnapshot(this.meta(s), snap);
   }
 
+  /** 撤銷：拿掉最後一筆動作紀錄，並以撤銷後的狀態重存快照 */
+  undo(s: GameState, stateVersion: number): void {
+    this.actionCount -= 1;
+    this.storage.dropLastAction(s.gameId);
+    this.snapshot(s, stateVersion);
+  }
+
   /** 每個成功的動作都記錄；回合換人或遊戲結束時另存快照 */
   record(prev: GameState, action: EngineAction, next: GameState, stateVersion: number): void {
     const entry: ActionLogEntry = {

@@ -84,6 +84,8 @@ export const C2S_PAYLOADS = {
     z.object({ cancel: z.literal(true) }),
   ]),
   C2S_HOST_UNDO: z.object({}),
+  /** 回覆撤銷請求（PrivateView.undoRequest）：同意後才撤銷 */
+  C2S_UNDO_RESPONSE: z.object({ requestId: z.string().max(40), accept: z.boolean() }),
   C2S_BUG_REPORT: z.object({
     description: z.string().max(500),
     screenshotPng: z.string().max(2_800_000).optional(),

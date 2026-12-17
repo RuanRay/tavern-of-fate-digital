@@ -224,4 +224,9 @@ export interface PrivateView {
   } | null;
   /** 非房主的對決裁決者（房主是當事人時） */
   duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+  /**
+   * 房主要撤銷你的上一個動作，請你同意或拒絕（§13.6）；動作者離線時改給房主。
+   * 以 C2S_UNDO_RESPONSE 回覆。沒有請求時省略。
+   */
+  undoRequest?: { requestId: string; actionText: string } | null;
 }

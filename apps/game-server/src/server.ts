@@ -343,6 +343,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendTakeoverCode,
           records,
           sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
+          sendFullLog: (p) => socket.emit('S2C_FULL_LOG', p),
           actingHostId: () => actingHostId(room, online),
         },
         event,

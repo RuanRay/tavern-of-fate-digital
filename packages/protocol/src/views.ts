@@ -175,6 +175,11 @@ export interface LobbySeat {
 export interface PublicView {
   phase: 'LOBBY' | 'IN_GAME' | 'RESUME_LOBBY' | 'GAME_OVER';
   paused: boolean;
+  /**
+   * 這次暫停開始的伺服器時間（§13.8 暫停時長）；未暫停時為 null。
+   * 客戶端以 S2C_SERVER_INFO.serverTime 校正時差。
+   */
+  pausedSince?: number | null;
   screenOnline: boolean;
   houseRules: HouseRulesConfig;
   lobby: {
@@ -233,6 +238,8 @@ export interface PrivateView {
       connected: boolean;
       bot: boolean;
     }[];
+    /** 玩家的暫停請求（§13.8），最新在後；房主暫停或繼續後清空。沒有時省略 */
+    pauseRequests?: { playerId: string; nickname: string; at: number }[];
   } | null;
   /** 非房主的對決裁決者（房主是當事人時） */
   duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;

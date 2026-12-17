@@ -245,7 +245,7 @@ describe('P2-04 換機接管與房主暫代', () => {
       }),
     ).toMatchObject({ ok: true });
     expect(game().state.duel?.stage ?? 'DONE').not.toBe('VERDICT');
-  });
+  }, 30_000); // 隨機推進最多 5000 步：本機約 3 秒，CI 約 6 秒
 
   it('A5 外洩：接管碼不出現在任何非房主連線收到的訊息中', async () => {
     const players = await table();

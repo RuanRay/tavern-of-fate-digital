@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { resolveDataDir } from './data-dir.ts';
+import { resolveDataDir } from './storage/data-dir.ts';
 import { listLanAddresses } from './lan.ts';
 import { startGameServer } from './server.ts';
 
@@ -10,6 +10,7 @@ const dataDir = resolveDataDir();
 const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const server = await startGameServer({
   port,
+  dataDir,
   allowCors: isDev,
   // 端對端測試（TAVERN_E2E=1）才允許固定 screenKey
   ...(process.env['TAVERN_E2E'] === '1' && process.env['SCREEN_KEY']

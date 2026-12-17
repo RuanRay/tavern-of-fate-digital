@@ -1,6 +1,6 @@
-import { createReadStream, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import { isFile, openFile } from './storage/files.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -21,14 +21,6 @@ export interface StaticMount {
   prefix: string;
   /** 已建置的前端資料夾（vite build 的 dist） */
   dir: string;
-}
-
-function isFile(path: string): boolean {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
 }
 
 /** 正式執行時由伺服器提供兩個前端頁面（同源，規格書 §16.3）。開發時改由 Vite 提供。 */
@@ -55,6 +47,6 @@ export function serveStatic(
   if (!isFile(file)) return false;
 
   res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
-  createReadStream(file).pipe(res);
+  openFile(file).pipe(res);
   return true;
 }

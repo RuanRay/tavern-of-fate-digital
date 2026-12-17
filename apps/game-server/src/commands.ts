@@ -12,10 +12,12 @@ import {
   type C2SEventName,
   type C2SPayload,
   type CommandResult,
+  type SaveSummary,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
 import type { Room, Seat } from './room.ts';
 import type { GameSession } from './session.ts';
+import type { RetentionDays, Storage } from './storage/index.ts';
 
 export const PIN_MAX_FAILS = 5;
 export const PIN_LOCK_MS = 60_000;
@@ -39,6 +41,10 @@ export interface CommandContext {
   welcome: (seat: Seat) => void;
   /** 建立一局（掛上這台伺服器的連線與計時設定） */
   newSession: (state: GameState) => GameSession;
+  /** 資料目錄未設定時為 null（例如部分測試） */
+  storage: Storage | null;
+  /** 回傳存檔清單給這條連線（S2C_SAVE_LIST） */
+  sendSaveList: (payload: { saves: SaveSummary[]; retentionDays: RetentionDays }) => void;
 }
 
 const OK: CommandResult = { ok: true, stateVersion: 0 };
@@ -84,6 +90,17 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return join(ctx, payload as C2SPayload<'C2S_JOIN_ROOM'>);
     case 'C2S_RECLAIM_SEAT':
       return reclaim(ctx, payload as C2SPayload<'C2S_RECLAIM_SEAT'>);
+    case 'C2S_HOST_LIST_SAVES':
+      return saves(ctx, () => null);
+    case 'C2S_HOST_DELETE_SAVE':
+      return saves(ctx, (st) =>
+        st.deleteSaves((payload as C2SPayload<'C2S_HOST_DELETE_SAVE'>).saveIds, activeGameId(ctx)),
+      );
+    case 'C2S_HOST_SET_RETENTION':
+      return saves(ctx, (st) => {
+        st.setRetention((payload as C2SPayload<'C2S_HOST_SET_RETENTION'>).days);
+        return null;
+      });
     case 'C2S_HOST_START_GAME':
       return startGame(ctx);
     case 'C2S_ACTION':
@@ -135,6 +152,21 @@ function inGame(
   if (!g || !pid || !g.state.players[pid]) return invalid('遊戲尚未開始');
   if (g.paused) return { ok: false, code: 'PAUSED', message: '遊戲暫停中' };
   return fn(g, pid);
+}
+
+const activeGameId = (ctx: CommandContext): string | null => {
+  const g = ctx.room.game;
+  return g && g.state.phase !== 'GAME_OVER' ? g.state.gameId : null;
+};
+
+/** 存檔管理（§13.7）：fn 回傳錯誤訊息或 null；成功後送最新清單 */
+function saves(ctx: CommandContext, fn: (st: Storage) => string | null): CommandResult {
+  const st = ctx.storage;
+  if (!st) return invalid('伺服器沒有設定資料目錄');
+  const err = fn(st);
+  if (err) return invalid(err);
+  ctx.sendSaveList({ saves: st.listSaves(), retentionDays: st.retention() });
+  return OK;
 }
 
 function startGame(ctx: CommandContext): CommandResult {

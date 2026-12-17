@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { screenFontSize, screenLayout as L } from '@tavern/ui-tokens';
 import type { PlayerPublic, PublicView } from '@tavern/protocol';
-import turnStart from '../../../packages/protocol/fixtures/view-turn-start.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
 import {
   cardRects,
   innerCourt,
   insideSafeArea,
+  moonBox,
+  moonDots,
   overlaps,
   tileCell,
   tileRect,
 } from '../src/layout.ts';
 import { cardModels, tagsFor } from '../src/present.ts';
 
-const base = (turnStart as unknown as PublicView).game;
+const turnStart = JSON.parse(
+  readFileSync(
+    new URL('../../../packages/protocol/fixtures/view-turn-start.json', import.meta.url),
+    'utf8',
+  ),
+) as PublicView;
+const base = turnStart.game;
 if (!base) throw new Error('fixture 沒有 game');
 const player = (over: Partial<PlayerPublic> = {}): PlayerPublic => {
   const p = base.players[0];
@@ -69,6 +77,18 @@ describe('P2-14 大螢幕版面', () => {
       expect(overlaps(r, innerCourt)).toBe(false);
       for (const o of rects.slice(i + 1)) expect(overlaps(r, o)).toBe(false);
     });
+  });
+
+  it('A3 月相弧線與方框整個落在內庭內（不壓到底排格子）', () => {
+    const inside = (r: { x: number; y: number; w: number; h: number }) =>
+      r.x >= innerCourt.x &&
+      r.y >= innerCourt.y &&
+      r.x + r.w <= innerCourt.x + innerCourt.w &&
+      r.y + r.h <= innerCourt.y + innerCourt.h;
+    const dots = moonDots(12);
+    expect(dots).toHaveLength(12);
+    for (const r of [...dots, moonBox]) expect(inside(r), JSON.stringify(r)).toBe(true);
+    for (const d of dots) expect(overlaps(d, moonBox)).toBe(false);
   });
 
   it('A4 狀態標籤最多 3 個，其餘以 +N 表示；行動中占第一格', () => {

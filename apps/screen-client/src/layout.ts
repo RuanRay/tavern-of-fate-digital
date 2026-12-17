@@ -51,6 +51,25 @@ export function cardRects(count: number): Rect[] {
   return [...column(L.column.leftX, left), ...column(L.column.rightX, count - left)];
 }
 
+/** 月相弧線（內庭下方的上半圓，§11.3）：每格的圓與中央「月相 x／12」方框，全部落在內庭內 */
+const MOON = { radius: 200, dot: 16, bottom: 50 };
+export function moonDots(max: number): Rect[] {
+  const ox = innerCourt.x + innerCourt.w / 2;
+  const oy = innerCourt.y + innerCourt.h - MOON.bottom;
+  return Array.from({ length: max }, (_, i) => {
+    const a = Math.PI + ((i + 0.5) / max) * Math.PI;
+    const x = ox + Math.cos(a) * MOON.radius;
+    const y = oy + Math.sin(a) * MOON.radius;
+    return { x: x - MOON.dot, y: y - MOON.dot, w: MOON.dot * 2, h: MOON.dot * 2 };
+  });
+}
+export const moonBox: Rect = {
+  x: innerCourt.x + innerCourt.w / 2 - 90,
+  y: innerCourt.y + innerCourt.h - MOON.bottom - 130,
+  w: 180,
+  h: 84,
+};
+
 export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 

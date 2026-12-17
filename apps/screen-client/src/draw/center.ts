@@ -1,7 +1,7 @@
 /** 中央內庭（§11.3）：上黑市 5 張、中星座與正負效果、下月相弧線與「月相 x／12」。 */
 import type { PublicGameView } from '@tavern/protocol';
 import { colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
-import { innerCourt as C } from '../layout.ts';
+import { innerCourt as C, moonBox as box, moonDots } from '../layout.ts';
 import { constellationText, marketName } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 
@@ -64,18 +64,11 @@ function drawConstellation(layer: Layer, g: PublicGameView): void {
 function drawMoon(layer: Layer, g: PublicGameView): void {
   const { position, max } = g.moon;
   const gr = graphics(layer);
-  const ox = cx;
-  const oy = C.y + C.h + 60;
-  const radius = 230;
-  for (let i = 0; i < max; i++) {
-    const a = Math.PI + ((i + 0.5) / max) * Math.PI;
-    const x = ox + Math.cos(a) * radius;
-    const y = oy + Math.sin(a) * radius;
-    const done = i < position;
-    gr.fillStyle(hex(done ? colors.stainedGold : colors.parchment), 1).fillCircle(x, y, 16);
-    gr.lineStyle(2, hex(i === position - 1 ? colors.ink : colors.bronze), 1).strokeCircle(x, y, 16);
-  }
-  const box = { x: cx - 90, y: oy - 130, w: 180, h: 84 };
+  moonDots(max).forEach((d, i) => {
+    const [x, y, r] = [d.x + d.w / 2, d.y + d.h / 2, d.w / 2];
+    gr.fillStyle(hex(i < position ? colors.stainedGold : colors.parchment), 1).fillCircle(x, y, r);
+    gr.lineStyle(2, hex(i === position - 1 ? colors.ink : colors.bronze), 1).strokeCircle(x, y, r);
+  });
   panel(layer, box, colors.parchment, colors.bronze);
   text(layer, cx, box.y + 6, S.moon, { size: F.body, color: colors.ink, origin: [0.5, 0] });
   text(layer, cx, box.y + 36, S.moonValue(position, max), {

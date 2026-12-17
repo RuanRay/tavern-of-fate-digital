@@ -55,9 +55,7 @@ test.describe('大螢幕', () => {
   test('A2 文字高度：三大數值 ≥ 36 px、其他數值 ≥ 28 px、內文 ≥ 22 px', async ({ page }) => {
     for (const name of FIXTURES.filter((f) => f !== 'view-lobby')) {
       await openFixture(page, name);
-      const texts = await page.evaluate(
-        () => (window as unknown as ScreenHooks).__tavernTexts ?? [],
-      );
+      const texts = await page.evaluate(() => (window as Window & ScreenHooks).__tavernTexts ?? []);
       expect(texts.length, name).toBeGreaterThan(50);
       const min = { stat: 36, number: 28, text: 22 };
       const bad = texts.filter((t) => t.size < min[t.kind] || t.height < min[t.kind]);
@@ -69,7 +67,7 @@ test.describe('大螢幕', () => {
   test('A5 收到新 S2C_VIEW 後 100 ms 內畫面更新', async ({ page }) => {
     await openFixture(page, 'view-turn-start');
     const elapsed = await page.evaluate(async () => {
-      const send = (window as unknown as ScreenHooks).__tavernView;
+      const send = (window as Window & ScreenHooks).__tavernView;
       if (!send) throw new Error('fixture 模式沒有提供 __tavernView');
       const t0 = performance.now();
       send({

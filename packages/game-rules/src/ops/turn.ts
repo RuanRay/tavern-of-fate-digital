@@ -26,10 +26,11 @@ import {
   removeStatus,
   untargetable,
 } from '../util.ts';
+import { roleOf } from '../defs/role-def.ts';
 import { diceStart, type DiceResult } from './dice.ts';
 import { lastSeatBeforeStarter, switchConstellation } from './constellation.ts';
 import { stepMove } from './move.ts';
-import { gainSoulFire, reviveOp, setDrunk, transferCrystals, gainCrystals } from './stats.ts';
+import { gainSoulFire, reviveOp, setDrunk, transferCrystals } from './stats.ts';
 import { drawTarot } from './tarot.ts';
 import { declareVictory, scoreVictory } from './victory.ts';
 
@@ -318,10 +319,8 @@ defineOp<MoveApplyFrame>('MOVE_APPLY', (s, f) => {
     const frames: Frame[] = [];
     let forcedReverse = false;
     if (!p.isGhost) {
-      // 賭徒莊家眼：其他玩家的移動擲出 8（最大值）
       if (isMax(r.raw, r.die)) {
-        for (const g of alive(s))
-          if (g !== f.mover && P(s, g).roleId === 'GAMBLER') gainCrystals(s, g, 1);
+        for (const g of alive(s)) if (g !== f.mover) roleOf(s, g).onOthersMaxRoll?.(s, g);
       }
       if (c === 'SAGITTARIUS' && isTop2(r.raw, r.die))
         frames.push(damage(f.mover, 1, null, '射手負面：擲出 7 或 8'));
@@ -339,7 +338,8 @@ defineOp<MoveApplyFrame>('MOVE_APPLY', (s, f) => {
     const options = [];
     if (c === 'LIBRA') options.push(opt('LIBRA', `天秤：點數改成 ${flip(steps, r.die)}`));
     if (c === 'PISCES' && !reverse) options.push(opt('PISCES', '雙魚：往反方向走'));
-    if (p.roleId === 'RANGER' && steps > 1) options.push(opt('RANGER', '識途：少走 1 格'));
+    const talent = roleOf(s, f.mover).moveOption;
+    if (talent?.available(steps)) options.push(opt(p.roleId, talent.label));
     if (c === 'ARIES') options.push(opt('ARIES', '牡羊：多走 1 格'));
     if (options.length > 0) {
       const ans = ask(s, f, {
@@ -353,7 +353,7 @@ defineOp<MoveApplyFrame>('MOVE_APPLY', (s, f) => {
       if (!ans) return;
       if (ans.includes('LIBRA')) steps = flip(steps, r.die);
       if (ans.includes('PISCES')) reverse = true;
-      if (ans.includes('RANGER')) steps = Math.max(1, steps - 1);
+      if (talent && ans.includes(p.roleId)) steps = talent.apply(steps);
       if (ans.includes('ARIES')) steps += 1;
     }
   }

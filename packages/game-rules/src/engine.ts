@@ -21,6 +21,8 @@ import { resolveCard, tarotName } from './ops/tarot.ts';
 import { turn } from './ops/turn.ts';
 import { scoreVictory } from './ops/victory.ts';
 import './cards/index.ts';
+import './defs/roles/index.ts';
+import './defs/tiles.ts';
 import { joinPlayer } from './setup.ts';
 
 export interface ApplyResult {

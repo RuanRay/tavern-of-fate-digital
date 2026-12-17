@@ -100,6 +100,10 @@ export function score(s: S, id: PlayerId): number {
 /** 不能成為效果目標（隱者）。範圍效果不算指定目標（通用規則 21） */
 export const untargetable = (s: S, id: PlayerId) => hasStatus(s, id, 'HERMIT');
 
+/** 可以指定的其他活人 */
+export const otherTargets = (s: S, me: PlayerId) =>
+  alive(s).filter((x) => x !== me && !untargetable(s, x));
+
 /** 最近的玩家：格數取順逆時針較近者；同距離選順時針較近者；仍無法區分時回傳多位 */
 export function nearest(s: S, from: PlayerId, candidates: PlayerId[]): PlayerId[] {
   const t0 = P(s, from).tileId;

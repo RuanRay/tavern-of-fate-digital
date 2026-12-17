@@ -6,8 +6,9 @@ import { emit, defineOp, push, type S } from '../kernel.ts';
 import type { Frame, PlayerId } from '../state/types.ts';
 import { drink, mk, type LandFrame, type PassPlayersFrame, type PassTileFrame } from '../frames.ts';
 import { BOARD, N, P, isAlive, nick, relicOf } from '../util.ts';
+import { roleOf } from '../defs/role-def.ts';
 import { declareVictory } from './victory.ts';
-import { gainCrystals, heal } from './stats.ts';
+import { gainCrystals } from './stats.ts';
 
 /** 經過或停在起點：技能重置（任何方向）；向前才有 +4 收入（摩羯負面沒有） */
 export function onStart(s: S, id: PlayerId, forward: boolean, income: boolean): void {
@@ -97,8 +98,7 @@ export const stepMove = defineOp<StepMoveFrame>('STEP_MOVE', (s, f) => {
         if (o !== f.mover && P(s, o).tileId === cur && !passedPlayers.includes(o))
           passedPlayers.push(o);
       if (cur === BOARD.start) onStart(s, f.mover, forward, true);
-      if (!p.isGhost && p.roleId === 'TEMPLAR' && (cur === BOARD.start || cur === BOARD.temple))
-        heal(s, f.mover, 1);
+      if (!p.isGhost) roleOf(s, f.mover).onStepOver?.(s, f.mover, BOARD.tile(cur).type);
     }
     p.tileId = cur;
     if (checkEscort(s, f.mover, cur, forward)) {

@@ -12,7 +12,7 @@ export interface TakeoverContext {
   conn: { playerId: string | null; pinFails: number };
   now: () => number;
   welcome: (issued: Issued) => void;
-  revokeSeat: (playerId: string) => void;
+  revokeSeat: (playerId: string, reason: 'TAKEOVER' | 'KICKED') => void;
   sendTakeoverCode: (payload: {
     seatIndex: number;
     takeoverCode: string;
@@ -42,7 +42,7 @@ export function startTakeover(
   }
   if (seat.playerId === ctx.conn.playerId) return invalid('不能接管自己的座位');
   room.revoke(seat);
-  ctx.revokeSeat(seat.playerId);
+  ctx.revokeSeat(seat.playerId, 'TAKEOVER');
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const expiresAt = ctx.now() + TAKEOVER_TTL_MS;
   room.takeovers.set(seat.seatIndex, { code, expiresAt });

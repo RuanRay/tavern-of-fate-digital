@@ -16,6 +16,7 @@ import {
   type SaveSummary,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
+import { houseRulesError, pickRole, startBlockReason, updateLobby } from './lobby.ts';
 import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
@@ -49,8 +50,8 @@ export interface CommandContext {
   welcome: (issued: Issued) => void;
   /** 建立一局（掛上這台伺服器的連線、計時與存檔）；restored 為接續存檔 */
   newSession: (state: GameState, restored?: Restored) => GameSession;
-  /** 換機接管：送 S2C_SEAT_REVOKED 給該座位所有連線並斷開 */
-  revokeSeat: (playerId: string) => void;
+  /** 換機接管或請離：送 S2C_SEAT_REVOKED 給該座位所有連線並斷開 */
+  revokeSeat: (playerId: string, reason: 'TAKEOVER' | 'KICKED') => void;
   /** 接管碼只送給發起的房主這條連線 */
   sendTakeoverCode: (payload: {
     seatIndex: number;
@@ -59,8 +60,10 @@ export interface CommandContext {
   }) => void;
   /** 目前代行房主職權的玩家（房主離線超過寬限時間時為暫代者，§13.3） */
   actingHostId: () => string;
-  /** RESUME_LOBBY 時座位連線有變：重送集結畫面 */
-  resumeChanged: () => void;
+  /** 開局前（大廳或存檔集結）有變動：版本 +1，對所有連線重送投影；遊戲中不做事 */
+  lobbyChanged: () => void;
+  /** 房主換人後重新判斷房主是否在線（§13.3） */
+  hostChanged: () => void;
   /** 資料目錄未設定時為 null（例如部分測試） */
   storage: Storage | null;
   /** 跨局資料（tavern.db）；資料目錄未設定時為 null */
@@ -85,7 +88,7 @@ export function dispatch(ctx: CommandContext, event: string, msg: unknown, ack: 
   };
   if (!isC2SEvent(event)) return reply(invalid('不支援的指令'));
   const parsed = CommandEnvelopeSchema(C2S_PAYLOADS[event]).safeParse(msg);
-  if (!parsed.success) return reply(invalid('格式錯誤'));
+  if (!parsed.success) return reply(invalid(houseRulesError(parsed.error.issues) ?? '格式錯誤'));
 
   const { conn, room } = ctx;
   const seat = conn.playerId ? room.byPlayerId(conn.playerId) : undefined;
@@ -135,8 +138,12 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
     case 'C2S_HOST_DISCARD_RESUME':
       if (!ctx.room.resumeSaveId) return invalid('沒有待接續的存檔');
       ctx.room.resumeSaveId = null;
-      ctx.resumeChanged();
+      ctx.lobbyChanged();
       return OK;
+    case 'C2S_PICK_ROLE':
+      return pickRole(ctx, payload as C2SPayload<'C2S_PICK_ROLE'>);
+    case 'C2S_HOST_UPDATE_LOBBY':
+      return updateLobby(ctx, payload as C2SPayload<'C2S_HOST_UPDATE_LOBBY'>);
     case 'C2S_HOST_START_GAME':
       return startGame(ctx);
     case 'C2S_ACTION':
@@ -250,6 +257,7 @@ function saves(ctx: CommandContext, fn: (st: Storage) => string | null): Command
   const err = fn(st);
   if (err) return invalid(err);
   ctx.sendSaveList({ saves: st.listSaves(), retentionDays: st.retention() });
+  ctx.lobbyChanged(); // 大廳的可接續存檔可能變了
   return OK;
 }
 
@@ -257,14 +265,23 @@ function startGame(ctx: CommandContext): CommandResult {
   const { room } = ctx;
   if (room.game && room.game.state.phase !== 'GAME_OVER') return invalid('遊戲已經開始');
   if (room.resumeSaveId) return invalid('請先決定是否接續存檔');
-  if (room.seats.length < 3) return invalid('至少 3 人才能開始');
+  const block = startBlockReason(room);
+  if (block) return invalid(block);
   const seed = [0, 1, 2, 3].map((i) => randomBytes(16).readUInt32LE(i * 4));
   const state = createGame({
     gameId: randomUUID(),
     seed,
     players: [...room.seats]
       .sort((a, b) => a.seatIndex - b.seatIndex)
-      .map((s) => ({ id: s.playerId, nickname: s.nickname, isHost: s.isHost })),
+      .map((s) => {
+        const roleId = room.pickedRoles.get(s.playerId);
+        return {
+          id: s.playerId,
+          nickname: s.nickname,
+          isHost: s.isHost,
+          ...(roleId ? { roleId } : {}),
+        };
+      }),
     houseRules: room.houseRules,
     startedAt: ctx.now(),
   });
@@ -307,7 +324,7 @@ function seatIn(ctx: CommandContext, issued: Issued): CommandResult {
   ctx.conn.playerId = issued.seat.playerId;
   ctx.conn.pinFails = 0;
   ctx.welcome(issued);
-  ctx.resumeChanged();
+  ctx.lobbyChanged();
   return OK;
 }
 

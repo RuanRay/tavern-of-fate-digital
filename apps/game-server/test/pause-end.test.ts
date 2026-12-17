@@ -50,7 +50,7 @@ async function table(opts: Partial<GameServerOptions> = {}): Promise<Conn[]> {
     out.push(p);
   }
   await out[0]?.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} });
-  await until(() => out.every((p) => p.views.length > 0));
+  await until(() => out.every((p) => p.views.at(-1)?.publicView.phase === 'IN_GAME'));
   return out;
 }
 

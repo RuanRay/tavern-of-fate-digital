@@ -69,7 +69,7 @@ async function table(hostGraceMs = 30_000): Promise<Conn[]> {
   const host = out[0];
   if (!host) throw new Error('沒有房主');
   await host.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} });
-  await until(() => out.every((p) => p.views.length > 0));
+  await until(() => out.every((p) => p.views.at(-1)?.publicView.phase === 'IN_GAME'));
   return out;
 }
 
@@ -188,7 +188,9 @@ describe('P2-04 換機接管與房主暫代', () => {
       s.duel.reports.defender === null &&
       ![s.duel.attackerId, s.duel.defenderId].includes(host.pid);
     for (let i = 0; i < 5000 && !ready(game().state); i++) {
-      if (game().state.phase === 'GAME_OVER') throw new Error('遊戲結束前沒有出現合適的對決');
+      // 每局種子隨機，偶爾整局都沒有合適的對決：重開一局再找
+      if (game().state.phase === 'GAME_OVER')
+        await host.c.emitWithAck('C2S_HOST_START_GAME', { clientMsgId: mid(), payload: {} });
       const a = randomAction(game().state, rand);
       if (!a) throw new Error('沒有合法動作');
       game().dispatch(a);

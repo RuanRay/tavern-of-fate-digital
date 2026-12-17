@@ -26,6 +26,7 @@ export function requestUndo(ctx: UndoContext): CommandResult {
   const g = ctx.room.game;
   const hostId = ctx.conn.playerId;
   if (!g || !hostId) return invalid('遊戲尚未開始');
+  if (g.paused) return { ok: false, code: 'PAUSED', message: '遊戲暫停中' };
   const t = g.history.target(g.state);
   if (typeof t === 'string') return invalid(t);
   if (t.actorId === hostId || !g.isOnline(t.actorId))
@@ -39,6 +40,7 @@ export function respondUndo(ctx: UndoContext, p: C2SPayload<'C2S_UNDO_RESPONSE'>
   const req = g?.undoRequest;
   if (!g || !req || req.requestId !== p.requestId)
     return { ok: false, code: 'STALE', message: '這個請求已經過期' };
+  if (g.paused) return { ok: false, code: 'PAUSED', message: '遊戲暫停中' };
   if (req.responderId !== ctx.conn.playerId)
     return { ok: false, code: 'FORBIDDEN', message: '這不是給你的請求' };
   if (p.accept) return undoAndAnnounce(ctx, req.responderId, req.actionText);

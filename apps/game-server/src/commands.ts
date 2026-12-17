@@ -158,6 +158,16 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
         pinFailed(ctx, m),
       );
     }
+    case 'C2S_HOST_PAUSE': {
+      const g = ctx.room.game;
+      if (!g || g.state.phase === 'GAME_OVER') return invalid('沒有進行中的遊戲');
+      g.setPaused((payload as C2SPayload<'C2S_HOST_PAUSE'>).paused);
+      return { ok: true, stateVersion: g.stateVersion };
+    }
+    case 'C2S_HOST_END_GAME': {
+      const p = payload as C2SPayload<'C2S_HOST_END_GAME'>;
+      return inGame(ctx, (g) => ('cancel' in p ? g.cancelEndCountdown() : g.startEndCountdown()));
+    }
     case 'C2S_HOST_UNDO':
       return requestUndo(ctx);
     case 'C2S_UNDO_RESPONSE':

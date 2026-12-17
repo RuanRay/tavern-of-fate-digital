@@ -15,8 +15,14 @@ import {
   type GameState,
   type SeatRuntime,
 } from '@tavern/game-rules';
-import type { CommandResult, Notice, PrivateView, PublicView } from '@tavern/protocol';
+import type { CommandResult, GameResult, Notice, PrivateView, PublicView } from '@tavern/protocol';
+import { Countdown } from './countdown.ts';
 import { UndoHistory } from './undo-history.ts';
+
+/** 暫停後繼續時，每個倒數至少補回的時間（§13.8） */
+export const RESUME_MIN_MS = 10_000;
+/** 提前結束的取消倒數（§13.9） */
+export const END_COUNTDOWN_MS = 10_000;
 
 export interface ViewMsg {
   stateVersion: number;
@@ -49,6 +55,10 @@ export interface SessionOptions {
   verdictWaitMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
   undoTimeoutMs?: number;
+  /** 進入 GAME_OVER 時通知（送 S2C_GAME_OVER） */
+  onGameOver?: (result: GameResult) => void;
+  /** 提前結束倒數長度；測試可縮短 */
+  endCountdownMs?: number;
   /** 從舊版存檔遷移而來：遷移後的第一步不能撤銷（§13.10） */
   migrated?: boolean;
   /** 撤銷後通知存檔（移除最後一筆動作紀錄並重存快照） */
@@ -72,11 +82,17 @@ export class GameSession {
   paused = false;
   leaks = 0;
   private events: GameEvent[] = [];
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly decisionTimer: Countdown;
   private timerFor: string | null = null;
+  private readonly undoTimer: Countdown;
+  private readonly endTimer: Countdown;
+  /** 暫停累計時間與這次暫停的開始時間（本局時間扣除，§13.12） */
+  private pausedMs = 0;
+  private pausedAt: number | null = null;
+  /** 進入 GAME_OVER 時的本局時鐘，之後結算時間不再增加 */
+  private endedClock: number | null = null;
   readonly history: UndoHistory;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
-  private undoTimer: ReturnType<typeof setTimeout> | null = null;
   /** 等待動作者（或房主）同意的撤銷請求 */
   undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
@@ -87,6 +103,9 @@ export class GameSession {
     this.state = state;
     this.stateVersion = opts.stateVersion ?? 0;
     this.history = new UndoHistory(state, opts.migrated ?? false);
+    this.decisionTimer = new Countdown(opts.now);
+    this.undoTimer = new Countdown(opts.now);
+    this.endTimer = new Countdown(opts.now);
   }
 
   /** 開局後第一次送投影並開始計時 */
@@ -108,10 +127,67 @@ export class GameSession {
     this.stateVersion += 1;
     this.opts.onCommit?.(prev, action, r.state, this.stateVersion);
     this.history.record(prev, action, r.state);
+    if (prev.phase !== 'GAME_OVER' && r.state.phase === 'GAME_OVER') {
+      this.endedClock = this.gameClock();
+      this.endTimer.clear();
+    }
     this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
     this.events = [...this.events, ...r.events].slice(-LOG_KEEP);
     this.broadcast();
     this.armTimer();
+    if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {
+      const result = this.view(null).publicView.game?.result;
+      if (result) this.opts.onGameOver?.(result);
+    }
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 扣除暫停時間的時鐘：統計用的「現在」 */
+  private gameClock(): number {
+    const now = this.opts.now();
+    return now - this.pausedMs - (this.pausedAt === null ? 0 : now - this.pausedAt);
+  }
+
+  /** 暫停或繼續（§13.8）：凍結所有倒數；繼續時每個倒數至少補回 10 秒 */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    const now = this.opts.now();
+    this.paused = paused;
+    const timers = [this.decisionTimer, this.undoTimer, this.endTimer];
+    if (paused) {
+      this.pausedAt = now;
+      for (const t of timers) t.pause();
+    } else {
+      this.pausedMs += now - (this.pausedAt ?? now);
+      this.pausedAt = null;
+      for (const t of timers) t.resume(RESUME_MIN_MS);
+    }
+    this.broadcast();
+  }
+
+  /** 決策倒數的預計到期時間（暫停中為繼續後的估計）；沒有倒數時為 null */
+  get decisionEndsAt(): number | null {
+    return this.decisionTimer.endsAt;
+  }
+
+  /** 提前結束：開始 10 秒倒數，到期以 SYSTEM 寫入 END_GAME_EARLY（§13.9） */
+  startEndCountdown(): CommandResult {
+    if (this.state.phase === 'GAME_OVER')
+      return { ok: false, code: 'INVALID', message: '遊戲已經結束' };
+    if (this.endTimer.endsAt !== null)
+      return { ok: false, code: 'INVALID', message: '已經在倒數結束' };
+    this.endTimer.start(this.opts.endCountdownMs ?? END_COUNTDOWN_MS, () => {
+      this.dispatch({ type: 'END_GAME_EARLY' });
+    });
+    this.broadcast();
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  cancelEndCountdown(): CommandResult {
+    if (this.endTimer.endsAt === null)
+      return { ok: false, code: 'INVALID', message: '沒有進行中的結束倒數' };
+    this.endTimer.clear();
+    this.broadcast();
     return { ok: true, stateVersion: this.stateVersion };
   }
 
@@ -129,13 +205,11 @@ export class GameSession {
   /** 送出（或收回）撤銷請求；動作者逾時未回覆視為拒絕 */
   askUndo(req: GameSession['undoRequest']): void {
     this.undoRequest = req;
-    if (this.undoTimer) clearTimeout(this.undoTimer);
-    this.undoTimer = null;
+    this.undoTimer.clear();
     if (req)
-      this.undoTimer = setTimeout(() => {
-        this.undoTimer = null;
+      this.undoTimer.start(this.opts.undoTimeoutMs ?? 30_000, () => {
         if (this.undoRequest?.requestId === req.requestId) this.askUndo(null);
-      }, this.opts.undoTimeoutMs ?? 30_000);
+      });
     this.broadcast();
   }
 
@@ -195,9 +269,9 @@ export class GameSession {
       screenOnline: true,
       houseRules: s.houseRules,
       lobby: null,
-      game: toPublicGameView(s, { seats, hostId, now: this.opts.now() }),
+      game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
       log: eventsToLog(s, this.events, null).slice(-LOG_SHOW),
-      endCountdown: null,
+      endCountdown: this.endTimer.endsAt === null ? null : { endsAt: this.endTimer.endsAt },
       resumeWaiting: null,
       notices: this.opts.notices?.() ?? [],
     };
@@ -266,24 +340,23 @@ export class GameSession {
     if (!id) return;
     this.timerFor = id;
     const ms = this.opts.decisionTimeoutMs ?? this.state.houseRules.decisionTimeoutSec * 1000;
-    this.timer = setTimeout(() => {
-      this.timer = null;
+    this.decisionTimer.start(ms, () => {
       this.timerFor = null;
       this.dispatch({ type: 'TIMEOUT', decisionId: id });
-    }, ms);
+    });
+    if (this.paused) this.decisionTimer.pause();
   }
 
   stop(): void {
     if (this.verdictTimer) clearTimeout(this.verdictTimer);
-    if (this.undoTimer) clearTimeout(this.undoTimer);
     this.verdictTimer = null;
-    this.undoTimer = null;
+    this.undoTimer.clear();
+    this.endTimer.clear();
     this.clearDecisionTimer();
   }
 
   private clearDecisionTimer(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
+    this.decisionTimer.clear();
     this.timerFor = null;
   }
 }

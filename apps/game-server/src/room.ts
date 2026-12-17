@@ -64,8 +64,8 @@ export class Room {
   houseRules: HouseRulesConfig = DEFAULT_HOUSE_RULES;
   /** 大廳自選的角色（playerId → 角色），只在 roleMode 為 PICK 時有內容（§14） */
   readonly pickedRoles = new Map<string, RoleId>();
-  /** 開局前投影的版本：每次變動 +1。每一局的 stateVersion 另外從 0 開始 */
-  lobbyVersion = 0;
+  /** 大廳投影目前的版本；遊戲中的版本在 game.stateVersion */
+  viewVersion = 0;
   /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
   notices: Notice[] = [];
   private noticeSeq = 0;
@@ -73,6 +73,11 @@ export class Room {
   notice(kind: Notice['kind'], text: string, at: number): void {
     this.noticeSeq += 1;
     this.notices = [...this.notices, { seq: this.noticeSeq, kind, text, at }].slice(-NOTICE_KEEP);
+  }
+
+  /** 下一個投影版本：大廳與每一局共用同一串號碼，只增不減，客戶端才不會把新局當成舊訊息（§4.1） */
+  nextVersion(): number {
+    return Math.max(this.viewVersion, this.game?.stateVersion ?? 0) + 1;
   }
 
   get host(): Seat | undefined {

@@ -42,6 +42,8 @@ export const C2S_PAYLOADS = {
     transferHostTo: z.string().max(40).optional(),
   }),
   C2S_HOST_START_GAME: z.object({}),
+  /** 結算後回到大廳：保留座位、房規與已選角色，可換人、改設定後再開局 */
+  C2S_HOST_RETURN_LOBBY: z.object({}),
   C2S_HOST_RESUME_SAVE: z.object({ saveId: z.string().max(80) }),
   C2S_HOST_DISCARD_RESUME: z.object({}),
   C2S_HOST_SEAT_TAKEOVER: z.object({

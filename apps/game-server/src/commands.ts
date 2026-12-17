@@ -146,6 +146,8 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return updateLobby(ctx, payload as C2SPayload<'C2S_HOST_UPDATE_LOBBY'>);
     case 'C2S_HOST_START_GAME':
       return startGame(ctx);
+    case 'C2S_HOST_RETURN_LOBBY':
+      return returnToLobby(ctx);
     case 'C2S_ACTION':
       return inGame(ctx, (g, pid) => {
         const p = g.state.pending;
@@ -292,6 +294,18 @@ function startGame(ctx: CommandContext): CommandResult {
   return OK;
 }
 
+/** 結算後回到大廳：這一局已存檔並寫入戰績，座位、房規與已選角色都留著 */
+function returnToLobby(ctx: CommandContext): CommandResult {
+  const { room } = ctx;
+  if (!room.game) return invalid('已經在大廳');
+  if (room.game.state.phase !== 'GAME_OVER') return invalid('遊戲還沒結束');
+  room.game.stop();
+  room.viewVersion = room.nextVersion();
+  room.game = null;
+  ctx.lobbyChanged();
+  return OK;
+}
+
 /** RESUME_LOBBY：房主按「繼續」→ 讀快照＋重播，接續這一局（§13.1） */
 function resume(ctx: CommandContext, saveId: string): CommandResult {
   const { room, storage } = ctx;
@@ -301,7 +315,7 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
   room.resumeSaveId = null;
   room.game = ctx.newSession(r.state, r);
   room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始
-  return { ok: true, stateVersion: r.stateVersion };
+  return { ok: true, stateVersion: room.game.stateVersion };
 }
 
 /** PIN 錯誤計數：同一連線錯 5 次鎖 60 秒。回傳鎖定中的錯誤，未鎖定回 null */

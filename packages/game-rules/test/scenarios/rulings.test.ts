@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_HOUSE_RULES, type HouseRulesConfig } from '@tavern/protocol';
 import { applyAction, createGame } from '../../src/engine.ts';
 import { isRelicId, moveCard } from '../../src/cards-zone.ts';
-import { mk } from '../../src/frames.ts';
+import { damage, mk } from '../../src/frames.ts';
 import { checkInvariants } from '../../src/invariants.ts';
 import { push, run, withEvents } from '../../src/kernel.ts';
 import { drawTarot, resolveCard } from '../../src/ops/tarot.ts';
@@ -385,5 +385,51 @@ describe('P1-41 規則解讀情境（實作筆記 §4）', () => {
       expect(n).not.toBeNull();
       expect([1, 3, 7]).not.toContain(n);
     }
+  });
+
+  it('RUL-12 遺囑：活人、亡魂都不能主動使用，被拒後仍留在手上', () => {
+    const { s, a } = newGame(112);
+    const will =
+      Object.keys(s.items).find((k) => s.items[k]?.templateId === 'ITEM_38_LAST_WILL') ?? '';
+    moveCard(s, will, { zone: 'HAND_ITEM', playerId: a });
+    exec(s, turn('FREE_A', a));
+    expect(s.pending?.kind).toBe('FREE_ACTION');
+    for (const isGhost of [false, true]) {
+      P(s, a).isGhost = isGhost;
+      const r = applyAction(s, {
+        type: 'PLAYER_ACTION',
+        playerId: a,
+        action: { type: 'USE_ITEM', instanceId: will },
+      });
+      expect(r.error).toBe('這張道具不能主動使用');
+      expect(r.state.zones[will]).toEqual({ zone: 'HAND_ITEM', playerId: a });
+    }
+  });
+
+  it('RUL-12 遺囑：活人死亡時自動觸發，選 1 間酒館保留，其餘變回無主', () => {
+    const { s, a, b } = newGame(112);
+    clearHands(s);
+    const will =
+      Object.keys(s.items).find((k) => s.items[k]?.templateId === 'ITEM_38_LAST_WILL') ?? '';
+    moveCard(s, will, { zone: 'HAND_ITEM', playerId: a });
+    const [keep, lose] = Object.keys(s.taverns);
+    if (!keep || !lose) throw new Error('酒館不足');
+    for (const t of [keep, lose]) {
+      const tv = s.taverns[t];
+      if (tv) tv.ownerId = a;
+    }
+    const [other = ''] = giveItems(s, a, ['ITEM_25_SLING']);
+    exec(s, damage(a, 99, b, '測試'));
+    // 死亡時先自選 1 張道具棄掉：棄彈弓，留下遺囑
+    const dead = answer(s, [other]).state;
+    const r = req(dead);
+    expect(r?.kind).toBe('CHOOSE_TARGET_TILE');
+    expect(r?.responderPlayerId).toBe(a);
+    expect(r?.options.map((o) => o.id).sort()).toEqual([keep, lose].sort());
+    const { state } = answer(dead, [keep]);
+    expect(P(state, a).isGhost).toBe(true);
+    expect(state.taverns[keep]).toMatchObject({ ownerId: a, willProtected: true });
+    expect(state.taverns[lose]).toMatchObject({ ownerId: null, willProtected: false });
+    expect(state.zones[will]?.zone).toBe('ITEM_DISCARD');
   });
 });

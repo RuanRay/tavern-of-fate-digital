@@ -14,9 +14,9 @@ import {
 } from '@tavern/protocol';
 import { dispatch, type ConnData } from './commands.ts';
 import { Room, type Issued } from './room.ts';
-import { GameSession, type Viewer } from './session.ts';
+import { GameSession, type PauseInfo, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
-import { Recorder, findResumable, type Restored } from './saves.ts';
+import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
 import { HOST_GRACE_MS, actingHostId } from './takeover.ts';
@@ -188,6 +188,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     for (const sock of io.sockets.sockets.values()) sendResume(sock);
   };
   const newSession = (state: GameState, restored?: Restored) => {
+    const pausedMs = restored ? pauseAfterRestore(restored, now()) : 0;
     const recorder = storage
       ? new Recorder(
           storage,
@@ -195,6 +196,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           now,
           restored?.actionCount ?? 0,
           restored?.createdAt ?? now(),
+          restored ? { paused: true, pausedAt: now(), pausedMs } : undefined,
         )
       : null;
     // 開局或接續時先存一份快照，之後每個動作追加紀錄
@@ -228,7 +230,14 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
-      ...(restored ? { stateVersion: restored.stateVersion, pastEvents: restored.pastEvents } : {}),
+      ...(restored
+        ? {
+            stateVersion: restored.stateVersion,
+            pastEvents: restored.pastEvents,
+            startPaused: { pausedMs },
+          }
+        : {}),
+      ...(recorder ? { onPause: (p: PauseInfo) => recorder.setPause(state.gameId, p) } : {}),
       ...(recorder
         ? { onCommit: recorder.record.bind(recorder), onUndo: recorder.undo.bind(recorder) }
         : {}),

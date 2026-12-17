@@ -33,6 +33,15 @@ export const RESUME_MIN_MS = 10_000;
 /** 提前結束的取消倒數（§13.9） */
 export const END_COUNTDOWN_MS = 10_000;
 
+/** 暫停狀態（§13.8）：寫進存檔 meta */
+export interface PauseInfo {
+  paused: boolean;
+  /** 這次暫停的開始時間；未暫停時為 null */
+  pausedAt: number | null;
+  /** 之前累計的暫停時間（本局時間扣除，§13.12） */
+  pausedMs: number;
+}
+
 export interface ViewMsg {
   stateVersion: number;
   publicView: PublicView;
@@ -66,6 +75,10 @@ export interface SessionOptions {
   verdictWaitMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
   undoTimeoutMs?: number;
+  /** 以暫停狀態開始（還原存檔後一律暫停，§13.8）；pausedMs 為之前累計的暫停時間 */
+  startPaused?: { pausedMs: number };
+  /** 暫停或繼續時通知（寫進存檔 meta） */
+  onPause?: (pause: PauseInfo) => void;
   /** 送演出腳本給大螢幕；回傳是否有在線的大螢幕收到（沒有就不等待） */
   sendScript?: (msg: { scriptId: string; actions: VisualAction[] }) => boolean;
   /** 等大螢幕 C2S_SCRIPT_ACK 的上限（§11.4，預設 8 秒） */
@@ -131,6 +144,11 @@ export class GameSession {
     this.decisionTimer = new Countdown(opts.now);
     this.undoTimer = new Countdown(opts.now);
     this.endTimer = new Countdown(opts.now);
+    if (opts.startPaused) {
+      this.paused = true;
+      this.pausedAt = opts.now();
+      this.pausedMs = opts.startPaused.pausedMs;
+    }
   }
 
   /** 開局後第一次送投影並開始計時 */
@@ -222,7 +240,12 @@ export class GameSession {
       this.pausedAt = null;
       for (const t of timers) t.resume(RESUME_MIN_MS);
     }
+    this.opts.onPause?.(this.pauseInfo());
     this.broadcast();
+  }
+
+  pauseInfo(): PauseInfo {
+    return { paused: this.paused, pausedAt: this.pausedAt, pausedMs: this.pausedMs };
   }
 
   /** 決策倒數的預計到期時間（暫停中為繼續後的估計）；沒有倒數時為 null */

@@ -127,6 +127,13 @@ body {
   .sheet::backdrop {
     background: rgb(6 9 13 / 0.7);
   }
+  /* 手牌：可用的亮金框，其他變暗並寫明「其他時機」 */
+  .card {
+    @apply border-line bg-panel/40 text-muted flex min-h-24 w-full flex-col items-center justify-center gap-1 border p-2;
+  }
+  .card.usable {
+    @apply border-focus text-parchment;
+  }
   /* 底部分頁列 */
   .tabs {
     @apply border-line bg-stage sticky bottom-0 -mx-4 flex border-t;

@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { itemTemplate, MAJOR_BY_ID } from '@tavern/catalog';
+import type { PlayerAction, PrivateView } from '@tavern/protocol';
+import { mobileStrings as t } from '@tavern/ui-tokens';
+import { net, send } from '../connection.ts';
+import HoldButton from './HoldButton.vue';
+import SheetPanel from './SheetPanel.vue';
+
+const props = defineProps<{ me: PrivateView; paused: boolean }>();
+
+/** 可不可用與原因都由伺服器提供；不是自由行動時段時整份為 null */
+type Usable = { instanceId: string; usable: boolean; reason?: string };
+function status(list: Usable[] | undefined, id: string) {
+  const hit = list?.find((x) => x.instanceId === id);
+  if (props.paused) return { usable: false, reason: t.paused };
+  if (net.conn !== 'connected') return { usable: false, reason: t.notConnected };
+  return { usable: hit?.usable ?? false, reason: hit ? (hit.reason ?? '') : t.notFreeAction };
+}
+const items = computed(() =>
+  props.me.items.map(({ instanceId, templateId }) => {
+    const card = itemTemplate(templateId);
+    return {
+      id: instanceId,
+      kind: 'USE_ITEM' as const,
+      name: card.name,
+      tag: card.timingText ?? t.itemCategory[card.category],
+      lines: [card.text],
+      note: [t.rarity[card.rarity], t.itemCategory[card.category], card.timingText, card.targetText]
+        .filter(Boolean)
+        .join('・'),
+      flavor: card.flavor,
+      ...status(props.me.available?.items, instanceId),
+    };
+  }),
+);
+const majors = computed(() =>
+  props.me.majors.map(({ instanceId, templateId, orientation }) => {
+    const card = templateId ? MAJOR_BY_ID[templateId] : undefined;
+    const face =
+      card && orientation ? card[orientation === 'UPRIGHT' ? 'upright' : 'reversed'] : null;
+    return {
+      id: instanceId,
+      kind: 'PLAY_MAJOR' as const,
+      name: card?.name ?? t.faceDown,
+      tag: card ? t.revealed : '',
+      lines: face ? [t.named(face.name, face.text)] : [t.faceDownNote],
+      note: orientation && card ? t.orientation[orientation] : '',
+      flavor: '',
+      ...status(props.me.available?.majors, instanceId),
+    };
+  }),
+);
+
+/** 牌打出去或被拿走後，面板跟著關 */
+const openId = ref('');
+const open = computed(() => [...items.value, ...majors.value].find((c) => c.id === openId.value));
+const error = ref('');
+const busy = ref(false);
+function show(id: string) {
+  error.value = '';
+  openId.value = id;
+}
+async function use(type: 'USE_ITEM' | 'PLAY_MAJOR', instanceId: string) {
+  if (busy.value) return;
+  busy.value = true;
+  const action: PlayerAction = { type, instanceId };
+  const failed = await send('C2S_ACTION', action);
+  busy.value = false;
+  error.value = failed ?? '';
+  if (!failed) openId.value = '';
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4 py-4">
+    <template v-for="group in [items, majors]" :key="group === items ? 'items' : 'majors'">
+      <h2 class="title title-sm">
+        {{ group === items ? t.itemCount(items.length) : t.majorCount(majors.length) }}
+      </h2>
+      <p v-if="!group.length" class="text-muted text-center text-sm">{{ t.emptyHand }}</p>
+      <ul v-else class="grid grid-cols-2 gap-2">
+        <li v-for="c in group" :key="c.id">
+          <button class="card" :class="{ usable: c.usable }" @click="show(c.id)">
+            <span class="text-lg">{{ c.name }}</span>
+            <span v-if="c.tag" class="text-sm">{{ c.tag }}</span>
+            <span class="text-sm">{{ c.usable ? t.usableNow : t.locked }}</span>
+          </button>
+        </li>
+      </ul>
+    </template>
+
+    <SheetPanel v-if="open" :key="open.id" :title="open.name" @close="openId = ''">
+      <p v-if="open.note" class="text-gold text-sm">{{ open.note }}</p>
+      <p v-for="line in open.lines" :key="line" class="leading-7">{{ line }}</p>
+      <p v-if="open.flavor" class="text-muted text-sm leading-6">{{ open.flavor }}</p>
+      <div class="actions">
+        <HoldButton
+          v-if="open.kind === 'PLAY_MAJOR'"
+          class="btn-gem"
+          :disabled="!open.usable || busy"
+          @confirm="use('PLAY_MAJOR', open.id)"
+        >
+          {{ t.playMajor }}
+        </HoldButton>
+        <button
+          v-else
+          class="btn-gem"
+          :disabled="!open.usable || busy"
+          @click="use('USE_ITEM', open.id)"
+        >
+          {{ t.useItem }}
+        </button>
+        <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
+        <p v-else-if="open.reason" class="text-warn">{{ open.reason }}</p>
+      </div>
+    </SheetPanel>
+  </div>
+</template>

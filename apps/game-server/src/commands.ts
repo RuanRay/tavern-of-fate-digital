@@ -19,6 +19,7 @@ import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
 import { claimTakeover, startTakeover, verdict } from './takeover.ts';
+import { requestUndo, respondUndo } from './undo.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
 export const PIN_MAX_FAILS = 5;
@@ -151,6 +152,10 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
         pinFailed(ctx, m),
       );
     }
+    case 'C2S_HOST_UNDO':
+      return requestUndo(ctx);
+    case 'C2S_UNDO_RESPONSE':
+      return respondUndo(ctx, payload as C2SPayload<'C2S_UNDO_RESPONSE'>);
     case 'C2S_HOST_DUEL_VERDICT':
       return verdict(ctx, payload as C2SPayload<'C2S_HOST_DUEL_VERDICT'>);
     case 'C2S_DUEL_REPORT':

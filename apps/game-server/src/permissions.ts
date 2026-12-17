@@ -44,6 +44,8 @@ export const PERMISSIONS: Record<C2SEventName, readonly Role[]> = {
   C2S_HOST_PAUSE: ['HOST'],
   C2S_HOST_END_GAME: ['HOST'],
   C2S_HOST_UNDO: ['HOST'],
+  // 動作者本人同意；動作者離線時由房主決定。是否為該請求的回覆者由 undo.ts 判斷
+  C2S_UNDO_RESPONSE: ['SEATED'],
   C2S_BUG_REPORT: ['ANY'],
   C2S_SCREEN_SNAPSHOT: ['SCREEN'],
   C2S_HOST_SET_AUDIO: ['HOST', 'SCREEN'],

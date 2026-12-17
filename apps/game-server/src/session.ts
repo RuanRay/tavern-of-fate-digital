@@ -16,6 +16,7 @@ import {
   type SeatRuntime,
 } from '@tavern/game-rules';
 import type { CommandResult, PrivateView, PublicView } from '@tavern/protocol';
+import { UndoHistory } from './undo-history.ts';
 
 export interface ViewMsg {
   stateVersion: number;
@@ -41,6 +42,10 @@ export interface SessionOptions {
   decisionTimeoutMs?: number;
   /** 目前代行房主職權的玩家（房主離線超過 30 秒時為暫代者，§13.3）；不給時為房主 */
   actingHostId?: () => string;
+  /** 從舊版存檔遷移而來：遷移後的第一步不能撤銷（§13.10） */
+  migrated?: boolean;
+  /** 撤銷後通知存檔（移除最後一筆動作紀錄並重存快照） */
+  onUndo?: (state: GameState, version: number) => void;
   /** 還原存檔時從這個版本接續 */
   stateVersion?: number;
   /** 每次狀態成功改變後呼叫（存檔用）；在送投影之前 */
@@ -62,6 +67,9 @@ export class GameSession {
   private events: GameEvent[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private timerFor: string | null = null;
+  readonly history: UndoHistory;
+  /** 等待動作者（或房主）同意的撤銷請求 */
+  undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
   constructor(
     state: GameState,
@@ -69,6 +77,7 @@ export class GameSession {
   ) {
     this.state = state;
     this.stateVersion = opts.stateVersion ?? 0;
+    this.history = new UndoHistory(state, opts.migrated ?? false);
   }
 
   /** 開局後第一次送投影並開始計時 */
@@ -89,10 +98,32 @@ export class GameSession {
     this.state = r.state;
     this.stateVersion += 1;
     this.opts.onCommit?.(prev, action, r.state, this.stateVersion);
+    this.history.record(prev, action, r.state);
+    this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
     this.events = [...this.events, ...r.events].slice(-LOG_KEEP);
     this.broadcast();
     this.armTimer();
     return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  /** 撤銷上一步：從快照重播，版本照樣往前（客戶端只認更新的版本） */
+  undo(): CommandResult {
+    this.state = this.history.rewind();
+    this.stateVersion += 1;
+    this.undoRequest = null;
+    this.opts.onUndo?.(this.state, this.stateVersion);
+    this.broadcast();
+    this.armTimer();
+    return { ok: true, stateVersion: this.stateVersion };
+  }
+
+  askUndo(req: GameSession['undoRequest']): void {
+    this.undoRequest = req;
+    this.broadcast();
+  }
+
+  isOnline(playerId: string): boolean {
+    return this.opts.seats()[playerId]?.connected ?? false;
   }
 
   private hostId(): string {
@@ -152,6 +183,10 @@ export class GameSession {
           }
         : null,
       duelVerdict: verdict,
+      undoRequest:
+        this.undoRequest?.responderId === viewer
+          ? { requestId: this.undoRequest.requestId, actionText: this.undoRequest.actionText }
+          : null,
     };
     return { stateVersion: this.stateVersion, publicView, privateView };
   }

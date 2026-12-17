@@ -203,7 +203,9 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
       ...(restored ? { stateVersion: restored.stateVersion } : {}),
-      ...(recorder ? { onCommit: recorder.record.bind(recorder) } : {}),
+      ...(recorder
+        ? { onCommit: recorder.record.bind(recorder), onUndo: recorder.undo.bind(recorder) }
+        : {}),
     });
   };
 

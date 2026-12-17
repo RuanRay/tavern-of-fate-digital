@@ -6,7 +6,6 @@
 import {
   applyAction,
   duelAdjudicator,
-  eventsToLog,
   findLeaks,
   toPrivateGamePart,
   toPublicGameView,
@@ -17,6 +16,7 @@ import {
 } from '@tavern/game-rules';
 import type { CommandResult, GameResult, Notice, PrivateView, PublicView } from '@tavern/protocol';
 import { Countdown } from './countdown.ts';
+import { GameLog } from './game-log.ts';
 import { UndoHistory } from './undo-history.ts';
 
 /** 暫停後繼續時，每個倒數至少補回的時間（§13.8） */
@@ -66,14 +66,19 @@ export interface SessionOptions {
   /** 還原存檔時從這個版本接續 */
   stateVersion?: number;
   /** 每次狀態成功改變後呼叫（存檔用）；在送投影之前 */
-  onCommit?: (prev: GameState, action: EngineAction, next: GameState, version: number) => void;
+  onCommit?: (
+    prev: GameState,
+    action: EngineAction,
+    next: GameState,
+    version: number,
+    events: GameEvent[],
+  ) => void;
+  /** 接續存檔時，之前每個動作產生的事件（重建紀錄，§12.6） */
+  pastEvents?: GameEvent[][];
   /** 投影函式；只有外洩測試會替換 */
   project?: (s: GameSession, viewer: string | null) => ViewMsg;
   log?: (msg: string) => void;
 }
-
-const LOG_KEEP = 200;
-const LOG_SHOW = 50;
 
 export class GameSession {
   state: GameState;
@@ -81,7 +86,7 @@ export class GameSession {
   /** 暫停本身由 P2-20 實作；這裡只負責暫停時拒絕動作 */
   paused = false;
   leaks = 0;
-  private events: GameEvent[] = [];
+  private readonly log = new GameLog();
   private readonly decisionTimer: Countdown;
   private timerFor: string | null = null;
   private readonly undoTimer: Countdown;
@@ -103,6 +108,7 @@ export class GameSession {
     this.state = state;
     this.stateVersion = opts.stateVersion ?? 0;
     this.history = new UndoHistory(state, opts.migrated ?? false);
+    for (const ev of opts.pastEvents ?? []) this.log.add(state, ev);
     this.decisionTimer = new Countdown(opts.now);
     this.undoTimer = new Countdown(opts.now);
     this.endTimer = new Countdown(opts.now);
@@ -125,14 +131,14 @@ export class GameSession {
     const prev = this.state;
     this.state = r.state;
     this.stateVersion += 1;
-    this.opts.onCommit?.(prev, action, r.state, this.stateVersion);
+    this.opts.onCommit?.(prev, action, r.state, this.stateVersion, r.events);
     this.history.record(prev, action, r.state);
     if (prev.phase !== 'GAME_OVER' && r.state.phase === 'GAME_OVER') {
       this.endedClock = this.gameClock();
       this.endTimer.clear();
     }
     this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
-    this.events = [...this.events, ...r.events].slice(-LOG_KEEP);
+    this.log.add(r.state, r.events);
     this.broadcast();
     this.armTimer();
     if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {
@@ -194,6 +200,7 @@ export class GameSession {
   /** 撤銷上一步：從快照重播，版本照樣往前（客戶端只認更新的版本） */
   undo(): CommandResult {
     this.state = this.history.rewind();
+    this.log.dropLast();
     this.stateVersion += 1;
     this.undoRequest = null;
     this.opts.onUndo?.(this.state, this.stateVersion);
@@ -270,7 +277,7 @@ export class GameSession {
       houseRules: s.houseRules,
       lobby: null,
       game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
-      log: eventsToLog(s, this.events, null).slice(-LOG_SHOW),
+      log: this.log.publicLog(),
       endCountdown: this.endTimer.endsAt === null ? null : { endsAt: this.endTimer.endsAt },
       resumeWaiting: null,
       notices: this.opts.notices?.() ?? [],
@@ -288,7 +295,7 @@ export class GameSession {
       // 房主離線超過寬限時間時，暫代者拿到房主的身分與面板（§13.3）
       isHost: viewer === hostId,
       ...toPrivateGamePart(s, viewer),
-      log: eventsToLog(s, this.events, viewer).slice(-LOG_SHOW),
+      log: this.log.privateLog(viewer),
       host:
         viewer === hostId
           ? {

@@ -219,7 +219,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
-      ...(restored ? { stateVersion: restored.stateVersion } : {}),
+      ...(restored ? { stateVersion: restored.stateVersion, pastEvents: restored.pastEvents } : {}),
       ...(recorder
         ? { onCommit: recorder.record.bind(recorder), onUndo: recorder.undo.bind(recorder) }
         : {}),

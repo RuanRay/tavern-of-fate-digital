@@ -222,7 +222,7 @@ describe('P2-05 撤銷上一步', () => {
       migrated: true,
     });
     room.game = session;
-    const ctx = { room, conn: { playerId: 'p1' } };
+    const ctx = { room, conn: { playerId: 'p1' }, now: () => 0 };
     expect(requestUndo(ctx)).toMatchObject({ message: '沒有可撤銷的動作' });
     const rand = makeRand(5);
     const first = randomAction(session.state, rand);

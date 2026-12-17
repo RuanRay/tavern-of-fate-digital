@@ -7,6 +7,16 @@ import type { Room } from './room.ts';
 export interface UndoContext {
   room: Room;
   conn: { playerId: string | null };
+  now: () => number;
+}
+
+/** 撤銷並在大螢幕公告「房主撤銷了：……」（§13.6） */
+function undoAndAnnounce(ctx: UndoContext, actorId: string, text: string): CommandResult {
+  const g = ctx.room.game;
+  if (!g) return invalid('遊戲尚未開始');
+  const who = ctx.room.byPlayerId(actorId)?.nickname ?? actorId;
+  ctx.room.notice('UNDO', `房主撤銷了：${who} 的${text}`, ctx.now());
+  return g.undo();
 }
 
 const invalid = (message: string): CommandResult => ({ ok: false, code: 'INVALID', message });
@@ -18,7 +28,8 @@ export function requestUndo(ctx: UndoContext): CommandResult {
   if (!g || !hostId) return invalid('遊戲尚未開始');
   const t = g.history.target(g.state);
   if (typeof t === 'string') return invalid(t);
-  if (t.actorId === hostId || !g.isOnline(t.actorId)) return g.undo();
+  if (t.actorId === hostId || !g.isOnline(t.actorId))
+    return undoAndAnnounce(ctx, t.actorId, t.text);
   g.askUndo({ requestId: randomUUID().slice(0, 8), responderId: t.actorId, actionText: t.text });
   return { ok: true, stateVersion: g.stateVersion };
 }
@@ -30,7 +41,7 @@ export function respondUndo(ctx: UndoContext, p: C2SPayload<'C2S_UNDO_RESPONSE'>
     return { ok: false, code: 'STALE', message: '這個請求已經過期' };
   if (req.responderId !== ctx.conn.playerId)
     return { ok: false, code: 'FORBIDDEN', message: '這不是給你的請求' };
-  if (p.accept) return g.undo();
+  if (p.accept) return undoAndAnnounce(ctx, req.responderId, req.actionText);
   g.askUndo(null);
   return { ok: true, stateVersion: g.stateVersion };
 }

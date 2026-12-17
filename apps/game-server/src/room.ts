@@ -4,7 +4,11 @@
  * 檔案 I/O 一律留給 storage 模組（P2-16）。
  */
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+import type { Notice } from '@tavern/protocol';
 import type { GameSession } from './session.ts';
+
+/** 大螢幕保留的公告則數 */
+const NOTICE_KEEP = 5;
 
 export const MAX_SEATS = 6;
 
@@ -51,6 +55,14 @@ export class Room {
   hostOfflineSince: number | null = null;
   /** 房主離線已超過寬限時間：需要房主的操作改由暫代者處理 */
   hostDelegating = false;
+  /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
+  notices: Notice[] = [];
+  private noticeSeq = 0;
+
+  notice(kind: Notice['kind'], text: string, at: number): void {
+    this.noticeSeq += 1;
+    this.notices = [...this.notices, { seq: this.noticeSeq, kind, text, at }].slice(-NOTICE_KEEP);
+  }
 
   get host(): Seat | undefined {
     return this.seats.find((s) => s.isHost);

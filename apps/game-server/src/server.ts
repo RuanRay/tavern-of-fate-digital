@@ -39,6 +39,10 @@ export interface GameServerOptions {
   decisionTimeoutMs?: number;
   /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
   hostGraceMs?: number;
+  /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
+  verdictWaitMs?: number;
+  /** 撤銷請求的回覆期限；測試可縮短 */
+  undoTimeoutMs?: number;
   /** 網卡候選；測試可替換，不給時列舉本機網卡 */
   lanCandidates?: LanCandidate[];
   /** 指定埠被占用時往後試幾個埠（§16.5）；預設 10，埠 0 不需要 */
@@ -142,6 +146,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     game: null,
     log: [],
     endCountdown: null,
+    notices: room.notices,
     resumeWaiting: room.seats.map((s) => ({
       seatIndex: s.seatIndex,
       nickname: s.nickname,
@@ -166,9 +171,13 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (!isOnline)
       graceTimer = setTimeout(() => {
         room.hostDelegating = true;
+        const acting = room.byPlayerId(actingHostId(room, online));
+        if (acting && !acting.isHost)
+          room.notice('HOST_DELEGATE', `由 ${acting.nickname} 暫代房主`, now());
         room.game?.broadcast();
+        resumeChanged();
       }, hostGrace);
-    room.game?.broadcast();
+    room.game?.broadcast(); // 房主回來：暫代者收回房主面板
   };
   const resumeChanged = () => {
     for (const sock of io.sockets.sockets.values()) sendResume(sock);
@@ -199,6 +208,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         ),
       now,
       actingHostId: () => actingHostId(room, online),
+      notices: () => room.notices,
+      notify: (kind, text) => room.notice(kind, text, now()),
+      ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
+      ...(options.undoTimeoutMs === undefined ? {} : { undoTimeoutMs: options.undoTimeoutMs }),
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),
       log: (msg) => console.error(msg),
@@ -245,6 +258,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       if (!data.playerId) return;
       resumeChanged();
       hostPresence();
+      room.game?.broadcast(); // 離線標記；也讓對決的伺服器擲骰計時重新判斷
     });
 
     const revokeSeat = (playerId: string) => {
@@ -273,6 +287,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendSaveList,
           revokeSeat,
           sendTakeoverCode,
+          actingHostId: () => actingHostId(room, online),
         },
         event,
         args[0],

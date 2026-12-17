@@ -15,7 +15,7 @@ import {
   type GameState,
   type SeatRuntime,
 } from '@tavern/game-rules';
-import type { CommandResult, PrivateView, PublicView } from '@tavern/protocol';
+import type { CommandResult, Notice, PrivateView, PublicView } from '@tavern/protocol';
 import { UndoHistory } from './undo-history.ts';
 
 export interface ViewMsg {
@@ -42,6 +42,13 @@ export interface SessionOptions {
   decisionTimeoutMs?: number;
   /** 目前代行房主職權的玩家（房主離線超過 30 秒時為暫代者，§13.3）；不給時為房主 */
   actingHostId?: () => string;
+  /** 伺服器公告（公開投影帶出）與新增公告 */
+  notices?: () => Notice[];
+  notify?: (kind: Notice['kind'], text: string) => void;
+  /** 沒有在線的非當事人可裁決時，等多久由伺服器擲 D8（§10.4，預設 30 秒） */
+  verdictWaitMs?: number;
+  /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
+  undoTimeoutMs?: number;
   /** 從舊版存檔遷移而來：遷移後的第一步不能撤銷（§13.10） */
   migrated?: boolean;
   /** 撤銷後通知存檔（移除最後一筆動作紀錄並重存快照） */
@@ -68,6 +75,8 @@ export class GameSession {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private timerFor: string | null = null;
   readonly history: UndoHistory;
+  private verdictTimer: ReturnType<typeof setTimeout> | null = null;
+  private undoTimer: ReturnType<typeof setTimeout> | null = null;
   /** 等待動作者（或房主）同意的撤銷請求 */
   undoRequest: { requestId: string; responderId: string; actionText: string } | null = null;
 
@@ -117,9 +126,44 @@ export class GameSession {
     return { ok: true, stateVersion: this.stateVersion };
   }
 
+  /** 送出（或收回）撤銷請求；動作者逾時未回覆視為拒絕 */
   askUndo(req: GameSession['undoRequest']): void {
     this.undoRequest = req;
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    this.undoTimer = null;
+    if (req)
+      this.undoTimer = setTimeout(() => {
+        this.undoTimer = null;
+        if (this.undoRequest?.requestId === req.requestId) this.askUndo(null);
+      }, this.opts.undoTimeoutMs ?? 30_000);
     this.broadcast();
+  }
+
+  /**
+   * §10.4：需要裁決但沒有任何在線的非當事人（含暫代房主）時，等待後由伺服器擲 D8。
+   * 每次送投影時重新判斷（上下線都會觸發 broadcast）。
+   */
+  private armVerdict(): void {
+    const d = this.state.duel;
+    const stuck =
+      !this.paused &&
+      d?.stage === 'VERDICT' &&
+      !this.state.turnOrder.some(
+        (id) => id !== d.attackerId && id !== d.defenderId && this.isOnline(id),
+      );
+    if (!stuck || !d) {
+      if (this.verdictTimer) clearTimeout(this.verdictTimer);
+      this.verdictTimer = null;
+      return;
+    }
+    if (this.verdictTimer) return;
+    const { duelId } = d;
+    this.verdictTimer = setTimeout(() => {
+      this.verdictTimer = null;
+      if (this.state.duel?.duelId !== duelId || this.state.duel.stage !== 'VERDICT') return;
+      this.opts.notify?.('AUTO_VERDICT', '沒有可裁決的在線玩家，由伺服器擲 D8 決定');
+      this.dispatch({ type: 'DUEL_VERDICT', duelId, winner: 'RANDOM' });
+    }, this.opts.verdictWaitMs ?? 30_000);
   }
 
   isOnline(playerId: string): boolean {
@@ -155,6 +199,7 @@ export class GameSession {
       log: eventsToLog(s, this.events, null).slice(-LOG_SHOW),
       endCountdown: null,
       resumeWaiting: null,
+      notices: this.opts.notices?.() ?? [],
     };
     const p = viewer ? s.players[viewer] : undefined;
     if (!viewer || !p) return { stateVersion: this.stateVersion, publicView };
@@ -166,22 +211,24 @@ export class GameSession {
     const privateView: PrivateView = {
       playerId: viewer,
       seatIndex: p.seatIndex,
-      isHost: p.isHost,
+      // 房主離線超過寬限時間時，暫代者拿到房主的身分與面板（§13.3）
+      isHost: viewer === hostId,
       ...toPrivateGamePart(s, viewer),
       log: eventsToLog(s, this.events, viewer).slice(-LOG_SHOW),
-      host: p.isHost
-        ? {
-            joinRequests: [],
-            duelVerdict: verdict,
-            seatStatus: s.turnOrder.map((id) => ({
-              seatIndex: s.players[id]?.seatIndex ?? 0,
-              playerId: id,
-              nickname: s.players[id]?.nickname ?? id,
-              connected: seats[id]?.connected ?? false,
-              bot: seats[id]?.bot ?? false,
-            })),
-          }
-        : null,
+      host:
+        viewer === hostId
+          ? {
+              joinRequests: [],
+              duelVerdict: verdict,
+              seatStatus: s.turnOrder.map((id) => ({
+                seatIndex: s.players[id]?.seatIndex ?? 0,
+                playerId: id,
+                nickname: s.players[id]?.nickname ?? id,
+                connected: seats[id]?.connected ?? false,
+                bot: seats[id]?.bot ?? false,
+              })),
+            }
+          : null,
       duelVerdict: verdict,
       undoRequest:
         this.undoRequest?.responderId === viewer
@@ -207,6 +254,7 @@ export class GameSession {
 
   broadcast(): void {
     for (const v of this.opts.viewers()) this.sendTo(v);
+    this.armVerdict();
   }
 
   /** 待決的決策換了就重新計時；到期送引擎的逾時動作（SC-20：以 decisionId 判斷是否過期） */
@@ -214,7 +262,7 @@ export class GameSession {
     const p = this.state.pending;
     const id = p?.kind === 'DECISION' ? p.request.decisionId : null;
     if (id === this.timerFor) return;
-    this.stop();
+    this.clearDecisionTimer();
     if (!id) return;
     this.timerFor = id;
     const ms = this.opts.decisionTimeoutMs ?? this.state.houseRules.decisionTimeoutSec * 1000;
@@ -226,6 +274,14 @@ export class GameSession {
   }
 
   stop(): void {
+    if (this.verdictTimer) clearTimeout(this.verdictTimer);
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    this.verdictTimer = null;
+    this.undoTimer = null;
+    this.clearDecisionTimer();
+  }
+
+  private clearDecisionTimer(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.timerFor = null;

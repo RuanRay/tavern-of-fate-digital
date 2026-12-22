@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, send, setRoleSeen } from './connection.ts';
+import DecisionPanel from './views/DecisionPanel.vue';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import MainView from './views/MainView.vue';
@@ -22,6 +23,19 @@ const player = computed(() => net.view?.game?.players.find((p) => p.id === net.m
 const inMain = computed(
   () => !!net.me && !needAge.value && !!net.view?.game && !!player.value && net.roleSeen,
 );
+
+/** 伺服器要我回答的決策；回答或逾時後，下一份投影就沒有它了 */
+const decision = computed(() => {
+  const d = net.view?.game && !needAge.value ? net.me?.decision : null;
+  return d && d.decisionId !== net.closedDecision ? d : null;
+});
+const proxyFor = computed(() => {
+  const d = decision.value;
+  if (!d || d.subjectPlayerId === d.responderPlayerId) return '';
+  return net.view?.game?.players.find((p) => p.id === d.subjectPlayerId)?.nickname ?? '';
+});
+const answer = (decisionId: string, optionIds: string[]) =>
+  send('C2S_DECISION_RESPONSE', { decisionId, choice: { optionIds } });
 
 const error = ref('');
 async function goSober() {
@@ -88,6 +102,16 @@ async function goSober() {
         <button class="btn-gem self-center" @click="setRoleSeen(true)">{{ t.enterGame }}</button>
       </template>
       <p v-else class="m-auto">{{ t.lookUp }}</p>
+      <DecisionPanel
+        v-if="decision"
+        :key="decision.decisionId"
+        :decision="decision"
+        :offset="net.clockOffset"
+        :paused="net.view.paused"
+        :online="net.conn === 'connected'"
+        :proxy-for="proxyFor"
+        :submit="(ids: string[]) => answer(decision?.decisionId ?? '', ids)"
+      />
     </template>
   </div>
 </template>

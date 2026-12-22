@@ -179,4 +179,31 @@ export const mobileStrings = {
   undoAsk: (action: string) => `房主想撤銷你的動作「${action}」，同意嗎？`,
   accept: '同意',
   refuse: '拒絕',
+
+  decisionTitle: (kind: string) =>
+    (
+      ({
+        TAROT_ORIENTATION: '塔羅轉向',
+        CHOOSE_CARDS: '選牌',
+        CHOOSE_TARGET_PLAYER: '選擇玩家',
+        CHOOSE_TARGET_TILE: '選擇格子',
+        CHOOSE_OPTION: '選擇',
+        BUY_TAVERN: '買酒館',
+        BLACK_MARKET_BUY: '黑市',
+        PAY_TO_PASS: '過路付費',
+        CASINO_BET: '賭場押注',
+        DICE_ITEM_WINDOW: '骰子道具',
+        REACTION_ITEM_WINDOW: '反應道具',
+        DISCARD_TO_LIMIT: '棄牌',
+      }) as Record<string, string>
+    )[kind] ?? '請選擇',
+  secondsLeft: (s: number) => `${s} 秒`,
+  proxyFor: (name: string) => `斷片代理中：你正在替 ${name} 做決定`,
+  pickCount: (min: number, max: number, n: number) =>
+    `${min === max ? `選 ${max} 個` : `選 ${min}～${max} 個`}（已選 ${n}）`,
+  noOptions: '無可選項',
+  excluded: '不能選的目標',
+  submitChoice: '確認',
+  answered: '已送出',
+  autoResolved: '已由系統代行',
 } as const;

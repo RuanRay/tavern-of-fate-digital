@@ -198,7 +198,18 @@ export const mobileStrings = {
       }) as Record<string, string>
     )[kind] ?? '請選擇',
   secondsLeft: (s: number) => `${s} 秒`,
-  proxyFor: (name: string) => `斷片代理中：你正在替 ${name} 做決定`,
+  proxyFor: (seat: number, name: string, role: string) =>
+    `代理中：你正在替 ${seat} 號 ${name}${role ? `（${role}）` : ''}做決定`,
+  proxyStats: (hp: number, crystals: number, relic: string) =>
+    `對方生命 ${hp}・晶石 ${crystals}${relic ? `・聖物 ${relic}` : ''}`,
+  yourself: (label: string) => `${label}（你自己）`,
+  confirmProxy: (name: string) => `確認代表 ${name} 執行此選擇？`,
+  holdToPeek: '按住看牌',
+  peekWarning: '確認身旁沒人在看；放開就蓋回去',
+  maskedOption: { KEEP: '不轉', ROTATE: '轉 180 度' } as Record<string, string>,
+  nthCard: (n: number) => `第 ${n} 張`,
+  faceNow: (o: string) => `目前朝向（${o}）`,
+  faceFlipped: (o: string) => `轉 180° 後（${o}）`,
   pickCount: (min: number, max: number, n: number) =>
     `${min === max ? `選 ${max} 個` : `選 ${min}～${max} 個`}（已選 ${n}）`,
   noOptions: '無可選項',

@@ -167,6 +167,21 @@ describe('P2-02 動作處理管線', () => {
     expect(r).toMatchObject({ ok: false, code: 'STALE' });
   });
 
+  it('決策投影帶到期時間；暫停後繼續會順延', async () => {
+    const players = await startTable({ decisionTimeoutMs: 20_000 });
+    const before = Date.now();
+    await drive(players, () => game().state.pending?.kind === 'DECISION');
+    const mine = () =>
+      players.map((p) => p.last?.privateView?.decision).find((d) => d) ?? undefined;
+    const endsAt = mine()?.endsAt ?? 0;
+    expect(endsAt).toBe(game().decisionEndsAt);
+    expect(endsAt).toBeGreaterThanOrEqual(before + 20_000);
+    game().setPaused(true);
+    await new Promise((r) => setTimeout(r, 50));
+    game().setPaused(false);
+    await until(() => (mine()?.endsAt ?? 0) > endsAt);
+  });
+
   it('A4 決策逾時（1 秒）後自動代行，遊戲繼續', async () => {
     const players = await startTable({ decisionTimeoutMs: 1000 });
     await drive(players, () => game().state.pending?.kind === 'DECISION');

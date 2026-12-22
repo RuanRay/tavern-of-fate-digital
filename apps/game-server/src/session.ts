@@ -158,8 +158,8 @@ export class GameSession {
 
   /** 開局後第一次送投影並開始計時 */
   start(): void {
-    this.broadcast();
     this.armTimer();
+    this.broadcast();
   }
 
   /** 唯一改狀態的入口：成功時版本 +1、送出投影、重設決策計時 */
@@ -182,8 +182,8 @@ export class GameSession {
     this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
     this.log.add(r.state, r.events);
     this.playScript(r.events);
+    this.armTimer(); // 先計時再送投影，投影才帶得到新決策的到期時間
     this.broadcast();
-    this.armTimer();
     if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {
       const result = this.view(null).publicView.game?.result;
       if (result) this.opts.onGameOver?.(result);
@@ -317,8 +317,8 @@ export class GameSession {
     this.stateVersion += 1;
     this.undoRequest = null;
     this.opts.onUndo?.(this.state, this.stateVersion);
-    this.broadcast();
     this.armTimer();
+    this.broadcast();
     return { ok: true, stateVersion: this.stateVersion };
   }
 
@@ -403,12 +403,14 @@ export class GameSession {
       d && this.adjudicator() === viewer
         ? { duelId: d.duelId, attackerId: d.attackerId, defenderId: d.defenderId }
         : null;
+    const part = toPrivateGamePart(s, viewer);
     const privateView: PrivateView = {
       playerId: viewer,
       seatIndex: p.seatIndex,
       // 房主離線超過寬限時間時，暫代者拿到房主的身分與面板（§13.3）
       isHost: viewer === hostId,
-      ...toPrivateGamePart(s, viewer),
+      ...part,
+      decision: part.decision && { ...part.decision, endsAt: this.decisionTimer.endsAt },
       log: this.log.privateLog(viewer),
       host:
         viewer === hostId

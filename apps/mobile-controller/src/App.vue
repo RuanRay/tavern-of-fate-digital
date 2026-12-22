@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, send, setRoleSeen } from './connection.ts';
 import DecisionPanel from './views/DecisionPanel.vue';
@@ -29,10 +30,19 @@ const decision = computed(() => {
   const d = net.view?.game && !needAge.value ? net.me?.decision : null;
   return d && d.decisionId !== net.closedDecision ? d : null;
 });
-const proxyFor = computed(() => {
+const proxy = computed(() => {
   const d = decision.value;
-  if (!d || d.subjectPlayerId === d.responderPlayerId) return '';
-  return net.view?.game?.players.find((p) => p.id === d.subjectPlayerId)?.nickname ?? '';
+  if (!d || d.subjectPlayerId === d.responderPlayerId) return null;
+  const p = net.view?.game?.players.find((x) => x.id === d.subjectPlayerId);
+  if (!p) return null;
+  return {
+    seat: p.seatIndex + 1,
+    name: p.nickname,
+    role: p.roleId ? ROLE_BY_ID[p.roleId].name : '',
+    hp: p.hp,
+    crystals: p.crystals,
+    relic: p.relic ? RELIC_BY_ID[p.relic.relicId].name : '',
+  };
 });
 const answer = (decisionId: string, optionIds: string[]) =>
   send('C2S_DECISION_RESPONSE', { decisionId, choice: { optionIds } });
@@ -109,7 +119,7 @@ async function goSober() {
         :offset="net.clockOffset"
         :paused="net.view.paused"
         :online="net.conn === 'connected'"
-        :proxy-for="proxyFor"
+        :proxy="proxy"
         :submit="(ids: string[]) => answer(decision?.decisionId ?? '', ids)"
       />
     </template>

@@ -21,7 +21,7 @@ const render = (decision: DecisionRequest) =>
       offset: 0,
       paused: false,
       online: true,
-      proxyFor: '',
+      proxy: null,
       submit: () => Promise.resolve(null),
     }),
   );
@@ -34,9 +34,13 @@ describe('P2-09 決策面板', () => {
     expect(html).toContain(t.decisionTitle(kind));
     expect(html).toContain(d.prompt);
     expect(d.options.length).toBeGreaterThan(0);
-    for (const o of d.options) expect(html).toContain(o.label);
-    const confirm = d.pick.min === 1 && d.pick.max === 1 ? 0 : 1;
-    expect(buttons(html)).toHaveLength(d.options.length + confirm);
+    // 偷看的決策按住前不顯示牌名（P2-10），多一顆「按住看牌」與確認
+    for (const o of d.options)
+      if (d.peek) expect(html).not.toContain(o.label);
+      else expect(html).toContain(o.label);
+    const single = !d.peek && d.pick.min === 1 && d.pick.max === 1;
+    const extra = (single ? 0 : 1) + (d.peek ? 1 : 0);
+    expect(buttons(html)).toHaveLength(d.options.length + extra);
   });
 
   it('A1 高代價選項要長按；未知的 kind 顯示通用清單', async () => {

@@ -45,6 +45,8 @@ export interface DecisionRequest {
   excluded?: { id: string; reason: string }[];
   defaultOptionId: string;
   timeoutMs: number | null;
+  /** 逾時代行的時刻（伺服器時鐘，毫秒）；由伺服器填入。客戶端以 S2C_SERVER_INFO.serverTime 校正時差 */
+  endsAt?: number | null;
   /** 偷看：手機先顯示防窺遮罩（規格書 §12.3） */
   peek?: boolean;
   /** 公開決策：大螢幕可顯示倒數；私下決策只顯示「命運流轉中」 */

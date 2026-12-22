@@ -24,6 +24,7 @@ declare global {
     /** 只在網址帶 ?fixture 時提供：端對端測試直接送投影進來、讀取送出的指令 */
     __tavernView?: (msg: ViewMsg) => void;
     __tavernSent?: { event: string; payload: unknown }[];
+    __tavernClose?: (decisionId: string) => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -37,6 +38,10 @@ export const net = reactive({
   /** 這個座位已確認年滿 18 歲；換座位（新 token）要重新確認 */
   adult: isAdult(),
   roleSeen: localStorage.getItem(ROLE_SEEN) === seatKey(),
+  /** 伺服器時鐘減手機時鐘，倒數用 */
+  clockOffset: 0,
+  /** 伺服器說已經關閉的決策 */
+  closedDecision: '',
 });
 
 function seatKey(): string {
@@ -67,7 +72,14 @@ const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
   },
 });
 socket.on('connect', () => (version = -1));
-socket.on('S2C_SERVER_INFO', () => (net.conn = 'connected'));
+socket.on('S2C_SERVER_INFO', ({ serverTime }) => {
+  net.conn = 'connected';
+  net.clockOffset = serverTime - Date.now();
+});
+function closeDecision(decisionId: string): void {
+  net.closedDecision = decisionId;
+}
+socket.on('S2C_DECISION_CLOSED', ({ decisionId }) => closeDecision(decisionId));
 socket.io.on('reconnect_attempt', () => (net.conn = 'connecting'));
 socket.on('S2C_WELCOME', ({ sessionToken }) => {
   localStorage.setItem(TOKEN, sessionToken);
@@ -85,6 +97,7 @@ socket.on('S2C_VIEW', receive);
 if (fixture) {
   window.__tavernView = receive;
   window.__tavernSent = [];
+  window.__tavernClose = closeDecision;
   net.conn = 'connected';
 }
 socket.on('S2C_SEAT_REVOKED', ({ reason }) => {

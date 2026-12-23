@@ -154,6 +154,40 @@ describe('P2-05 撤銷上一步', () => {
     expect(hash(r.state)).toBe(before);
   });
 
+  it('P2-11 道具偏好隨時可設；不算上一步、不作廢撤銷請求、撤銷後仍保留', async () => {
+    const { players, dataDir } = await table();
+    const [host] = players;
+    if (!host) throw new Error('沒有房主');
+    const pid = toRollOf(host.pid);
+    const actor = players.find((p) => p.pid === pid);
+    const other = players.find((p) => p.pid !== pid);
+    if (!actor || !other) throw new Error('找不到玩家');
+    const setPrefs = (prefs: Record<string, 'NEVER' | 'ASK'>) =>
+      other.c.emitWithAck('C2S_SET_REACTION_PREFS', { clientMsgId: mid(), payload: { prefs } });
+    const before = game().state;
+    expect(game().dispatch(roll(pid))).toMatchObject({ ok: true });
+
+    // 不是他的回合也能設；回傳的投影帶得到
+    expect(await setPrefs({ ITEM_15_HANGOVER_HERB: 'NEVER' })).toMatchObject({ ok: true });
+    await until(
+      () => other.views.at(-1)?.privateView?.reactionPrefs['ITEM_15_HANGOVER_HERB'] === 'NEVER',
+    );
+    expect(await undo(host)).toMatchObject({ ok: true });
+    // 請求還在等回覆時又改了一次
+    expect(await setPrefs({ ITEM_18_WOODEN_SHIELD: 'ASK' })).toMatchObject({ ok: true });
+    expect(await answer(actor, true)).toMatchObject({ ok: true });
+
+    const prefs = {
+      ITEM_15_HANGOVER_HERB: 'NEVER' as const,
+      ITEM_18_WOODEN_SHIELD: 'ASK' as const,
+    };
+    const expected = { ...before, reactionPrefs: { [other.pid]: prefs } };
+    expect(hash(game().state)).toBe(hash(expected));
+    const r = restoreGame(new Storage(dataDir), game().state.gameId);
+    if (typeof r === 'string') throw new Error(r);
+    expect(hash(r.state)).toBe(hash(expected));
+  });
+
   it('A2 撤銷後重做同一選擇 → 與原本結果相同（亂數也回溯）', async () => {
     const { players } = await table();
     const [host] = players;

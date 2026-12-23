@@ -179,9 +179,12 @@ export class GameSession {
       this.endedClock = this.gameClock();
       this.endTimer.clear();
     }
-    this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
-    this.log.add(r.state, r.events);
-    this.playScript(r.events);
+    // 改道具偏好不是遊戲動作：不作廢撤銷請求，也沒有紀錄與演出
+    if (action.type !== 'SET_REACTION_PREFS') {
+      this.undoRequest = null; // 有新動作，舊的撤銷請求作廢
+      this.log.add(r.state, r.events);
+      this.playScript(r.events);
+    }
     this.armTimer(); // 先計時再送投影，投影才帶得到新決策的到期時間
     this.broadcast();
     if (this.endedClock !== null && prev.phase !== 'GAME_OVER') {

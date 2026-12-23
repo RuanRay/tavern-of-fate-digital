@@ -155,6 +155,12 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
         const action = payload as C2SPayload<'C2S_ACTION'>;
         return g.dispatch({ type: 'PLAYER_ACTION', playerId: pid, action });
       });
+    case 'C2S_SET_REACTION_PREFS':
+      // 不看輪到誰：偏好是玩家自己的設定（規格書 §6.7）
+      return inGame(ctx, (g, pid) => {
+        const { prefs } = payload as C2SPayload<'C2S_SET_REACTION_PREFS'>;
+        return g.dispatch({ type: 'SET_REACTION_PREFS', playerId: pid, prefs });
+      });
     case 'C2S_DECISION_RESPONSE':
       return inGame(ctx, (g, pid) => {
         const { decisionId, choice } = payload as C2SPayload<'C2S_DECISION_RESPONSE'>;

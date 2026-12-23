@@ -166,7 +166,15 @@ export class Storage {
     const lines = readFileSync(file, 'utf8')
       .split('\n')
       .filter((l) => l.trim() !== '');
-    lines.pop();
+    // 撤銷的是最後一個遊戲動作；之後的道具偏好變更要留著，序號往前補
+    const entries = lines.map((l) => JSON.parse(l) as { index: number; action: { type: string } });
+    const drop = entries.map((e) => e.action.type !== 'SET_REACTION_PREFS').lastIndexOf(true);
+    if (drop < 0) return;
+    lines.splice(drop, 1);
+    for (let i = drop; i < lines.length; i++) {
+      const e = entries[i + 1];
+      if (e) lines[i] = JSON.stringify({ ...e, index: e.index - 1 });
+    }
     writeAtomic(file, lines.map((l) => `${l}\n`).join(''));
   }
 

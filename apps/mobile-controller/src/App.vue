@@ -2,17 +2,23 @@
 import { computed, ref } from 'vue';
 import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
-import { confirmAdult, net, send, setRoleSeen } from './connection.ts';
+import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
 import DecisionPanel from './views/DecisionPanel.vue';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import MainView from './views/MainView.vue';
 import RoleView from './views/RoleView.vue';
 
-const light = {
-  connecting: 'bg-yellow-400',
-  connected: 'bg-green-500',
-  disconnected: 'bg-gray-400',
+/** 剛斷線先轉黃（§12.5 階段 A），超過 3 秒才轉灰 */
+const light = computed(() => {
+  if (net.conn === 'connected') return 'bg-green-500';
+  return net.offlineLong ? 'bg-gray-400' : 'bg-yellow-400';
+});
+const statLabel = {
+  hp: t.statHp,
+  drunk: t.statDrunk,
+  crystals: t.statCrystal,
+  soulFire: t.soulFire,
 };
 const phase = computed(() => net.view?.phase);
 /** 喝酒模式才需要；無酒精模式不擋，由大廳說明（規格書 §19.2） */
@@ -65,7 +71,7 @@ async function goSober() {
     >
       <h1 class="tracking-widest">{{ strings.gameTitle }}</h1>
       <span class="flex items-center gap-2">
-        <span class="inline-block size-3 rounded-full" :class="light[net.conn]" />
+        <span class="inline-block size-3 rounded-full" :class="light" />
         <span>{{ strings[net.conn] }}</span>
       </span>
       <span v-if="net.view?.lobby?.roomPin" data-testid="room-no">
@@ -73,12 +79,15 @@ async function goSober() {
       </span>
     </header>
 
-    <template v-if="net.view">
+    <main v-if="net.revoked" class="page items-center justify-center text-center">
+      <h2 class="text-focus text-2xl font-bold">{{ t.revokedTitle }}</h2>
+      <p class="text-muted">{{ t.revokedHint }}</p>
+    </main>
+
+    <template v-else-if="net.view">
       <template v-if="!net.me">
-        <JoinView v-if="phase === 'LOBBY'" />
-        <p v-else class="m-auto">
-          {{ phase === 'RESUME_LOBBY' ? t.resumeWaiting : t.gameRunning }}
-        </p>
+        <JoinView v-if="phase !== 'RESUME_LOBBY'" :running="phase !== 'LOBBY'" />
+        <p v-else class="m-auto">{{ t.resumeWaiting }}</p>
       </template>
 
       <main v-else-if="needAge" class="page items-center text-center">
@@ -114,8 +123,9 @@ async function goSober() {
         <button class="btn-gem self-center" @click="setRoleSeen(true)">{{ t.enterGame }}</button>
       </template>
       <p v-else class="m-auto">{{ t.lookUp }}</p>
+      <!-- 對話框會蓋住「重新連線」：斷線遮罩出現時收起，重連後照伺服器資料重開 -->
       <DecisionPanel
-        v-if="decision"
+        v-if="decision && !net.offlineLong"
         :key="decision.decisionId"
         :decision="decision"
         :offset="net.clockOffset"
@@ -125,5 +135,17 @@ async function goSober() {
         :submit="(ids: string[]) => answer(decision?.decisionId ?? '', ids)"
       />
     </template>
+
+    <div v-if="net.offlineLong && !net.revoked" class="offline">
+      <div class="offline-card" role="alert">
+        <p class="text-warn text-lg">{{ t.offlineTitle }}</p>
+        <p class="text-muted text-sm">{{ t.offlineHint }}</p>
+        <button class="btn" @click="reconnect">{{ t.reconnect }}</button>
+      </div>
+    </div>
+    <div v-if="net.summary.length" class="summary" role="status">
+      <p class="text-gold text-sm">{{ t.summaryTitle }}</p>
+      <p v-for="c in net.summary" :key="c.stat">{{ t.change(statLabel[c.stat], c.from, c.to) }}</p>
+    </div>
   </div>
 </template>

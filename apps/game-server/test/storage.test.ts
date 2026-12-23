@@ -112,6 +112,9 @@ describe('P2-16 storage 模組', () => {
     });
     expect(ok).toMatchObject({ ok: true });
     expect((await list).saves.map((s) => s.saveId)).toEqual([g.state.gameId]);
+    // 清單要標出進行中的那一局，手機才能停用刪除鈕；回合數供清單顯示（§13.7）
+    expect((await list).saves[0]).toMatchObject({ active: true, round: 3 });
+    expect(st?.listSaves()[0]).toMatchObject({ active: false });
 
     // 存檔 ID 來自網路：路徑穿越的 ID 一律拒絕
     expect(st?.deleteSaves(['../settings'], null)).toBe('存檔 ID 不正確');

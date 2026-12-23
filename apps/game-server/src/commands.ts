@@ -275,7 +275,7 @@ function saves(ctx: CommandContext, fn: (st: Storage) => string | null): Command
   if (!st) return invalid('伺服器沒有設定資料目錄');
   const err = fn(st);
   if (err) return invalid(err);
-  ctx.sendSaveList({ saves: st.listSaves(), retentionDays: st.retention() });
+  ctx.sendSaveList({ saves: st.listSaves(activeGameId(ctx)), retentionDays: st.retention() });
   ctx.lobbyChanged(); // 大廳的可接續存檔可能變了
   return OK;
 }

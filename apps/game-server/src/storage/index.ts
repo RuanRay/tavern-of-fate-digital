@@ -82,7 +82,8 @@ export class Storage {
     }
   }
 
-  listSaves(): SaveSummary[] {
+  /** activeId＝進行中的那一局（不能刪除的那個） */
+  listSaves(activeId: string | null = null): SaveSummary[] {
     const out: SaveSummary[] = [];
     for (const id of readdirSync(this.savesDir)) {
       if (!SAFE_ID.test(id)) continue;
@@ -96,6 +97,8 @@ export class Storage {
               nicknames: m.players.map((p) => p.nickname),
               status: 'OK',
               finished: m.status === 'FINISHED',
+              active: id === activeId,
+              round: m.round,
             }
           : {
               saveId: id,
@@ -105,6 +108,8 @@ export class Storage {
               status: 'UNREADABLE',
               reason: '存檔資訊（meta.json）損毀或遺失',
               finished: false,
+              active: id === activeId,
+              round: 0,
             },
       );
     }

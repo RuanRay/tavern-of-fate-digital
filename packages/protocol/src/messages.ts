@@ -172,6 +172,10 @@ export interface SaveSummary {
   status: 'OK' | 'OLD_VERSION' | 'UNREADABLE';
   reason?: string;
   finished: boolean;
+  /** 進行中的那一局：不能刪除（§13.7） */
+  active: boolean;
+  /** 目前回合數；讀不到存檔資訊時為 0 */
+  round: number;
 }
 
 export type PrivateEvent =

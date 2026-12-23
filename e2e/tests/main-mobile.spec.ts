@@ -131,7 +131,7 @@ test.describe('P2-08 主畫面', () => {
       await page.getByRole('button', { name: card.name }).click();
       const sheet = page.getByRole('dialog');
       await expect(sheet.getByText(card.text, { exact: true })).toBeVisible();
-      const use = sheet.getByRole('button', { name: '使用' });
+      const use = sheet.getByRole('button', { name: '使用', exact: true });
       if (usable) await expect(use).toBeEnabled();
       else {
         await expect(use).toBeDisabled();
@@ -159,7 +159,7 @@ test.describe('P2-08 主畫面', () => {
     await press(page, /打出這張大牌/, 800);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: /捕獸夾/ }).click();
-    await page.getByRole('button', { name: '使用' }).click();
+    await page.getByRole('button', { name: '使用', exact: true }).click();
     expect(await sent(page)).toEqual([
       { event: 'C2S_ACTION', payload: { type: 'PLAY_MAJOR', instanceId: 'm1' } },
       { event: 'C2S_ACTION', payload: { type: 'USE_ITEM', instanceId: 'i88' } },

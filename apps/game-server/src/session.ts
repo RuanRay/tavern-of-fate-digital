@@ -404,7 +404,15 @@ export class GameSession {
     const d = s.duel;
     const verdict =
       d && this.adjudicator() === viewer
-        ? { duelId: d.duelId, attackerId: d.attackerId, defenderId: d.defenderId }
+        ? {
+            duelId: d.duelId,
+            attackerId: d.attackerId,
+            defenderId: d.defenderId,
+            reports: {
+              attacker: d.reports.attacker ?? null,
+              defender: d.reports.defender ?? null,
+            },
+          }
         : null;
     const part = toPrivateGamePart(s, viewer);
     const privateView: PrivateView = {

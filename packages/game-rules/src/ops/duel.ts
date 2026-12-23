@@ -480,6 +480,15 @@ export function duelReport(
   return null;
 }
 
+export function duelReportTimeout(s: S): string | null {
+  const d = s.duel;
+  if (d?.stage !== 'REPORT' || !d.reports.attacker === !d.reports.defender)
+    return '目前不是只有一方回報';
+  d.stage = 'VERDICT';
+  emit(s, { t: 'TEXT', text: '只有一方回報，等待裁決', tone: 'INFO' });
+  return null;
+}
+
 export function duelVerdict(
   s: S,
   verdict: 'ATTACKER' | 'DEFENDER' | 'REMATCH' | 'RANDOM',

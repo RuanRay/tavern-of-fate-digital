@@ -74,6 +74,8 @@ export interface SessionOptions {
   notify?: (kind: Notice['kind'], text: string) => void;
   /** 沒有在線的非當事人可裁決時，等多久由伺服器擲 D8（§10.4，預設 30 秒） */
   verdictWaitMs?: number;
+  /** 單方回報後等多久交給裁決者（預設 60 秒） */
+  reportWaitMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
   undoTimeoutMs?: number;
   /** 以暫停狀態開始（還原存檔後一律暫停，§13.8）；pausedMs 為之前累計的暫停時間 */
@@ -127,6 +129,7 @@ export class GameSession {
   private endedClock: number | null = null;
   readonly history: UndoHistory;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly reportTimer: Countdown;
   /** 播放中的演出：期間手機的投影延後，等 ACK 或逾時（§11.4） */
   private holdScript: string | null = null;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -149,6 +152,7 @@ export class GameSession {
     this.decisionTimer = new Countdown(opts.now);
     this.undoTimer = new Countdown(opts.now);
     this.endTimer = new Countdown(opts.now);
+    this.reportTimer = new Countdown(opts.now);
     if (opts.startPaused) {
       this.paused = true;
       this.pausedAt = opts.now();
@@ -234,7 +238,7 @@ export class GameSession {
     if (paused === this.paused) return;
     const now = this.opts.now();
     this.paused = paused;
-    const timers = [this.decisionTimer, this.undoTimer, this.endTimer];
+    const timers = [this.decisionTimer, this.undoTimer, this.endTimer, this.reportTimer];
     if (paused) {
       this.pausedAt = now;
       for (const t of timers) t.pause();
@@ -457,6 +461,22 @@ export class GameSession {
   broadcast(): void {
     for (const v of this.opts.viewers()) if (this.holdScript === null || v.screen) this.sendTo(v);
     this.armVerdict();
+    this.armReport();
+  }
+
+  /** §10.4：只有一方回報時，從那次回報起算；到期交給裁決者 */
+  private armReport(): void {
+    const d = this.state.duel;
+    if (d?.stage !== 'REPORT' || !d.reports.attacker === !d.reports.defender) {
+      this.reportTimer.clear();
+      return;
+    }
+    if (this.reportTimer.endsAt !== null) return;
+    const { duelId } = d;
+    this.reportTimer.start(this.opts.reportWaitMs ?? 60_000, () => {
+      this.dispatch({ type: 'DUEL_REPORT_TIMEOUT', duelId });
+    });
+    if (this.paused) this.reportTimer.pause();
   }
 
   /** 待決的決策換了就重新計時；到期送引擎的逾時動作（SC-20：以 decisionId 判斷是否過期） */
@@ -482,6 +502,7 @@ export class GameSession {
     this.holdTimer = null;
     this.undoTimer.clear();
     this.endTimer.clear();
+    this.reportTimer.clear();
     this.clearDecisionTimer();
   }
 

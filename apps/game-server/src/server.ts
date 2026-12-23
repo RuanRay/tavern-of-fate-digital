@@ -45,6 +45,7 @@ export interface GameServerOptions {
   hostGraceMs?: number;
   /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
   verdictWaitMs?: number;
+  reportWaitMs?: number;
   /** 等大螢幕演出 ACK 的上限（§11.4）；測試可縮短 */
   scriptAckMs?: number;
   /** 提前結束的取消倒數（§13.9）；測試可縮短 */
@@ -279,6 +280,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
       notify: (kind, text) => room.notice(kind, text, now()),
       ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
+      ...(options.reportWaitMs === undefined ? {} : { reportWaitMs: options.reportWaitMs }),
       ...(options.undoTimeoutMs === undefined ? {} : { undoTimeoutMs: options.undoTimeoutMs }),
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',
       ...(options.decisionTimeoutMs ? { decisionTimeoutMs: options.decisionTimeoutMs } : {}),

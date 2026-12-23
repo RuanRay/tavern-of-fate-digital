@@ -75,7 +75,8 @@ async function duelTable() {
   return { duel, report };
 }
 
-describe('對決單方回報逾時', () => {
+/** 要推進到對決，暫停那項還得等滿 10 秒的最短補回時間 */
+describe('對決單方回報逾時', { timeout: 60_000 }, () => {
   it('沒人回報不計時；只有一方回報，時間到轉為待裁決；暫停中不走', async () => {
     const { duel, report } = await duelTable();
     await sleep(WAIT * 2);

@@ -26,13 +26,13 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "eslint-plugin-vue": "10.13.0",
     "globals": "17.15.0",
     "prettier": "3.10.3",
-    "turbo": "2.11.14",
+    "turbo": "2.11.17",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"

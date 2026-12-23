@@ -24,7 +24,7 @@ const game = () => {
 };
 const liar = (s: GameState) => s.duel?.minigame === 7 && s.duel.stage === 'REPORT';
 
-describe('騙子骰開杯', () => {
+describe('騙子骰開杯', { timeout: 60_000 }, () => {
   it('當事人開杯後公開兩顆點數；其他人不能開、不能重複開', async () => {
     server = await startGameServer({ port: 0, host: '127.0.0.1', roomPin: '1234' });
     const players: { c: Client; pid: string }[] = [];

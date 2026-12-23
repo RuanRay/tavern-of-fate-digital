@@ -218,7 +218,7 @@ export const mobileStrings = {
   theyWin: '對方贏了',
   tie: '平手',
   reportSent: '已回報；對方回報前可以改',
-  waitVerdict: '雙方回報不一致，等待裁決',
+  waitVerdict: '回報不一致或逾時，等待裁決',
   verdictTitle: '請你裁決',
   noReport: '尚未回報',
   reportOf: (name: string, result: string) => `${name} 回報：${result}`,

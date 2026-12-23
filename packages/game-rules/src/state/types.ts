@@ -348,6 +348,8 @@ export type EngineAction =
   | { type: 'DUEL_OPEN_CUPS'; playerId: PlayerId; duelId: string }
   | { type: 'DUEL_VERDICT'; duelId: string; winner: 'ATTACKER' | 'DEFENDER' | 'REMATCH' | 'RANDOM' }
   | { type: 'DUEL_AUTO'; duelId: string }
+  /** 只有一方回報、等太久（§10.4）：改由裁決者決定 */
+  | { type: 'DUEL_REPORT_TIMEOUT'; duelId: string }
   | { type: 'SET_REACTION_PREFS'; playerId: PlayerId; prefs: Record<string, ReactionPref> }
   | { type: 'END_GAME_EARLY' }
   | {

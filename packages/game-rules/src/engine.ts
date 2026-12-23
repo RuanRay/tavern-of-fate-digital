@@ -14,7 +14,7 @@ import './ops/market.ts';
 import './ops/tiles.ts';
 import './ops/casino.ts';
 import './ops/constellation.ts';
-import { duelOpenCups, duelReport, duelVerdict } from './ops/duel.ts';
+import { duelOpenCups, duelReport, duelReportTimeout, duelVerdict } from './ops/duel.ts';
 import { isInsteadOfRoll, itemUsableReason, useItem } from './ops/items.ts';
 import { skillUsableReason } from './ops/skills.ts';
 import { resolveCard, tarotName } from './ops/tarot.ts';
@@ -95,6 +95,9 @@ function dispatch(s: S, a: EngineAction): string | null {
       if (s.duel?.duelId !== a.duelId) return '對決已結束';
       if (s.duel.stage !== 'VERDICT' && a.winner !== 'RANDOM') return '目前不需要裁決';
       return duelVerdict(s, a.winner);
+    case 'DUEL_REPORT_TIMEOUT':
+      if (s.duel?.duelId !== a.duelId || s.pending?.kind !== 'DUEL') return '對決已結束';
+      return duelReportTimeout(s);
     case 'DUEL_AUTO':
       if (s.duel?.duelId !== a.duelId || s.pending?.kind !== 'DUEL') return '對決已結束';
       return duelVerdict(s, 'RANDOM');

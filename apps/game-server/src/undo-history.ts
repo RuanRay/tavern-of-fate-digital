@@ -29,6 +29,9 @@ function describe(prev: GameState, a: EngineAction): { actorId: string; text: st
   return null;
 }
 
+/** 改道具偏好照樣記下（重播才一致），但不算「上一步」 */
+const isStep = (e: { action: EngineAction }) => e.action.type !== 'SET_REACTION_PREFS';
+
 export class UndoHistory {
   private checkpoint: GameState;
   private tail: { action: EngineAction; who: { actorId: string; text: string } | null }[] = [];
@@ -49,6 +52,7 @@ export class UndoHistory {
       this.tail = [];
     }
     this.tail.push({ action, who: describe(prev, action) });
+    if (!isStep({ action })) return;
     this.justUndone = false;
     this.blocked = this.migratedNext ? '遷移後的第一步不能撤銷' : null;
     this.migratedNext = false;
@@ -58,21 +62,23 @@ export class UndoHistory {
   target(state: GameState): { actorId: string; text: string } | string {
     if (state.phase === 'GAME_OVER') return '遊戲結束後不能撤銷';
     if (this.justUndone) return '只能撤銷一步';
-    const last = this.tail.at(-1);
+    const last = this.tail[this.tail.map(isStep).lastIndexOf(true)];
     if (!last) return '沒有可撤銷的動作';
     if (this.blocked) return this.blocked;
     return last.who ?? '上一步不是玩家動作';
   }
 
-  /** 從快照重播到倒數第二個動作 */
+  /** 從快照重播，跳過最後一個遊戲動作 */
   rewind(): GameState {
+    const drop = this.tail.map(isStep).lastIndexOf(true);
     let s = this.checkpoint;
-    for (const { action } of this.tail.slice(0, -1)) {
+    for (const [i, { action }] of this.tail.entries()) {
+      if (i === drop) continue;
       const r = applyAction(s, action);
       if (r.error) throw new Error(`撤銷重播失敗：${r.error}`);
       s = r.state;
     }
-    this.tail.pop();
+    this.tail.splice(drop, 1);
     this.justUndone = true;
     return s;
   }

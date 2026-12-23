@@ -1,10 +1,12 @@
 {
   "說明": "各套件測試數下限。只能往上調；往下調需人類核准（本檔受保護）。新增測試後請把數字調高。",
   "minimum": {
-    "apps/game-server": 87,
-    "e2e/tests": 4,
+    "apps/game-server": 97,
+    "apps/mobile-controller": 10,
+    "apps/screen-client": 6,
+    "e2e/tests": 52,
     "packages/catalog": 13,
-    "packages/game-rules": 64,
+    "packages/game-rules": 65,
     "packages/protocol": 5,
     "packages/ui-tokens": 6,
     "tools/catalog-import": 1,

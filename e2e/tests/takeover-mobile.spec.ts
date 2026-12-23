@@ -11,7 +11,10 @@ interface PhoneHooks extends Window {
 }
 
 test.describe('換機接管（房主）', () => {
-  test('房主發碼 → 新手機掃碼接手 → 原手機登出', async ({ page, table, browser }) => {
+  // 要開 4 支手機；Windows 的 WebKit 每個操作可能要數秒
+  test.describe.configure({ timeout: 150_000 });
+
+  test('A4 房主發碼 → 新手機掃碼接手 → 原手機登出', async ({ page, table, browser }) => {
     await sit(page, table, '阿凱');
     const old = await newPhone(browser, table, '小芸');
     await newPhone(browser, table, '大熊');

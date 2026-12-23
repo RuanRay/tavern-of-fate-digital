@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveDataDir } from './storage/data-dir.ts';
 import { lanCandidates } from './lan.ts';
 import { startGameServer } from './server.ts';
+import { testModeOptions } from './test-mode/index.ts';
 
 const lan = lanCandidates();
 const isDev = process.env['NODE_ENV'] !== 'production';
@@ -15,6 +16,7 @@ const server = await startGameServer({
   dataDir,
   allowCors: isDev,
   ...(isDev ? { mobilePort: 5174 } : {}),
+  ...testModeOptions(process.env),
   // 端對端測試（TAVERN_E2E=1）才允許固定 screenKey
   ...(process.env['TAVERN_E2E'] === '1' && process.env['SCREEN_KEY']
     ? { screenKey: process.env['SCREEN_KEY'] }

@@ -66,7 +66,8 @@ test.describe('P2-13 斷線重連', () => {
     await expect(summary).toHaveCount(0, { timeout: 4000 });
   });
 
-  test('A1 真伺服器：斷網 5 秒恢復 → 回到最新畫面', async ({ page, table, browser }) => {
+  test('A3 真伺服器：斷網 5 秒恢復 → 回到最新畫面', async ({ page, table, browser }) => {
+    test.setTimeout(150_000); // 第二支手機在 Windows 的 WebKit 開得很慢
     let offline = false;
     const cuts: (() => Promise<void>)[] = [];
     await page.route(/socket\.io/, (route) => (offline ? route.abort() : route.continue()));

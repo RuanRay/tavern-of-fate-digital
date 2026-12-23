@@ -46,6 +46,8 @@ export interface CommandContext {
   room: Room;
   conn: ConnData;
   now: () => number;
+  /** 端對端測試固定開局種子 */
+  seed?: number[];
   /** 入座或找回座位成功時通知這條連線（明文 token 只在這裡送出） */
   welcome: (issued: Issued) => void;
   /** 建立一局（掛上這台伺服器的連線、計時與存檔）；restored 為接續存檔 */
@@ -284,7 +286,7 @@ function startGame(ctx: CommandContext): CommandResult {
   if (room.resumeSaveId) return invalid('請先決定是否接續存檔');
   const block = startBlockReason(room);
   if (block) return invalid(block);
-  const seed = [0, 1, 2, 3].map((i) => randomBytes(16).readUInt32LE(i * 4));
+  const seed = ctx.seed ?? [0, 1, 2, 3].map((i) => randomBytes(16).readUInt32LE(i * 4));
   const state = createGame({
     gameId: randomUUID(),
     seed,

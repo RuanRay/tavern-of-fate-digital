@@ -33,6 +33,8 @@ export interface GameServerOptions {
   allowCors?: boolean;
   /** 只供端對端測試固定大螢幕密鑰；正常執行時每次啟動隨機產生 */
   screenKey?: string;
+  /** 只供端對端測試固定開局種子；不給時每局隨機 */
+  seed?: number[];
   /** 房間 PIN；不給時隨機產生 */
   roomPin?: string;
   /** 時鐘（PIN 鎖定計時用），測試可替換 */
@@ -366,6 +368,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           now,
           welcome,
           newSession,
+          ...(options.seed ? { seed: options.seed } : {}),
           lobbyChanged,
           hostChanged: hostPresence,
           storage,

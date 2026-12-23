@@ -15,12 +15,30 @@ export interface Table {
   pin: string;
 }
 
-export const test = base.extend<{ table: Table }>({
-  table: async ({ browserName }, use) => {
+/** 固定種子時大螢幕用的密鑰 */
+export const TABLE_SCREEN_KEY = 'e2e-table-key';
+
+export const test = base.extend<{ table: Table; seed: string }>({
+  /** 有給種子時開啟測試模式：固定開局、跳過演出 */
+  seed: ['', { option: true }],
+  table: async ({ browserName, seed }, use) => {
     const dir = mkdtempSync(join(tmpdir(), `tavern-e2e-${browserName}-`));
     const child = spawn(process.execPath, ['--import', pathToFileURL(tsx).href, 'src/main.ts'], {
       cwd: SERVER_DIR,
-      env: { ...process.env, NODE_ENV: 'production', PORT: '0', DATA_DIR: dir },
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        PORT: '0',
+        DATA_DIR: dir,
+        ...(seed
+          ? {
+              TAVERN_E2E: '1',
+              E2E_SEED: seed,
+              E2E_SKIP_SCRIPTS: '1',
+              SCREEN_KEY: TABLE_SCREEN_KEY,
+            }
+          : {}),
+      },
     });
     try {
       const table = await new Promise<Table>((resolve, reject) => {

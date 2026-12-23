@@ -4,54 +4,87 @@ import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 
 const PIN = 4;
+const CODE = 6;
 /** 通訊合約的暱稱上限 */
 const NAME_MAX = 12;
+/** 遊戲進行中只能接管座位，不能新加入 */
+const props = defineProps<{ running?: boolean }>();
+const query = new URLSearchParams(location.search);
+const takeover = ref(query.has('takeover'));
 const form = reactive({
-  roomPin: digits(new URLSearchParams(location.search).get('pin') ?? ''),
+  roomPin: digits(query.get('pin') ?? '', PIN),
   nickname: '',
   seatPin: '',
+  takeoverCode: digits(query.get('takeover') ?? '', CODE),
 });
-const FIELDS = [
-  { key: 'roomPin', label: t.roomPin, note: t.roomPinNote, hint: '', pin: true },
-  { key: 'nickname', label: t.nickname, note: '', hint: t.nicknameHint(NAME_MAX), pin: false },
-  { key: 'seatPin', label: t.seatPin, note: t.seatPinNote, hint: t.seatPinHint, pin: true },
+const JOIN = [
+  { key: 'roomPin', label: t.roomPin, note: t.roomPinNote, hint: '', len: PIN },
+  { key: 'nickname', label: t.nickname, note: '', hint: t.nicknameHint(NAME_MAX), len: 0 },
+  { key: 'seatPin', label: t.seatPin, note: t.seatPinNote, hint: t.seatPinHint, len: PIN },
 ] as const;
+/** 換機接管（規格書 §13.2）：房主給的接管碼＋原本的座位 PIN */
+const TAKEOVER = [
+  { key: 'takeoverCode', label: t.takeoverCode, note: t.takeoverCodeNote, hint: '', len: CODE },
+  { key: 'seatPin', label: t.seatPin, note: '', hint: t.takeoverPinHint, len: PIN },
+] as const;
+const fields = computed(() => (takeover.value ? TAKEOVER : JOIN));
+/** 遊戲中還沒按接管時，只顯示說明與按鈕 */
+const waiting = computed(() => props.running && !takeover.value);
 
 const error = ref('');
 const busy = ref(false);
 const missing = computed(() => {
-  if (form.roomPin.length < PIN) return t.needPin(t.roomPin, PIN - form.roomPin.length);
-  if (!form.nickname.trim()) return t.needNickname;
-  if (form.seatPin.length < PIN) return t.needPin(t.seatPin, PIN - form.seatPin.length);
+  for (const f of fields.value) {
+    if (f.len === 0) {
+      if (!form.nickname.trim()) return t.needNickname;
+    } else if (form[f.key].length < f.len) return t.needPin(f.label, f.len - form[f.key].length);
+  }
   return '';
 });
 
-function digits(text: string): string {
-  return text.replace(/\D/g, '').slice(0, PIN);
+function digits(text: string, len: number): string {
+  return text.replace(/\D/g, '').slice(0, len);
 }
-function onInput(key: (typeof FIELDS)[number]['key'], pin: boolean, e: Event) {
+function onInput(key: keyof typeof form, len: number, e: Event) {
   const el = e.target as HTMLInputElement;
-  if (pin) el.value = digits(el.value);
+  if (len) el.value = digits(el.value, len);
   form[key] = el.value;
   error.value = '';
 }
-async function join() {
+function toggle() {
+  takeover.value = !takeover.value;
+  error.value = '';
+}
+async function submit() {
   busy.value = true;
-  error.value = (await send('C2S_JOIN_ROOM', { ...form })) ?? '';
+  const { roomPin, nickname, seatPin, takeoverCode } = form;
+  error.value =
+    (await (takeover.value
+      ? send('C2S_CLAIM_SEAT_TAKEOVER', { takeoverCode, seatPin })
+      : send('C2S_JOIN_ROOM', { roomPin, nickname, seatPin }))) ?? '';
   busy.value = false;
 }
 </script>
 
 <template>
-  <form class="page" @submit.prevent="join">
-    <h2 class="title">{{ t.joinTitle }}</h2>
+  <div v-if="waiting" class="m-auto flex flex-col items-center gap-4 text-center">
+    <p>{{ t.gameRunning }}</p>
+    <button class="btn" @click="toggle">{{ t.takeoverOpen }}</button>
+  </div>
+  <form v-else class="page" @submit.prevent="submit">
+    <h2 class="title">{{ takeover ? t.takeoverTitle : t.joinTitle }}</h2>
     <p v-if="net.notice" class="text-warn text-center">{{ net.notice }}</p>
-    <div v-for="f in FIELDS" :key="f.key" class="flex flex-col gap-2 text-sm">
+    <div v-for="f in fields" :key="f.key" class="flex flex-col gap-2 text-sm">
       <label :for="f.key" class="text-muted">{{ f.label }}{{ f.note }}</label>
       <div class="relative">
-        <div v-if="f.pin" class="grid grid-cols-4 gap-2" aria-hidden="true">
+        <div
+          v-if="f.len"
+          class="grid gap-2"
+          :style="{ gridTemplateColumns: `repeat(${f.len}, minmax(0, 1fr))` }"
+          aria-hidden="true"
+        >
           <span
-            v-for="i in PIN"
+            v-for="i in f.len"
             :key="i"
             class="field text-2xl"
             :class="{ 'field-next': i === form[f.key].length + 1 }"
@@ -62,20 +95,25 @@ async function join() {
         </div>
         <input
           :id="f.key"
-          :class="f.pin ? 'absolute inset-0 size-full opacity-0' : 'field w-full px-4 text-lg'"
+          :class="f.len ? 'absolute inset-0 size-full opacity-0' : 'field w-full px-4 text-lg'"
           :value="form[f.key]"
-          :inputmode="f.pin ? 'numeric' : 'text'"
-          :maxlength="f.pin ? PIN : NAME_MAX"
+          :inputmode="f.len ? 'numeric' : 'text'"
+          :maxlength="f.len || NAME_MAX"
           autocomplete="off"
-          @input="onInput(f.key, f.pin, $event)"
+          @input="onInput(f.key, f.len, $event)"
         />
       </div>
       <span v-if="f.hint" class="text-muted">{{ f.hint }}</span>
     </div>
     <div class="actions">
-      <button class="btn-gem" :disabled="missing !== '' || busy">{{ t.join }}</button>
+      <button class="btn-gem" :disabled="missing !== '' || busy">
+        {{ takeover ? t.takeoverSubmit : t.join }}
+      </button>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
       <p v-else-if="missing" class="text-warn">{{ missing }}</p>
+      <button type="button" class="btn" @click="toggle">
+        {{ takeover ? t.takeoverBack : t.takeoverOpen }}
+      </button>
     </div>
   </form>
 </template>

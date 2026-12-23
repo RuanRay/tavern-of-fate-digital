@@ -25,6 +25,8 @@ declare global {
     __tavernView?: (msg: ViewMsg) => void;
     __tavernSent?: { event: string; payload: unknown }[];
     __tavernClose?: (decisionId: string) => void;
+    __tavernConn?: (online: boolean) => void;
+    __tavernRevoke?: (reason: 'TAKEOVER' | 'KICKED') => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -42,7 +44,48 @@ export const net = reactive({
   clockOffset: 0,
   /** 伺服器說已經關閉的決策 */
   closedDecision: '',
+  /** 斷線超過 3 秒（規格書 §12.5 階段 B） */
+  offlineLong: false,
+  /** 座位被另一支手機接手；不再重連 */
+  revoked: false,
+  /** 重連後自己數值的變化，顯示 2.5 秒 */
+  summary: [] as { stat: Stat; from: number; to: number }[],
 });
+
+const STATS = ['hp', 'drunk', 'crystals', 'soulFire'] as const;
+type Stat = (typeof STATS)[number];
+const myStats = () => net.view?.game?.players.find((p) => p.id === net.me?.playerId);
+/** 斷線前自己的數值；重連後的第一份投影拿來比 */
+let before: Record<Stat, number> | null = null;
+let offlineTimer: ReturnType<typeof setTimeout> | undefined;
+let summaryTimer: ReturnType<typeof setTimeout> | undefined;
+
+function lost(): void {
+  net.conn = 'disconnected';
+  const me = myStats();
+  before ??= me ? { ...me } : null;
+  clearTimeout(offlineTimer);
+  offlineTimer = setTimeout(() => (net.offlineLong = true), 3000);
+}
+function online(): void {
+  net.conn = 'connected';
+  net.offlineLong = false;
+  clearTimeout(offlineTimer);
+}
+/** 只比較兩份投影的差異，不推算規則 */
+function summarize(): void {
+  const old = before;
+  const now = myStats();
+  before = null;
+  if (!old || !now) return;
+  net.summary = STATS.filter((k) => old[k] !== now[k]).map((k) => ({
+    stat: k,
+    from: old[k],
+    to: now[k],
+  }));
+  clearTimeout(summaryTimer);
+  summaryTimer = setTimeout(() => (net.summary = []), 2500);
+}
 
 function seatKey(): string {
   return localStorage.getItem(TOKEN) ?? '';
@@ -73,7 +116,7 @@ const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
 });
 socket.on('connect', () => (version = -1));
 socket.on('S2C_SERVER_INFO', ({ serverTime }) => {
-  net.conn = 'connected';
+  online();
   net.clockOffset = serverTime - Date.now();
 });
 function closeDecision(decisionId: string): void {
@@ -91,6 +134,7 @@ function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   version = stateVersion;
   net.view = publicView;
   net.me = privateView ?? null;
+  summarize();
   if (publicView.phase === 'LOBBY' && net.roleSeen) setRoleSeen(false);
 }
 socket.on('S2C_VIEW', receive);
@@ -98,17 +142,26 @@ if (fixture) {
   window.__tavernView = receive;
   window.__tavernSent = [];
   window.__tavernClose = closeDecision;
+  window.__tavernConn = (up) => (up ? online() : lost());
+  window.__tavernRevoke = revoke;
   net.conn = 'connected';
 }
-socket.on('S2C_SEAT_REVOKED', ({ reason }) => {
+function revoke(reason: 'TAKEOVER' | 'KICKED'): void {
   localStorage.removeItem(TOKEN);
   net.notice = mobileStrings.seatRevoked[reason];
-});
+  if (reason === 'TAKEOVER') net.revoked = true;
+}
+socket.on('S2C_SEAT_REVOKED', ({ reason }) => revoke(reason));
 socket.on('disconnect', (reason) => {
-  net.conn = 'disconnected';
-  // 伺服器主動斷線（座位被收回）時 Socket.IO 不會自動重連
+  lost();
+  if (net.revoked) return;
+  // 伺服器主動斷線（請離）時 Socket.IO 不會自動重連
   if (reason === 'io server disconnect') socket.connect();
 });
+/** 不等退避時間，立刻重連 */
+export function reconnect(): void {
+  if (!fixture) socket.disconnect().connect();
+}
 
 /** 不用 crypto.randomUUID：區網 HTTP 不是安全環境，手機上沒有這個函式（規格書 §2.3） */
 const newId = () =>
@@ -121,6 +174,8 @@ export async function send<E extends C2SEventName>(
   event: E,
   payload: C2SPayload<E>,
 ): Promise<string | null> {
+  // 斷線時不送：Socket.IO 會先存著、重連後補送，可能變成重複操作
+  if (net.conn !== 'connected') return mobileStrings.offlineNoSend;
   if (fixture) {
     window.__tavernSent?.push({ event, payload });
     return null;

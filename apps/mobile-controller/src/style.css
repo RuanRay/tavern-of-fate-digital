@@ -164,6 +164,19 @@ body {
   .peek {
     @apply border-focus min-h-14 w-full touch-none border px-4 py-2 text-lg select-none;
   }
+  /* 斷線階段 B：遮罩不攔點擊，手牌說明還看得到（規格書 §12.5） */
+  .offline {
+    @apply pointer-events-none fixed inset-0 z-10 flex items-end justify-center px-4 pb-20;
+    background: rgb(0 0 0 / 55%);
+  }
+  .offline-card {
+    @apply border-focus pointer-events-auto flex w-full flex-col items-center gap-2 border p-4 text-center;
+    background: #262e38;
+  }
+  .summary {
+    @apply border-focus fixed inset-x-4 top-4 z-20 border p-4 text-center;
+    background: #262e38;
+  }
   /* 底部分頁列 */
   .tabs {
     @apply border-line bg-stage sticky bottom-0 -mx-4 flex border-t;

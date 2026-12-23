@@ -75,3 +75,21 @@ describe('P2-07 連線', () => {
     expect(fake.socket.connect).toHaveBeenCalled();
   });
 });
+
+describe('P2-13 連線層', () => {
+  it('斷線時不送指令（避免重連後補送）', async () => {
+    await load();
+    const { send } = await import('../src/connection.ts');
+    fire('disconnect', 'transport close');
+    expect(await send('C2S_ACTION', { type: 'ROLL' })).toContain('沒有連線');
+  });
+
+  it('A2 收到接手的 S2C_SEAT_REVOKED 後停止重連', async () => {
+    const net = await load();
+    fake.socket.connect.mockClear();
+    fire('S2C_SEAT_REVOKED', { reason: 'TAKEOVER' });
+    fire('disconnect', 'io server disconnect');
+    expect(net.revoked).toBe(true);
+    expect(fake.socket.connect).not.toHaveBeenCalled();
+  });
+});

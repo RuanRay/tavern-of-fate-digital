@@ -33,6 +33,8 @@ const decision = computed(() => {
 const proxy = computed(() => {
   const d = decision.value;
   if (!d || d.subjectPlayerId === d.responderPlayerId) return null;
+  // 反應道具一律問道具主人本人（規格書 §6.7），主體不同也不是代理
+  if (d.kind === 'REACTION_ITEM_WINDOW') return null;
   const p = net.view?.game?.players.find((x) => x.id === d.subjectPlayerId);
   if (!p) return null;
   return {

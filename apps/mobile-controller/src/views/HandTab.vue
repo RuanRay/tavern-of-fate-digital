@@ -5,6 +5,7 @@ import type { PlayerAction, PrivateView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import HoldButton from './HoldButton.vue';
+import PrefPicker from './PrefPicker.vue';
 import SheetPanel from './SheetPanel.vue';
 
 const props = defineProps<{ me: PrivateView; paused: boolean }>();
@@ -20,7 +21,18 @@ function status(list: Usable[] | undefined, id: string) {
 const items = computed(() =>
   props.me.items.map(({ instanceId, templateId }) => {
     const card = itemTemplate(templateId);
+    // 只有骰子道具與反應道具有偏好可設
+    const timing = ['PRE_ROLL', 'POST_ROLL', 'REACTION'].includes(card.timing ?? '')
+      ? card.timing
+      : undefined;
+    const value = props.me.reactionPrefs[templateId];
     return {
+      pref: timing && {
+        templateId,
+        timing,
+        value,
+        label: value ? t.prefOption[value] : t.prefUnset,
+      },
       id: instanceId,
       kind: 'USE_ITEM' as const,
       name: card.name,
@@ -47,6 +59,7 @@ const majors = computed(() =>
       lines: face ? [t.named(face.name, face.text)] : [t.faceDownNote],
       note: orientation && card ? t.orientation[orientation] : '',
       flavor: '',
+      pref: undefined,
       ...status(props.me.available?.majors, instanceId),
     };
   }),
@@ -85,6 +98,7 @@ async function use(type: 'USE_ITEM' | 'PLAY_MAJOR', instanceId: string) {
             <span class="text-lg">{{ c.name }}</span>
             <span v-if="c.tag" class="text-sm">{{ c.tag }}</span>
             <span class="text-sm">{{ c.usable ? t.usableNow : t.locked }}</span>
+            <span v-if="c.pref" class="text-sm">{{ t.prefShort(c.pref.label) }}</span>
           </button>
         </li>
       </ul>
@@ -94,6 +108,13 @@ async function use(type: 'USE_ITEM' | 'PLAY_MAJOR', instanceId: string) {
       <p v-if="open.note" class="text-gold text-sm">{{ open.note }}</p>
       <p v-for="line in open.lines" :key="line" class="leading-7">{{ line }}</p>
       <p v-if="open.flavor" class="text-muted text-sm leading-6">{{ open.flavor }}</p>
+      <PrefPicker
+        v-if="open.pref"
+        :template-id="open.pref.templateId"
+        :timing="open.pref.timing"
+        :value="open.pref.value"
+        :disabled="paused || net.conn !== 'connected'"
+      />
       <div class="actions">
         <HoldButton
           v-if="open.kind === 'PLAY_MAJOR'"

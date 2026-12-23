@@ -8,6 +8,7 @@ import { initial, roleFrame } from '../placeholders.ts';
 import ActionTab from './ActionTab.vue';
 import DuelPanel from './DuelPanel.vue';
 import HandTab from './HandTab.vue';
+import HostTakeover from './HostTakeover.vue';
 import InfoTab from './InfoTab.vue';
 import SheetPanel from './SheetPanel.vue';
 
@@ -117,5 +118,6 @@ async function answer(requestId: string, accept: boolean) {
     <button class="row w-full" @click="emit('role')">{{ t.myRole }}</button>
     <button v-if="me.isHost" class="row w-full" @click="undo">{{ t.undo }}</button>
     <p v-if="message" role="status" class="text-warn text-sm">{{ message }}</p>
+    <HostTakeover v-if="me.isHost" :players="game.players" :my-id="me.playerId" />
   </SheetPanel>
 </template>

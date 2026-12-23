@@ -319,7 +319,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         isHost: seat.isHost,
         profileId: seat.profileId,
       });
-      room.game?.sendTo(viewerOf(socket));
+      room.game?.sendTo(viewerOf(socket)); // 演出中 broadcast 只送大螢幕，本人要先拿到
+      room.game?.broadcast(); // 其他人要看到這個座位回到在線
       hostPresence(); // 入座、找回、接管、重連都會經過這裡
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
@@ -348,6 +349,9 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         sock.data.playerId = null;
         sock.disconnect(true);
       }
+      // 上面清掉了 playerId，disconnect 不會重送：這裡補送離線狀態
+      lobbyChanged();
+      room.game?.broadcast();
     };
     const sendTakeoverCode = (p: Parameters<ServerToClientEvents['S2C_TAKEOVER_CODE']>[0]) =>
       socket.emit('S2C_TAKEOVER_CODE', p);

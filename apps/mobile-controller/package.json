@@ -16,6 +16,7 @@
     "@tavern/catalog": "workspace:*",
     "@tavern/protocol": "workspace:*",
     "@tavern/ui-tokens": "workspace:*",
+    "qrcode-generator": "2.0.4",
     "socket.io-client": "4.8.4",
     "vue": "3.5.47"
   },

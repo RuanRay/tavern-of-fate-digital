@@ -18,6 +18,7 @@ const ADULT = 'tavern.adultFor';
 const ROLE_SEEN = 'tavern.roleSeenFor';
 const ACK_TIMEOUT_MS = 8000;
 
+type Takeover = Parameters<ServerToClientEvents['S2C_TAKEOVER_CODE']>[0];
 type ViewMsg = Parameters<ServerToClientEvents['S2C_VIEW']>[0];
 declare global {
   interface Window {
@@ -27,6 +28,7 @@ declare global {
     __tavernClose?: (decisionId: string) => void;
     __tavernConn?: (online: boolean) => void;
     __tavernRevoke?: (reason: 'TAKEOVER' | 'KICKED') => void;
+    __tavernTakeover?: (code: Takeover) => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -48,6 +50,8 @@ export const net = reactive({
   offlineLong: false,
   /** 座位被另一支手機接手；不再重連 */
   revoked: false,
+  /** 房主剛發出的換機接管碼（只送到房主這支手機） */
+  takeover: null as Takeover | null,
   /** 重連後自己數值的變化，顯示 2.5 秒 */
   summary: [] as { stat: Stat; from: number; to: number }[],
 });
@@ -138,12 +142,14 @@ function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   if (publicView.phase === 'LOBBY' && net.roleSeen) setRoleSeen(false);
 }
 socket.on('S2C_VIEW', receive);
+socket.on('S2C_TAKEOVER_CODE', (code) => (net.takeover = code));
 if (fixture) {
   window.__tavernView = receive;
   window.__tavernSent = [];
   window.__tavernClose = closeDecision;
   window.__tavernConn = (up) => (up ? online() : lost());
   window.__tavernRevoke = revoke;
+  window.__tavernTakeover = (code) => (net.takeover = code);
   net.conn = 'connected';
 }
 function revoke(reason: 'TAKEOVER' | 'KICKED'): void {

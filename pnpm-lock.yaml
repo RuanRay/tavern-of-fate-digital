@@ -87,6 +87,9 @@ importers:
       '@tavern/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
+      qrcode-generator:
+        specifier: 2.0.4
+        version: 2.0.4
       socket.io-client:
         specifier: 4.8.4
         version: 4.8.4

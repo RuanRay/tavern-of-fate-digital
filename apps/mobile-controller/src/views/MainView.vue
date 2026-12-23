@@ -6,6 +6,7 @@ import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial, roleFrame } from '../placeholders.ts';
 import ActionTab from './ActionTab.vue';
+import DuelPanel from './DuelPanel.vue';
 import HandTab from './HandTab.vue';
 import InfoTab from './InfoTab.vue';
 import SheetPanel from './SheetPanel.vue';
@@ -100,6 +101,7 @@ async function answer(requestId: string, accept: boolean) {
   </div>
 
   <main class="flex flex-1 flex-col">
+    <DuelPanel :game="game" :me="me" :paused="view.paused" />
     <ActionTab v-if="tab === 'action'" :view="view" :game="game" :me="me" @hand="tab = 'hand'" />
     <HandTab v-else-if="tab === 'hand'" :me="me" :paused="view.paused" />
     <InfoTab v-else :game="game" :me="player" />

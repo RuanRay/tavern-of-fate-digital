@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { mobileStrings as t } from '@tavern/ui-tokens';
-import { net, send } from '../connection.ts';
+import { net, profile, send } from '../connection.ts';
 
 const PIN = 4;
 const CODE = 6;
@@ -61,7 +61,7 @@ async function submit() {
   error.value =
     (await (takeover.value
       ? send('C2S_CLAIM_SEAT_TAKEOVER', { takeoverCode, seatPin })
-      : send('C2S_JOIN_ROOM', { roomPin, nickname, seatPin }))) ?? '';
+      : send('C2S_JOIN_ROOM', { roomPin, nickname, seatPin, ...profile() }))) ?? '';
   busy.value = false;
 }
 </script>

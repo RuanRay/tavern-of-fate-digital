@@ -5,6 +5,7 @@ import type { LobbySeat, PrivateView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial } from '../placeholders.ts';
+import DataMenu from './DataMenu.vue';
 import HostSettings from './HostSettings.vue';
 import PickRole from './PickRole.vue';
 
@@ -85,6 +86,7 @@ async function start() {
     <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
 
     <button v-if="me.isHost" class="btn" @click="panel = 'settings'">{{ t.settings }}</button>
+    <DataMenu :is-host="me.isHost" />
 
     <div class="actions">
       <template v-if="me.isHost">

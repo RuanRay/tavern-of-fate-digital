@@ -437,7 +437,8 @@ export function findLeaks(s: GameState, payload: unknown, viewer: PlayerId | nul
       viewer === d.attackerId ? d.dice.defender : viewer === d.defenderId ? d.dice.attacker : null;
     if (
       other !== null &&
-      json.includes(`"liarDie":${other}`) &&
+      // 要比對完整數字：自己的 12 不能算成對手的 1
+      new RegExp(`"liarDie":${other}(?!\\d)`).test(json) &&
       other !== (viewer === d.attackerId ? d.dice.attacker : d.dice.defender)
     ) {
       leaks.push('騙子骰對手點數外洩');

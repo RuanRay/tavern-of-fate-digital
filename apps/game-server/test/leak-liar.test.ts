@@ -26,6 +26,10 @@ function liarState(): GameState {
     dice: { attacker: 12, defender: 1 },
     liarOpen: false,
     winnerId: null,
+    knives: [],
+    whetstones: [],
+    preItemsAsked: [],
+    sourceText: '',
     extra: {
       loserExtraHp: 0,
       loserExtraHpIfAttackerLoses: 0,

@@ -210,6 +210,16 @@ export interface Notice {
   at: number;
 }
 
+export type DuelReport = 'ATTACKER' | 'DEFENDER' | 'TIE';
+/** 只給裁決者 */
+export interface DuelVerdictRequest {
+  duelId: string;
+  attackerId: string;
+  defenderId: string;
+  /** 雙方各自回報誰贏；還沒回報是 null */
+  reports?: { attacker: DuelReport | null; defender: DuelReport | null };
+}
+
 export interface PrivateView {
   playerId: string;
   seatIndex: number;
@@ -231,7 +241,7 @@ export interface PrivateView {
   /** 房主專用：等待核准的中途加入、待裁決的對決 */
   host: {
     joinRequests: { requestId: string; nickname: string; expiresAt: number }[];
-    duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+    duelVerdict: DuelVerdictRequest | null;
     seatStatus: {
       seatIndex: number;
       playerId: string;
@@ -243,7 +253,7 @@ export interface PrivateView {
     pauseRequests?: { playerId: string; nickname: string; at: number }[];
   } | null;
   /** 非房主的對決裁決者（房主是當事人時） */
-  duelVerdict: { duelId: string; attackerId: string; defenderId: string } | null;
+  duelVerdict: DuelVerdictRequest | null;
   /**
    * 房主要撤銷你的上一個動作，請你同意或拒絕（§13.6）；動作者離線時改給房主。
    * 以 C2S_UNDO_RESPONSE 回覆。沒有請求時省略。

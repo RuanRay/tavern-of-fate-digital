@@ -262,6 +262,7 @@ describe('P2-04 換機接管與房主暫代', () => {
       duelId: duel.duelId,
       attackerId: duel.attackerId,
       defenderId: duel.defenderId,
+      reports: { attacker: 'ATTACKER', defender: 'DEFENDER' },
     });
     for (const p of others.filter((x) => x !== delegate))
       expect(p.views.at(-1)?.privateView?.duelVerdict ?? null).toBeNull();

@@ -222,6 +222,15 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return respondUndo(ctx, payload as C2SPayload<'C2S_UNDO_RESPONSE'>);
     case 'C2S_HOST_DUEL_VERDICT':
       return verdict(ctx, payload as C2SPayload<'C2S_HOST_DUEL_VERDICT'>);
+    case 'C2S_DUEL_OPEN_CUPS':
+      return inGame(ctx, (g, pid) => {
+        const { duelId } = payload as C2SPayload<'C2S_DUEL_OPEN_CUPS'>;
+        const d = g.state.duel;
+        if (d?.duelId !== duelId) return STALE;
+        // 點數擲出前、或已經開過，都不能開
+        if (!d.dice || d.liarOpen) return invalid('現在不能開杯');
+        return g.dispatch({ type: 'DUEL_OPEN_CUPS', playerId: pid, duelId });
+      });
     case 'C2S_DUEL_REPORT':
       return inGame(ctx, (g, pid) => {
         const { duelId, winner } = payload as C2SPayload<'C2S_DUEL_REPORT'>;

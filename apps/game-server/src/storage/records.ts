@@ -205,6 +205,48 @@ export class RecordsDb {
     );
   }
 
+  profile(profileId: string): { nickname: string; pinHash: string | null } | null {
+    const row = this.db
+      .prepare('SELECT nickname, pin_hash AS pinHash FROM player_profiles WHERE profile_id = ?')
+      .get(profileId) as { nickname: string; pinHash: string | null } | undefined;
+    return row ? { ...row } : null;
+  }
+
+  /** 有設戰績 PIN 的玩家資料（換手機時自選用） */
+  pinned(): { profileId: string; nickname: string; lastSeenAt: number }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT profile_id AS profileId, nickname, last_seen_at AS lastSeenAt
+         FROM player_profiles WHERE pin_hash IS NOT NULL ORDER BY last_seen_at DESC`,
+      )
+      .all() as { profileId: string; nickname: string; lastSeenAt: number }[];
+    return rows.map((r) => ({ ...r }));
+  }
+
+  setPin(profileId: string, pinHash: string): boolean {
+    const r = this.db
+      .prepare('UPDATE player_profiles SET pin_hash = ? WHERE profile_id = ?')
+      .run(pinHash, profileId);
+    return Number(r.changes) > 0;
+  }
+
+  /** 把 from 的戰績併入 to 並刪除 from；兩邊都有的那一局只留 to 的。回傳併入的局數 */
+  merge(from: string, to: string): number {
+    this.db.exec('BEGIN');
+    try {
+      const moved = this.db
+        .prepare('UPDATE OR IGNORE game_result_players SET profile_id = ? WHERE profile_id = ?')
+        .run(to, from);
+      this.db.prepare('DELETE FROM game_result_players WHERE profile_id = ?').run(from);
+      this.db.prepare('DELETE FROM player_profiles WHERE profile_id = ?').run(from);
+      this.db.exec('COMMIT');
+      return Number(moved.changes);
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
   saveLastHouseRules(rules: HouseRulesConfig, now: number): void {
     this.db
       .prepare(

@@ -20,6 +20,7 @@ import { GameSession, type PauseInfo, type Viewer } from './session.ts';
 import { Storage } from './storage/index.ts';
 import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
+import { ProfileLinks } from './profiles.ts';
 import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
@@ -101,6 +102,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const now = options.now ?? Date.now;
   const storage = options.dataDir ? new Storage(options.dataDir) : null;
   const records = options.dataDir ? new RecordsDb(options.dataDir) : null;
+  const links = new ProfileLinks();
   // 上次開局用的房規（不合法或沒有時用預設）
   const lastRules = HouseRulesConfigSchema.safeParse(records?.lastHouseRules());
   if (lastRules.success) room.houseRules = lastRules.data;
@@ -377,6 +379,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendTakeoverCode,
           records,
           sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
+          links,
+          sendTransferCode: (p) => socket.emit('S2C_PROFILE_TRANSFER_CODE', p),
+          sendProfileList: (p) => socket.emit('S2C_PROFILE_LIST', p),
+          sendProfileLinked: (p) => socket.emit('S2C_PROFILE_LINKED', p),
           sendFullLog: (p) => socket.emit('S2C_FULL_LOG', p),
           actingHostId: () => actingHostId(room, online),
         },

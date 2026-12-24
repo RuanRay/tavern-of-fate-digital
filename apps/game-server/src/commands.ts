@@ -20,6 +20,8 @@ import { houseRulesError, pickRole, startBlockReason, updateLobby } from './lobb
 import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
+import type { Applicant, MidgameJoins } from './midgame.ts';
+import { locked, pinFailed } from './pin-lock.ts';
 import { claimTakeover, setBot, startTakeover, verdict } from './takeover.ts';
 import { requestUndo, respondUndo } from './undo.ts';
 import { clearAllRecords, deleteMyRecords, getMyRecords } from './records.ts';
@@ -27,8 +29,6 @@ import { linkProfile, profileCommand, type ProfileContext } from './profiles.ts'
 import type { RecordsDb } from './storage/records.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
-export const PIN_MAX_FAILS = 5;
-export const PIN_LOCK_MS = 60_000;
 export const DEDUPE_LIMIT = 200;
 
 /** 綁在一條 WebSocket 連線上的狀態（身分依連線判定，不信任訊息內容） */
@@ -44,6 +44,8 @@ export interface ConnData {
 }
 
 export interface CommandContext extends ProfileContext {
+  joins: MidgameJoins;
+  applicant: Applicant;
   room: Room;
   conn: ConnData;
   now: () => number;
@@ -179,6 +181,15 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       });
     case 'C2S_HOST_SEAT_TAKEOVER':
       return startTakeover(ctx, payload as C2SPayload<'C2S_HOST_SEAT_TAKEOVER'>);
+    case 'C2S_REQUEST_MIDGAME_JOIN': {
+      const p = payload as C2SPayload<'C2S_REQUEST_MIDGAME_JOIN'>;
+      const lock = locked(ctx);
+      if (lock) return lock;
+      if (!ctx.room.checkPin(p.roomPin)) return pinFailed(ctx, '房間 PIN 錯誤');
+      return ctx.joins.request(ctx.applicant, p);
+    }
+    case 'C2S_HOST_ANSWER_JOIN':
+      return ctx.joins.answer(payload as C2SPayload<'C2S_HOST_ANSWER_JOIN'>);
     case 'C2S_HOST_SET_BOT':
       return setBot(ctx, payload as C2SPayload<'C2S_HOST_SET_BOT'>);
     case 'C2S_CLAIM_SEAT_TAKEOVER': {
@@ -351,22 +362,6 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
   room.game = ctx.newSession(r.state, r);
   room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始
   return { ok: true, stateVersion: room.game.stateVersion };
-}
-
-/** PIN 錯誤計數：同一連線錯 5 次鎖 60 秒。回傳鎖定中的錯誤，未鎖定回 null */
-function locked(ctx: CommandContext): CommandResult | null {
-  if (ctx.now() < ctx.conn.lockedUntil) return invalid('PIN 錯誤次數過多，請 60 秒後再試');
-  return null;
-}
-
-function pinFailed(ctx: CommandContext, message: string): CommandResult {
-  const c = ctx.conn;
-  c.pinFails += 1;
-  if (c.pinFails >= PIN_MAX_FAILS) {
-    c.pinFails = 0;
-    c.lockedUntil = ctx.now() + PIN_LOCK_MS;
-  }
-  return invalid(message);
 }
 
 function seatIn(ctx: CommandContext, issued: Issued): CommandResult {

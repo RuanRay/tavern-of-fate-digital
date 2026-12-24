@@ -21,6 +21,7 @@ import { Storage } from './storage/index.ts';
 import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
 import { ProfileLinks } from './profiles.ts';
+import { MidgameJoins } from './midgame.ts';
 import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
@@ -46,6 +47,8 @@ export interface GameServerOptions {
   decisionTimeoutMs?: number;
   /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
   hostGraceMs?: number;
+  /** 中途加入申請的有效時間（§13.11）；測試可縮短 */
+  joinTtlMs?: number;
   /** 代行座位行動前的停頓（§13.5）；測試可縮短 */
   botDelayMs?: number;
   /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
@@ -234,7 +237,19 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       }, hostGrace);
     room.game?.broadcast(); // 房主回來：暫代者收回房主面板
   };
+  const joins = new MidgameJoins(
+    room,
+    now,
+    records,
+    (request) => {
+      const host = actingHostId(room, online);
+      for (const s of io.sockets.sockets.values())
+        if (s.data.playerId === host) s.emit('S2C_JOIN_REQUEST', request);
+    },
+    options.joinTtlMs,
+  );
   const newSession = (state: GameState, restored?: Restored) => {
+    joins.clear(); // 上一局留下的申請作廢
     const pausedMs = restored ? pauseAfterRestore(restored, now()) : 0;
     const recorder = storage
       ? new Recorder(
@@ -265,7 +280,10 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       stateVersion,
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
+      joinRequests: () => joins.waiting(),
+      onTurnEnd: () => joins.turnEnded(),
       onGameOver: (result) => {
+        joins.clear();
         // 戰績在遊戲結束時一次寫入（§13.7）；寫入失敗不影響結算畫面
         const g = room.game;
         if (records && g) {
@@ -383,6 +401,13 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           records,
           sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
           links,
+          joins,
+          applicant: {
+            conn: data,
+            connected: () => socket.connected,
+            pending: (p) => socket.emit('S2C_JOIN_PENDING', p),
+            welcome,
+          },
           sendTransferCode: (p) => socket.emit('S2C_PROFILE_TRANSFER_CODE', p),
           sendProfileList: (p) => socket.emit('S2C_PROFILE_LIST', p),
           sendProfileLinked: (p) => socket.emit('S2C_PROFILE_LINKED', p),

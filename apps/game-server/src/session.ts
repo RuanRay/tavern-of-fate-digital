@@ -77,6 +77,10 @@ export interface SessionOptions {
   verdictWaitMs?: number;
   /** 單方回報後等多久交給裁決者（預設 60 秒） */
   reportWaitMs?: number;
+  /** 等房主回覆的中途加入申請（房主面板用） */
+  joinRequests?: () => { requestId: string; nickname: string; expiresAt: number }[];
+  /** 回合換人後通知（中途加入的時機，§13.11） */
+  onTurnEnd?: () => void;
   /** 代行座位行動前的停頓，讓全桌看得清楚（預設 1 秒） */
   botDelayMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
@@ -200,6 +204,8 @@ export class GameSession {
       const result = this.view(null).publicView.game?.result;
       if (result) this.opts.onGameOver?.(result);
     }
+    if (prev.turnOwnerId !== r.state.turnOwnerId && action.type !== 'PLAYER_JOIN')
+      this.opts.onTurnEnd?.();
     return { ok: true, stateVersion: this.stateVersion };
   }
 
@@ -435,7 +441,7 @@ export class GameSession {
       host:
         viewer === hostId
           ? {
-              joinRequests: [],
+              joinRequests: this.opts.joinRequests?.() ?? [],
               duelVerdict: verdict,
               seatStatus: s.turnOrder.map((id) => ({
                 seatIndex: s.players[id]?.seatIndex ?? 0,

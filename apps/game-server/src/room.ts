@@ -105,19 +105,26 @@ export class Room {
     const ids = new Set(this.seats.map((s) => s.playerId));
     const playerId = [...Array(MAX_SEATS).keys()].map((i) => `p${i + 1}`).find((x) => !ids.has(x));
     if (!playerId) return null;
+    const issued = this.draftSeat(p);
+    Object.assign(issued.seat, { seatIndex, playerId, isHost: this.seats.length === 0 });
+    this.seats.push(issued.seat);
+    return issued;
+  }
+
+  /** 做好憑證但還沒入座的座位（中途加入等待期間用，只存雜湊） */
+  draftSeat(p: { nickname: string; seatPin: string; profileId?: string | undefined }): Issued {
     const token = newToken();
     const pinSalt = randomBytes(16).toString('hex');
     const seat: Seat = {
-      seatIndex,
-      playerId,
+      seatIndex: -1,
+      playerId: '',
       nickname: p.nickname,
       profileId: p.profileId ?? randomBytes(8).toString('hex'),
-      isHost: this.seats.length === 0,
+      isHost: false,
       tokenHash: hashToken(token),
       pinSalt,
       pinHash: hashPin(p.seatPin, pinSalt),
     };
-    this.seats.push(seat);
     return { seat, token };
   }
 

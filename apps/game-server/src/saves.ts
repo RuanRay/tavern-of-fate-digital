@@ -120,7 +120,9 @@ export class Recorder {
     };
     this.actionCount += 1;
     this.storage.appendAction(next.gameId, entry, entry.at);
-    if (next.turnOwnerId !== prev.turnOwnerId || next.phase === 'GAME_OVER')
+    // 中途加入時座位名單變了，meta 要立刻更新
+    const joined = action.type === 'PLAYER_JOIN';
+    if (joined || next.turnOwnerId !== prev.turnOwnerId || next.phase === 'GAME_OVER')
       this.snapshot(next, stateVersion);
   }
 }

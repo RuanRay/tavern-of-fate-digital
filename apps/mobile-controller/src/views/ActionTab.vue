@@ -55,6 +55,13 @@ const duel = computed(() => {
 
 const error = ref('');
 const busy = ref(false);
+/** 結算後由房主決定下一步 */
+async function after(event: 'C2S_HOST_START_GAME' | 'C2S_HOST_RETURN_LOBBY') {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = (await send(event, {})) ?? '';
+  busy.value = false;
+}
 async function act(action: PlayerAction) {
   if (busy.value) return;
   busy.value = true;
@@ -112,5 +119,13 @@ async function act(action: PlayerAction) {
       {{ t.usableItems(usableItems) }}
     </button>
     <p v-if="error" role="alert" class="text-danger text-sm">{{ error }}</p>
+    <template v-if="over && me.isHost">
+      <button class="btn-gem" :disabled="busy" @click="after('C2S_HOST_START_GAME')">
+        {{ t.playAgain }}
+      </button>
+      <button class="btn" :disabled="busy" @click="after('C2S_HOST_RETURN_LOBBY')">
+        {{ t.backToLobby }}
+      </button>
+    </template>
   </div>
 </template>

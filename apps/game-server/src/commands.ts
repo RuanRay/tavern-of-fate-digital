@@ -20,7 +20,7 @@ import { houseRulesError, pickRole, startBlockReason, updateLobby } from './lobb
 import type { Issued, Room } from './room.ts';
 import { restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
-import { claimTakeover, startTakeover, verdict } from './takeover.ts';
+import { claimTakeover, setBot, startTakeover, verdict } from './takeover.ts';
 import { requestUndo, respondUndo } from './undo.ts';
 import { clearAllRecords, deleteMyRecords, getMyRecords } from './records.ts';
 import { linkProfile, profileCommand, type ProfileContext } from './profiles.ts';
@@ -179,6 +179,8 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       });
     case 'C2S_HOST_SEAT_TAKEOVER':
       return startTakeover(ctx, payload as C2SPayload<'C2S_HOST_SEAT_TAKEOVER'>);
+    case 'C2S_HOST_SET_BOT':
+      return setBot(ctx, payload as C2SPayload<'C2S_HOST_SET_BOT'>);
     case 'C2S_CLAIM_SEAT_TAKEOVER': {
       const lock = locked(ctx);
       if (lock) return lock;
@@ -318,6 +320,10 @@ function startGame(ctx: CommandContext): CommandResult {
   ctx.records?.saveLastHouseRules(room.houseRules, ctx.now());
   room.game?.stop();
   room.reseat(state.turnOrder);
+  for (const s of room.seats) {
+    s.bot = false;
+    s.autoPiloted = false;
+  }
   room.game = ctx.newSession(state);
   room.game.start();
   return OK;

@@ -46,6 +46,8 @@ export interface GameServerOptions {
   decisionTimeoutMs?: number;
   /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
   hostGraceMs?: number;
+  /** 代行座位行動前的停頓（§13.5）；測試可縮短 */
+  botDelayMs?: number;
   /** 沒有可裁決者時伺服器擲 D8 前的等待（§10.4）；測試可縮短 */
   verdictWaitMs?: number;
   reportWaitMs?: number;
@@ -255,7 +257,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
             seat.playerId,
             {
               connected: online(seat.playerId),
-              bot: false,
+              bot: seat.bot ?? false,
             },
           ]),
         ),
@@ -284,6 +286,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
       notify: (kind, text) => room.notice(kind, text, now()),
       ...(options.verdictWaitMs === undefined ? {} : { verdictWaitMs: options.verdictWaitMs }),
+      ...(options.botDelayMs === undefined ? {} : { botDelayMs: options.botDelayMs }),
       ...(options.reportWaitMs === undefined ? {} : { reportWaitMs: options.reportWaitMs }),
       ...(options.undoTimeoutMs === undefined ? {} : { undoTimeoutMs: options.undoTimeoutMs }),
       strictLeaks: options.strictLeaks ?? process.env['NODE_ENV'] !== 'production',

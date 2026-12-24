@@ -36,8 +36,7 @@ export function resultRow(
         drinks: st?.drinks ?? 0,
         duelsWon: st?.duelsWon ?? 0,
         duelsLost: st?.duelsLost ?? 0,
-        // 座位全自動代行（§13.5）尚未實作，目前一律 false
-        autoPiloted: false,
+        autoPiloted: seat.autoPiloted ?? false,
       },
     ];
   });

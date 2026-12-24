@@ -68,10 +68,24 @@ export function claimTakeover(
   if (!seat) return invalid('這個座位沒有玩家');
   if (!room.pinMatches(seat, p.seatPin)) return pinFailed('座位 PIN 錯誤');
   room.takeovers.delete(seatIndex); // 一次性
+  seat.bot = false; // 有人接手，代行停止（§13.5）
   room.notice('SEAT_TAKEOVER', `座位 ${seatIndex + 1} ${seat.nickname} 已換機`, now);
   ctx.conn.playerId = seat.playerId;
   ctx.conn.pinFails = 0;
   ctx.welcome(room.issue(seat));
+  return OK;
+}
+
+/** 房主把座位標為離開（全自動代行）或取消（§13.5） */
+export function setBot(ctx: TakeoverContext, p: C2SPayload<'C2S_HOST_SET_BOT'>): CommandResult {
+  const g = ctx.room.game;
+  if (!g || g.state.phase === 'GAME_OVER') return invalid('沒有進行中的遊戲');
+  const seat = ctx.room.seats.find((s) => s.seatIndex === p.seatIndex);
+  if (!seat) return invalid('這個座位沒有玩家');
+  if (seat.playerId === ctx.conn.playerId) return invalid('不能把自己標為離開');
+  seat.bot = p.bot;
+  if (p.bot) seat.autoPiloted = true;
+  g.broadcast();
   return OK;
 }
 

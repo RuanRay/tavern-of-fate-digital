@@ -82,9 +82,9 @@ async function goSober() {
       </span>
     </header>
 
-    <!-- 大螢幕離線時遊戲照常進行（規格書 §11.7） -->
+    <!-- 大螢幕離線時遊戲照常進行（規格書 §11.7）；開局前不顯示 -->
     <p
-      v-if="net.view && !net.view.screenOnline && !net.offlineLong && !net.revoked"
+      v-if="net.view?.game && !net.view.screenOnline && !net.offlineLong && !net.revoked"
       class="bg-warn text-stage -mx-4 px-4 py-2 text-center text-sm font-bold"
       role="status"
     >

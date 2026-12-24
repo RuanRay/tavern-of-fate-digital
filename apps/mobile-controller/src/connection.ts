@@ -26,6 +26,7 @@ type Records = Parameters<ServerToClientEvents['S2C_MY_RECORDS']>[0];
 type Transfer = Parameters<ServerToClientEvents['S2C_PROFILE_TRANSFER_CODE']>[0];
 type Profiles = Parameters<ServerToClientEvents['S2C_PROFILE_LIST']>[0];
 type Linked = Parameters<ServerToClientEvents['S2C_PROFILE_LINKED']>[0];
+type JoinPending = Parameters<ServerToClientEvents['S2C_JOIN_PENDING']>[0];
 type ViewMsg = Parameters<ServerToClientEvents['S2C_VIEW']>[0];
 declare global {
   interface Window {
@@ -39,6 +40,7 @@ declare global {
     __tavernSaves?: (list: SaveList) => void;
     __tavernRecords?: (records: Records) => void;
     __tavernProfiles?: (list: Profiles) => void;
+    __tavernJoin?: (pending: JoinPending) => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -69,6 +71,8 @@ export const net = reactive({
   transfer: null as Transfer | null,
   profiles: null as Profiles | null,
   linked: null as Linked | null,
+  /** 自己的中途加入申請（規格書 §13.11） */
+  join: null as JoinPending | null,
   /** 重連後自己數值的變化，顯示 2.5 秒 */
   summary: [] as { stat: Stat; from: number; to: number }[],
 });
@@ -92,6 +96,9 @@ function online(): void {
   net.conn = 'connected';
   net.offlineLong = false;
   clearTimeout(offlineTimer);
+  // 還在等的申請重送一次，伺服器靠暱稱與座位 PIN 接回
+  if (joinForm && net.join?.status.startsWith('WAITING'))
+    void send('C2S_REQUEST_MIDGAME_JOIN', joinForm);
 }
 /** 只比較兩份投影的差異，不推算規則 */
 function summarize(): void {
@@ -155,6 +162,8 @@ socket.on('S2C_WELCOME', ({ sessionToken, profileId }) => {
   if (profileId) saveProfile(profileId);
   net.notice = '';
   net.adult = isAdult();
+  joinForm = null;
+  net.join = null;
 });
 function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   if (stateVersion < version) return;
@@ -164,11 +173,32 @@ function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   summarize();
   if (publicView.phase === 'LOBBY' && net.roleSeen) setRoleSeen(false);
 }
+/** 只放在記憶體：裡面有座位 PIN */
+let joinForm: C2SPayload<'C2S_REQUEST_MIDGAME_JOIN'> | null = null;
+export async function requestJoin(
+  form: C2SPayload<'C2S_REQUEST_MIDGAME_JOIN'>,
+): Promise<string | null> {
+  joinForm = form;
+  return send('C2S_REQUEST_MIDGAME_JOIN', form);
+}
+/**
+ * 合約沒有取消指令：換一條連線，伺服器就不會讓舊連線的申請入座。
+ * ponytail: 房主那邊的申請要等逾時或本局結束才消失，需要時在合約加 C2S_CANCEL_MIDGAME_JOIN
+ */
+export function cancelJoin(): void {
+  joinForm = null;
+  net.join = null;
+  reconnect();
+}
+function joinPending(pending: JoinPending): void {
+  net.join = pending;
+}
 function saveProfile(profileId: string): void {
   localStorage.setItem(PROFILE, profileId);
   net.hasProfile = true;
 }
 socket.on('S2C_VIEW', receive);
+socket.on('S2C_JOIN_PENDING', joinPending);
 socket.on('S2C_PROFILE_TRANSFER_CODE', (transfer) => (net.transfer = transfer));
 socket.on('S2C_PROFILE_LIST', (list) => (net.profiles = list));
 socket.on('S2C_PROFILE_LINKED', (linked) => {
@@ -188,6 +218,7 @@ if (fixture) {
   window.__tavernSaves = (list) => (net.saves = list);
   window.__tavernRecords = (records) => (net.records = records);
   window.__tavernProfiles = (list) => (net.profiles = list);
+  window.__tavernJoin = joinPending;
   net.conn = 'connected';
 }
 function revoke(reason: 'TAKEOVER' | 'KICKED'): void {

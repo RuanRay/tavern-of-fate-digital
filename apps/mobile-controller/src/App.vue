@@ -5,6 +5,7 @@ import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
 import DecisionPanel from './views/DecisionPanel.vue';
 import EndCountdown from './views/EndCountdown.vue';
+import JoinRequests from './views/JoinRequests.vue';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import MainView from './views/MainView.vue';
@@ -87,6 +88,11 @@ async function goSober() {
     </main>
 
     <template v-else-if="net.view">
+      <JoinRequests
+        v-if="net.me?.host?.joinRequests.length && net.view.game && !net.offlineLong"
+        :requests="net.me.host.joinRequests"
+        :players="net.view.game.players"
+      />
       <template v-if="!net.me">
         <JoinView v-if="phase !== 'RESUME_LOBBY'" :running="phase !== 'LOBBY'" />
         <p v-else class="m-auto">{{ t.resumeWaiting }}</p>

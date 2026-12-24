@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { mobileStrings as t } from '@tavern/ui-tokens';
-import { net, profile, send } from '../connection.ts';
+import { cancelJoin, net, profile, requestJoin, send } from '../connection.ts';
 import LinkProfile from './LinkProfile.vue';
 import RecordsPanel from './RecordsPanel.vue';
 import SheetPanel from './SheetPanel.vue';
@@ -10,7 +10,7 @@ const PIN = 4;
 const CODE = 6;
 /** 通訊合約的暱稱上限 */
 const NAME_MAX = 12;
-/** 遊戲進行中只能接管座位，不能新加入 */
+/** 遊戲進行中不能直接入座：接管原座位，或申請中途加入 */
 const props = defineProps<{ running?: boolean }>();
 const query = new URLSearchParams(location.search);
 const takeover = ref(query.has('takeover'));
@@ -31,8 +31,9 @@ const TAKEOVER = [
   { key: 'seatPin', label: t.seatPin, note: '', hint: t.takeoverPinHint, len: PIN },
 ] as const;
 const fields = computed(() => (takeover.value ? TAKEOVER : JOIN));
-/** 遊戲中還沒按接管時，只顯示說明與按鈕 */
-const waiting = computed(() => props.running && !takeover.value);
+const midgame = ref(false);
+/** 遊戲中還沒選要做什麼時，只顯示說明與按鈕 */
+const waiting = computed(() => props.running && !takeover.value && !midgame.value);
 
 /** 新手機（還沒有玩家資料）：詢問要不要接上舊戰績（規格書 §13.7） */
 const skipped = ref(false);
@@ -68,21 +69,34 @@ function toggle() {
 async function submit() {
   busy.value = true;
   const { roomPin, nickname, seatPin, takeoverCode } = form;
+  const join = { roomPin, nickname, seatPin, ...profile() };
   error.value =
     (await (takeover.value
       ? send('C2S_CLAIM_SEAT_TAKEOVER', { takeoverCode, seatPin })
-      : send('C2S_JOIN_ROOM', { roomPin, nickname, seatPin, ...profile() }))) ?? '';
+      : props.running
+        ? requestJoin(join)
+        : send('C2S_JOIN_ROOM', join))) ?? '';
   busy.value = false;
 }
 </script>
 
 <template>
-  <div v-if="waiting" class="m-auto flex flex-col items-center gap-4 text-center">
+  <div v-if="net.join" class="m-auto flex flex-col items-center gap-4 text-center" role="status">
+    <p class="text-focus text-xl">{{ t.midgameStatus[net.join.status] }}</p>
+    <button v-if="net.join.status.startsWith('WAITING')" class="btn" @click="cancelJoin">
+      {{ t.cancel }}
+    </button>
+    <button v-else class="btn" @click="net.join = null">{{ t.midgameBack }}</button>
+  </div>
+  <div v-else-if="waiting" class="m-auto flex flex-col items-center gap-4 text-center">
     <p>{{ t.gameRunning }}</p>
+    <button class="btn" @click="midgame = true">{{ t.midgameOpen }}</button>
     <button class="btn" @click="toggle">{{ t.takeoverOpen }}</button>
   </div>
   <form v-else class="page" @submit.prevent="submit">
-    <h2 class="title">{{ takeover ? t.takeoverTitle : t.joinTitle }}</h2>
+    <h2 class="title">
+      {{ takeover ? t.takeoverTitle : running ? t.midgameTitle : t.joinTitle }}
+    </h2>
     <p v-if="net.notice" class="text-warn text-center">{{ net.notice }}</p>
     <section v-if="ask" class="bg-stage/60 flex flex-col gap-2 p-4 text-center">
       <p>{{ t.linkAsk }}</p>
@@ -127,7 +141,7 @@ async function submit() {
     </div>
     <div class="actions">
       <button class="btn-gem" :disabled="missing !== '' || busy">
-        {{ takeover ? t.takeoverSubmit : t.join }}
+        {{ takeover ? t.takeoverSubmit : running ? t.midgameSubmit : t.join }}
       </button>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
       <p v-else-if="missing" class="text-warn">{{ missing }}</p>

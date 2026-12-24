@@ -2,6 +2,9 @@
 import { computed, reactive, ref } from 'vue';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, profile, send } from '../connection.ts';
+import LinkProfile from './LinkProfile.vue';
+import RecordsPanel from './RecordsPanel.vue';
+import SheetPanel from './SheetPanel.vue';
 
 const PIN = 4;
 const CODE = 6;
@@ -30,6 +33,13 @@ const TAKEOVER = [
 const fields = computed(() => (takeover.value ? TAKEOVER : JOIN));
 /** 遊戲中還沒按接管時，只顯示說明與按鈕 */
 const waiting = computed(() => props.running && !takeover.value);
+
+/** 新手機（還沒有玩家資料）：詢問要不要接上舊戰績（規格書 §13.7） */
+const skipped = ref(false);
+const linking = ref<'code' | 'pin' | null>(null);
+/** 舊手機不必入座就能看戰績、產生轉移碼（入座中的資料不能被別支手機接上） */
+const records = ref(false);
+const ask = computed(() => !takeover.value && !net.hasProfile && !skipped.value);
 
 const error = ref('');
 const busy = ref(false);
@@ -74,6 +84,16 @@ async function submit() {
   <form v-else class="page" @submit.prevent="submit">
     <h2 class="title">{{ takeover ? t.takeoverTitle : t.joinTitle }}</h2>
     <p v-if="net.notice" class="text-warn text-center">{{ net.notice }}</p>
+    <section v-if="ask" class="bg-stage/60 flex flex-col gap-2 p-4 text-center">
+      <p>{{ t.linkAsk }}</p>
+      <div class="flex gap-2">
+        <button type="button" class="btn flex-1" @click="linking = 'code'">
+          {{ t.linkByCode }}
+        </button>
+        <button type="button" class="btn flex-1" @click="linking = 'pin'">{{ t.linkByPin }}</button>
+      </div>
+      <button type="button" class="btn" @click="skipped = true">{{ t.linkSkip }}</button>
+    </section>
     <div v-for="f in fields" :key="f.key" class="flex flex-col gap-2 text-sm">
       <label :for="f.key" class="text-muted">{{ f.label }}{{ f.note }}</label>
       <div class="relative">
@@ -111,9 +131,18 @@ async function submit() {
       </button>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
       <p v-else-if="missing" class="text-warn">{{ missing }}</p>
+      <button v-if="net.hasProfile" type="button" class="btn" @click="records = true">
+        {{ t.myRecords }}
+      </button>
       <button type="button" class="btn" @click="toggle">
         {{ takeover ? t.takeoverBack : t.takeoverOpen }}
       </button>
     </div>
   </form>
+  <SheetPanel v-if="linking" :title="t.linkTitle" @close="linking = null">
+    <LinkProfile :mode="linking" />
+  </SheetPanel>
+  <SheetPanel v-if="records" :title="t.myRecords" @close="records = false">
+    <RecordsPanel :is-host="false" />
+  </SheetPanel>
 </template>

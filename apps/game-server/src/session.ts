@@ -24,6 +24,7 @@ import type {
   PublicView,
   VisualAction,
 } from '@tavern/protocol';
+import { botAction } from './bot-driver.ts';
 import { Countdown } from './countdown.ts';
 import { GameLog } from './game-log.ts';
 import { buildScript } from './scripts/build-script.ts';
@@ -76,6 +77,8 @@ export interface SessionOptions {
   verdictWaitMs?: number;
   /** 單方回報後等多久交給裁決者（預設 60 秒） */
   reportWaitMs?: number;
+  /** 代行座位行動前的停頓，讓全桌看得清楚（預設 1 秒） */
+  botDelayMs?: number;
   /** 撤銷請求等動作者回覆多久，逾時視為拒絕（預設 30 秒） */
   undoTimeoutMs?: number;
   /** 以暫停狀態開始（還原存檔後一律暫停，§13.8）；pausedMs 為之前累計的暫停時間 */
@@ -130,6 +133,7 @@ export class GameSession {
   readonly history: UndoHistory;
   private verdictTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly reportTimer: Countdown;
+  private readonly botTimer: Countdown;
   /** 播放中的演出：期間手機的投影延後，等 ACK 或逾時（§11.4） */
   private holdScript: string | null = null;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -153,6 +157,7 @@ export class GameSession {
     this.undoTimer = new Countdown(opts.now);
     this.endTimer = new Countdown(opts.now);
     this.reportTimer = new Countdown(opts.now);
+    this.botTimer = new Countdown(opts.now);
     if (opts.startPaused) {
       this.paused = true;
       this.pausedAt = opts.now();
@@ -462,6 +467,18 @@ export class GameSession {
     for (const v of this.opts.viewers()) if (this.holdScript === null || v.screen) this.sendTo(v);
     this.armVerdict();
     this.armReport();
+    this.armBot();
+  }
+
+  /** §13.5：輪到代行座位就自己行動（暫停中不動，繼續時 broadcast 會重新排） */
+  private armBot(): void {
+    const next = () => botAction(this.state, (id) => this.opts.seats()[id]?.bot ?? false);
+    if (this.paused || !next()) return this.botTimer.clear();
+    if (this.botTimer.endsAt !== null) return;
+    this.botTimer.start(this.opts.botDelayMs ?? 1_000, () => {
+      const action = next();
+      if (action) this.dispatch(action);
+    });
   }
 
   /** §10.4：只有一方回報時，從那次回報起算；到期交給裁決者 */
@@ -503,6 +520,7 @@ export class GameSession {
     this.undoTimer.clear();
     this.endTimer.clear();
     this.reportTimer.clear();
+    this.botTimer.clear();
     this.clearDecisionTimer();
   }
 

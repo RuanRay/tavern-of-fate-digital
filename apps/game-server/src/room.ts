@@ -23,6 +23,10 @@ export interface Seat {
   nickname: string;
   profileId: string;
   isHost: boolean;
+  /** 全自動代行中（§13.5）。ponytail: 只存記憶體，伺服器重啟後房主需重新標記 */
+  bot?: boolean;
+  /** 本局是否曾全自動代行（寫進戰績） */
+  autoPiloted?: boolean;
   /** sessionToken 的 SHA-256（token 為 256 位元隨機值，不需加鹽） */
   tokenHash: string;
   /** 座位 PIN 只有 4 位數：加鹽 scrypt */

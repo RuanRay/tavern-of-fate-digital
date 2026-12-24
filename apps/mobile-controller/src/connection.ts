@@ -23,6 +23,9 @@ const ACK_TIMEOUT_MS = 8000;
 type Takeover = Parameters<ServerToClientEvents['S2C_TAKEOVER_CODE']>[0];
 type SaveList = Parameters<ServerToClientEvents['S2C_SAVE_LIST']>[0];
 type Records = Parameters<ServerToClientEvents['S2C_MY_RECORDS']>[0];
+type Transfer = Parameters<ServerToClientEvents['S2C_PROFILE_TRANSFER_CODE']>[0];
+type Profiles = Parameters<ServerToClientEvents['S2C_PROFILE_LIST']>[0];
+type Linked = Parameters<ServerToClientEvents['S2C_PROFILE_LINKED']>[0];
 type ViewMsg = Parameters<ServerToClientEvents['S2C_VIEW']>[0];
 declare global {
   interface Window {
@@ -35,6 +38,7 @@ declare global {
     __tavernTakeover?: (code: Takeover) => void;
     __tavernSaves?: (list: SaveList) => void;
     __tavernRecords?: (records: Records) => void;
+    __tavernProfiles?: (list: Profiles) => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -60,6 +64,11 @@ export const net = reactive({
   takeover: null as Takeover | null,
   saves: null as SaveList | null,
   records: null as Records | null,
+  /** 這支手機是否已有玩家資料（沒有時詢問要不要接上舊戰績） */
+  hasProfile: localStorage.getItem(PROFILE) !== null,
+  transfer: null as Transfer | null,
+  profiles: null as Profiles | null,
+  linked: null as Linked | null,
   /** 重連後自己數值的變化，顯示 2.5 秒 */
   summary: [] as { stat: Stat; from: number; to: number }[],
 });
@@ -143,7 +152,7 @@ socket.on('S2C_DECISION_CLOSED', ({ decisionId }) => closeDecision(decisionId));
 socket.io.on('reconnect_attempt', () => (net.conn = 'connecting'));
 socket.on('S2C_WELCOME', ({ sessionToken, profileId }) => {
   localStorage.setItem(TOKEN, sessionToken);
-  if (profileId) localStorage.setItem(PROFILE, profileId);
+  if (profileId) saveProfile(profileId);
   net.notice = '';
   net.adult = isAdult();
 });
@@ -155,7 +164,17 @@ function receive({ stateVersion, publicView, privateView }: ViewMsg): void {
   summarize();
   if (publicView.phase === 'LOBBY' && net.roleSeen) setRoleSeen(false);
 }
+function saveProfile(profileId: string): void {
+  localStorage.setItem(PROFILE, profileId);
+  net.hasProfile = true;
+}
 socket.on('S2C_VIEW', receive);
+socket.on('S2C_PROFILE_TRANSFER_CODE', (transfer) => (net.transfer = transfer));
+socket.on('S2C_PROFILE_LIST', (list) => (net.profiles = list));
+socket.on('S2C_PROFILE_LINKED', (linked) => {
+  saveProfile(linked.profileId);
+  net.linked = linked;
+});
 socket.on('S2C_TAKEOVER_CODE', (code) => (net.takeover = code));
 socket.on('S2C_SAVE_LIST', (list) => (net.saves = list));
 socket.on('S2C_MY_RECORDS', (records) => (net.records = records));
@@ -168,6 +187,7 @@ if (fixture) {
   window.__tavernTakeover = (code) => (net.takeover = code);
   window.__tavernSaves = (list) => (net.saves = list);
   window.__tavernRecords = (records) => (net.records = records);
+  window.__tavernProfiles = (list) => (net.profiles = list);
   net.conn = 'connected';
 }
 function revoke(reason: 'TAKEOVER' | 'KICKED'): void {

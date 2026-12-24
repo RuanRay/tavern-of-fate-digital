@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { ROLE_BY_ID, type RoleId } from '@tavern/catalog';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
+import ProfileTools from './ProfileTools.vue';
 
 defineProps<{ isHost: boolean }>();
 const CONFIRM = 'CLEAR';
@@ -77,6 +78,8 @@ async function clearAll() {
       </template>
     </template>
   </template>
+
+  <ProfileTools :has-records="!!r" :has-pin="!!r?.hasPin" @changed="load" />
 
   <section v-if="isHost" class="border-line flex flex-col gap-2 border-t pt-4">
     <label for="clear-all" class="text-muted text-sm">{{ t.clearAllHint(CONFIRM) }}</label>

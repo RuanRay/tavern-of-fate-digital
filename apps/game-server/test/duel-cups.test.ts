@@ -26,7 +26,12 @@ const liar = (s: GameState) => s.duel?.minigame === 7 && s.duel.stage === 'REPOR
 
 describe('騙子骰開杯', { timeout: 60_000 }, () => {
   it('當事人開杯後公開兩顆點數；其他人不能開、不能重複開', async () => {
-    server = await startGameServer({ port: 0, host: '127.0.0.1', roomPin: '1234' });
+    server = await startGameServer({
+      port: 0,
+      host: '127.0.0.1',
+      roomPin: '1234',
+      seed: [5, 6, 7, 8], // 固定牌局：打到騙子骰的步數才不會每次不同
+    });
     const players: { c: Client; pid: string }[] = [];
     for (let i = 0; i < 4; i++) {
       const c: Client = connect(`http://127.0.0.1:${server.port}`, {

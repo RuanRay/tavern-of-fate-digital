@@ -405,7 +405,7 @@ export class GameSession {
       phase: s.phase === 'GAME_OVER' ? 'GAME_OVER' : 'IN_GAME',
       paused: this.paused,
       pausedSince: this.pausedAt,
-      screenOnline: true,
+      screenOnline: this.opts.viewers().some((v) => v.screen),
       houseRules: s.houseRules,
       lobby: null,
       game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),

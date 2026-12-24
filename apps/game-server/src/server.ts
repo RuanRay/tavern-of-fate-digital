@@ -171,11 +171,12 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   });
   const online = (playerId: string) =>
     [...io.sockets.sockets.values()].some((x) => x.data.playerId === playerId);
+  const screens = () => [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
   /** RESUME_LOBBY 集結畫面：各座位連線燈號 */
   const resumeView = (): PublicView => ({
     phase: 'RESUME_LOBBY',
     paused: false,
-    screenOnline: true,
+    screenOnline: screens().length > 0,
     houseRules: DEFAULT_HOUSE_RULES,
     lobby: null,
     game: null,
@@ -197,6 +198,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     const mobilePort = options.mobilePort ?? (http.address() as AddressInfo).port;
     const deps = {
       online,
+      screenOnline: screens().length > 0,
       actingHostId: actingHostId(room, online),
       joinUrls: candidates.map((c) => `http://${c.address}:${mobilePort}/`),
       saves: resume ? [] : (storage?.listSaves() ?? []),
@@ -296,9 +298,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         io.emit('S2C_GAME_OVER', result);
       },
       sendScript: (msg) => {
-        const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
-        for (const s of screens) s.emit('S2C_EXECUTE_SCRIPT', msg);
-        return screens.length > 0;
+        for (const s of screens()) s.emit('S2C_EXECUTE_SCRIPT', msg);
+        return screens().length > 0;
       },
       ...(options.scriptAckMs === undefined ? {} : { scriptAckMs: options.scriptAckMs }),
       ...(options.endCountdownMs === undefined ? {} : { endCountdownMs: options.endCountdownMs }),
@@ -353,14 +354,23 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     if (reconnected)
       welcome({ seat: reconnected, token: String(socket.handshake.auth['sessionToken']) });
     else room.game?.sendTo(viewerOf(socket));
+    // 同時只允許一個大螢幕：新的連上就斷開舊的（§11.7）。正在播的演出不重播，手機不用再等
+    if (data.role === 'SCREEN') {
+      for (const old of screens()) if (old !== socket) old.disconnect(true);
+      room.game?.releaseScript();
+      room.game?.broadcast(); // 手機的大螢幕在線狀態
+    }
     // 開局前：燈號有變時通知所有連線
-    if (reconnected) lobbyChanged();
+    if (reconnected || data.role === 'SCREEN') lobbyChanged();
     else sendPregame([socket]);
     socket.on('disconnect', () => {
       // 大螢幕離線時不等待演出（§11.4）
-      const screenLeft = data.role === 'SCREEN';
-      const screens = [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
-      if (screenLeft && screens.length === 0) room.game?.releaseScript();
+      if (data.role === 'SCREEN') {
+        if (screens().length === 0) room.game?.releaseScript();
+        room.game?.broadcast();
+        lobbyChanged();
+        return;
+      }
       if (!data.playerId) return;
       hostPresence();
       lobbyChanged();

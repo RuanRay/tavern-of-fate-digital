@@ -23,6 +23,7 @@ import type { GameSession } from './session.ts';
 import { claimTakeover, startTakeover, verdict } from './takeover.ts';
 import { requestUndo, respondUndo } from './undo.ts';
 import { clearAllRecords, deleteMyRecords, getMyRecords } from './records.ts';
+import { linkProfile, profileCommand, type ProfileContext } from './profiles.ts';
 import type { RecordsDb } from './storage/records.ts';
 import type { RetentionDays, Storage } from './storage/index.ts';
 
@@ -42,7 +43,7 @@ export interface ConnData {
   profileId: string | null;
 }
 
-export interface CommandContext {
+export interface CommandContext extends ProfileContext {
   room: Room;
   conn: ConnData;
   now: () => number;
@@ -218,6 +219,16 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return deleteMyRecords(ctx);
     case 'C2S_HOST_CLEAR_ALL_RECORDS':
       return clearAllRecords(ctx);
+    case 'C2S_CREATE_PROFILE_TRANSFER':
+    case 'C2S_LIST_PROFILES':
+    case 'C2S_SET_PROFILE_PIN':
+    case 'C2S_HOST_RESET_PROFILE_PIN':
+      return profileCommand(ctx, event, payload);
+    case 'C2S_LINK_PROFILE':
+      return (
+        locked(ctx) ??
+        linkProfile(ctx, payload as C2SPayload<'C2S_LINK_PROFILE'>, (m) => pinFailed(ctx, m))
+      );
     case 'C2S_HOST_UNDO':
       return requestUndo(ctx);
     case 'C2S_UNDO_RESPONSE':

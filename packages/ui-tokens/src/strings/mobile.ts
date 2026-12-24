@@ -87,6 +87,7 @@ export const mobileStrings = {
   takeoverDone: '新手機已接手',
   resumeWaiting: '有上次未完成的遊戲，等房主決定是否接續',
   gameRunning: '遊戲已經開始，請看大螢幕',
+  screenOffline: '大螢幕離線',
   midgameOpen: '申請中途加入',
   midgameTitle: '中途加入',
   midgameSubmit: '送出申請',

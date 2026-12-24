@@ -82,6 +82,15 @@ async function goSober() {
       </span>
     </header>
 
+    <!-- 大螢幕離線時遊戲照常進行（規格書 §11.7） -->
+    <p
+      v-if="net.view && !net.view.screenOnline && !net.offlineLong && !net.revoked"
+      class="bg-warn text-stage -mx-4 px-4 py-2 text-center text-sm font-bold"
+      role="status"
+    >
+      {{ t.screenOffline }}
+    </p>
+
     <main v-if="net.revoked" class="page items-center justify-center text-center">
       <h2 class="text-focus text-2xl font-bold">{{ t.revokedTitle }}</h2>
       <p class="text-muted">{{ t.revokedHint }}</p>

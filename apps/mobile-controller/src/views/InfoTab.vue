@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { CONSTELLATION_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
-import type { PlayerPublic, PublicGameView } from '@tavern/protocol';
+import type { LogEntry, PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { initial, roleFrame } from '../placeholders.ts';
+import LogList from './LogList.vue';
 
-const props = defineProps<{ game: PublicGameView; me: PlayerPublic }>();
+const props = defineProps<{
+  game: PublicGameView;
+  me: PlayerPublic;
+  publicLog: LogEntry[];
+  privateLog: LogEntry[];
+}>();
 const others = computed(() => props.game.players.filter((p) => p.id !== props.me.id));
 const star = computed(() => CONSTELLATION_BY_ID[props.game.constellation.active]);
 const role = computed(() => (props.me.roleId ? ROLE_BY_ID[props.me.roleId] : null));
@@ -64,6 +70,9 @@ const tags = (p: PlayerPublic) =>
         </span>
       </p>
     </template>
+    <h2 class="title title-sm">{{ t.log }}</h2>
+    <LogList :public-log="publicLog" :private-log="privateLog" />
+
     <p class="text-muted text-center text-sm">
       {{ t.decks(game.deckCounts.item, game.deckCounts.minor, game.deckCounts.major) }}
     </p>

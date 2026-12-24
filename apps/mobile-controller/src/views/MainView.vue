@@ -107,7 +107,7 @@ async function answer(requestId: string, accept: boolean) {
     <DuelPanel :game="game" :me="me" :paused="view.paused" />
     <ActionTab v-if="tab === 'action'" :view="view" :game="game" :me="me" @hand="tab = 'hand'" />
     <HandTab v-else-if="tab === 'hand'" :me="me" :paused="view.paused" />
-    <InfoTab v-else :game="game" :me="player" />
+    <InfoTab v-else :game="game" :me="player" :public-log="view.log" :private-log="me.log" />
   </main>
 
   <nav class="tabs" role="tablist">

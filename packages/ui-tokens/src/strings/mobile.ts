@@ -195,6 +195,9 @@ export const mobileStrings = {
 
   enterGame: '開始冒險',
   tabs: { action: '行動', hand: '手牌', info: '情報' },
+  log: '紀錄',
+  logEmpty: '還沒有紀錄',
+  onlyYou: '僅你可見',
   seat: (n: number) => `${n} 號`,
   seatName: (n: number, name: string) => `${n} 號 ${name}`,
   statHp: '生命',

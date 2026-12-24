@@ -238,7 +238,8 @@ test.describe('P2-08 主畫面', () => {
   test('A4 情報分頁截圖（有亡魂的中局）', async ({ page }) => {
     await open(page, pub('view-blackout'), mine({ available: null }));
     await page.getByRole('tab', { name: '情報' }).click();
-    await expect(page.getByText('亡魂')).toHaveCount(2);
+    // 只數頂部與玩家清單：紀錄內容也會出現「亡魂」
+    await expect(page.locator('header, li.row').getByText('亡魂')).toHaveCount(2);
     await shot(page, 'main-info');
   });
 });

@@ -116,6 +116,7 @@ export function updateLobby(
 }
 
 export interface LobbyViewDeps {
+  screenOnline: boolean;
   online: (playerId: string) => boolean;
   actingHostId: string;
   /** 加入網址，不含房間 PIN，推薦網卡在前 */
@@ -141,7 +142,7 @@ export function lobbyView(
   const publicView: PublicView = {
     phase: 'LOBBY',
     paused: false,
-    screenOnline: true,
+    screenOnline: deps.screenOnline,
     houseRules: room.houseRules,
     lobby: {
       roomPin: showPin ? room.pin : null,

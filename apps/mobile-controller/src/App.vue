@@ -4,9 +4,11 @@ import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
 import DecisionPanel from './views/DecisionPanel.vue';
+import EndCountdown from './views/EndCountdown.vue';
 import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import MainView from './views/MainView.vue';
+import PauseMask from './views/PauseMask.vue';
 import RoleView from './views/RoleView.vue';
 
 /** 剛斷線先轉黃（§12.5 階段 A），超過 3 秒才轉灰 */
@@ -123,9 +125,22 @@ async function goSober() {
         <button class="btn-gem self-center" @click="setRoleSeen(true)">{{ t.enterGame }}</button>
       </template>
       <p v-else class="m-auto">{{ t.lookUp }}</p>
+      <template v-if="net.me && net.view.game && !net.offlineLong">
+        <PauseMask
+          v-if="net.view.paused"
+          :is-host="net.me.isHost"
+          :players="net.view.game.players"
+          :my-id="net.me.playerId"
+        />
+        <EndCountdown
+          v-else-if="net.view.endCountdown"
+          :ends-at="net.view.endCountdown.endsAt"
+          :is-host="net.me.isHost"
+        />
+      </template>
       <!-- 對話框會蓋住「重新連線」：斷線遮罩出現時收起，重連後照伺服器資料重開 -->
       <DecisionPanel
-        v-if="decision && !net.offlineLong"
+        v-if="decision && !net.offlineLong && !net.view.paused"
         :key="decision.decisionId"
         :decision="decision"
         :offset="net.clockOffset"

@@ -9,6 +9,7 @@ import ActionTab from './ActionTab.vue';
 import DataMenu from './DataMenu.vue';
 import DuelPanel from './DuelPanel.vue';
 import HandTab from './HandTab.vue';
+import HostControls from './HostControls.vue';
 import HostTakeover from './HostTakeover.vue';
 import InfoTab from './InfoTab.vue';
 import SheetPanel from './SheetPanel.vue';
@@ -120,6 +121,7 @@ async function answer(requestId: string, accept: boolean) {
     <button v-if="me.isHost" class="row w-full" @click="undo">{{ t.undo }}</button>
     <p v-if="message" role="status" class="text-warn text-sm">{{ message }}</p>
     <DataMenu :is-host="me.isHost" />
+    <HostControls v-if="me.isHost && view.phase === 'IN_GAME'" @done="settings = false" />
     <HostTakeover v-if="me.isHost" :players="game.players" :my-id="me.playerId" />
   </SheetPanel>
 </template>

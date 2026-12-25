@@ -5,6 +5,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createGame, type GameState } from '@tavern/game-rules';
+import type { BugReports } from './bug-report.ts';
 import {
   C2S_PAYLOADS,
   CommandEnvelopeSchema,
@@ -45,6 +46,7 @@ export interface ConnData {
 
 export interface CommandContext extends ProfileContext {
   joins: MidgameJoins;
+  bugReports: BugReports;
   applicant: Applicant;
   room: Room;
   conn: ConnData;
@@ -179,6 +181,11 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
           optionIds: choice.optionIds,
         });
       });
+    case 'C2S_BUG_REPORT':
+      // 暫停中也能回報（§13.8）
+      return ctx.bugReports.report(ctx.conn.playerId, payload as C2SPayload<'C2S_BUG_REPORT'>);
+    case 'C2S_SCREEN_SNAPSHOT':
+      return ctx.bugReports.screenshot(payload as C2SPayload<'C2S_SCREEN_SNAPSHOT'>);
     case 'C2S_HOST_SEAT_TAKEOVER':
       return startTakeover(ctx, payload as C2SPayload<'C2S_HOST_SEAT_TAKEOVER'>);
     case 'C2S_REQUEST_MIDGAME_JOIN': {
@@ -338,6 +345,7 @@ function startGame(ctx: CommandContext): CommandResult {
     s.autoPiloted = false;
   }
   room.game = ctx.newSession(state);
+  ctx.storage?.writeInitial(state.gameId, { seed: [...seed], state, from: 0 });
   room.game.start();
   return OK;
 }
@@ -365,6 +373,9 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
     return invalid('無法寫入存檔，請檢查磁碟空間');
   room.resumeSaveId = null;
   room.game = ctx.newSession(r.state, r);
+  // 舊版的重播起點在新引擎下不成立（更早的存檔則沒有起點），改從還原的狀態重播
+  if (r.migrated || !storage.hasInitial(saveId))
+    storage.writeInitial(saveId, { seed: null, state: r.state, from: r.actionCount });
   room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始
   return { ok: true, stateVersion: room.game.stateVersion };
 }

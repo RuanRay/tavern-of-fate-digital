@@ -7,6 +7,7 @@
  */
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -73,6 +74,7 @@ function isJson(line: string): boolean {
 
 export class Storage {
   private readonly savesDir: string;
+  private readonly reportsDir: string;
   private readonly settingsFile: string;
 
   private writeFailed = false;
@@ -85,6 +87,7 @@ export class Storage {
     private readonly minFreeBytes = MIN_FREE_BYTES,
   ) {
     this.savesDir = join(dataDir, 'saves');
+    this.reportsDir = join(dataDir, 'reports');
     this.settingsFile = join(dataDir, 'settings.json');
     mkdirSync(this.savesDir, { recursive: true });
   }
@@ -237,6 +240,60 @@ export class Storage {
     writeAtomic(file, lines.map((l) => `${l}\n`).join(''));
   }
 
+  /** 重播起點：開局（或舊版存檔接續）當下的種子與狀態，只留在主機（§15.4） */
+  writeInitial(id: string, initial: { seed: number[] | null; state: unknown; from: number }): void {
+    this.write(() => writeAtomic(join(this.dir(id), 'initial.json'), JSON.stringify(initial)));
+  }
+
+  hasInitial(id: string): boolean {
+    return existsSync(join(this.dir(id), 'initial.json'));
+  }
+
+  private report(reportId: string): string {
+    if (!SAFE_ID.test(reportId)) throw new Error(`不合法的回報 ID：${reportId}`);
+    return join(this.reportsDir, reportId);
+  }
+
+  /** 問題回報資料夾；重播起點與動作紀錄從該局存檔複製 */
+  writeReport(gameId: string, reportId: string, files: Record<string, unknown>): boolean {
+    return this.write(() => {
+      const d = this.report(reportId);
+      mkdirSync(d, { recursive: true });
+      for (const [name, data] of Object.entries(files))
+        writeFileSync(join(d, `${name}.json`), JSON.stringify(data, null, 2));
+      for (const name of ['initial.json', 'actions.jsonl']) {
+        const from = join(this.dir(gameId), name);
+        if (existsSync(from)) copyFileSync(from, join(d, name));
+      }
+    });
+  }
+
+  /** 加一張截圖，並在 report.json 標示已取得 */
+  writeReportImage(reportId: string, kind: 'mobile' | 'screen', png: Buffer): void {
+    this.write(() => {
+      const d = this.report(reportId);
+      writeFileSync(join(d, `${kind}.png`), png);
+      const file = join(d, 'report.json');
+      const r = JSON.parse(readFileSync(file, 'utf8')) as { screenshots: Record<string, string> };
+      r.screenshots[kind] = 'OK';
+      writeAtomic(file, JSON.stringify(r, null, 2));
+    });
+  }
+
+  /** 回報與存檔適用同一保留天數（§15.4 第 7 點） */
+  private cleanupReports(before: number): void {
+    if (!existsSync(this.reportsDir)) return;
+    for (const id of readdirSync(this.reportsDir)) {
+      try {
+        const file = join(this.report(id), 'report.json');
+        const { createdAt } = JSON.parse(readFileSync(file, 'utf8')) as { createdAt: number };
+        if (createdAt < before) rmSync(this.report(id), { recursive: true, force: true });
+      } catch {
+        // 讀不懂的資料夾不自動刪
+      }
+    }
+  }
+
   /** 只留序號小於 count 的動作紀錄（舊版存檔接續時，快照之後的動作作廢） */
   truncateActions(id: string, count: number): boolean {
     const file = join(this.dir(id), 'actions.jsonl');
@@ -275,6 +332,7 @@ export class Storage {
   cleanup(now: number, activeId: string | null = null): string[] {
     const days = this.retention();
     if (days === null) return [];
+    this.cleanupReports(now - days * DAY_MS);
     const removed: string[] = [];
     for (const id of readdirSync(this.savesDir)) {
       if (!SAFE_ID.test(id) || id === activeId) continue;

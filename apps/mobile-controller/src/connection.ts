@@ -181,14 +181,11 @@ export async function requestJoin(
   joinForm = form;
   return send('C2S_REQUEST_MIDGAME_JOIN', form);
 }
-/**
- * 合約沒有取消指令：換一條連線，伺服器就不會讓舊連線的申請入座。
- * ponytail: 房主那邊的申請要等逾時或本局結束才消失，需要時在合約加 C2S_CANCEL_MIDGAME_JOIN
- */
 export function cancelJoin(): void {
+  const requestId = net.join?.requestId;
   joinForm = null;
   net.join = null;
-  reconnect();
+  if (requestId) void send('C2S_CANCEL_MIDGAME_JOIN', { requestId });
 }
 function joinPending(pending: JoinPending): void {
   net.join = pending;

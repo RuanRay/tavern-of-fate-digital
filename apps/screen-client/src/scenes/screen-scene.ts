@@ -28,7 +28,7 @@ export class ScreenScene extends Phaser.Scene {
   /** 看過的最大公告序號；第一份投影之前的舊公告不重播（重新整理時） */
   private seenNotice: number | null = null;
   private banner: string[] = [];
-  private bannerTimer: Phaser.Time.TimerEvent | null = null;
+  private bannerTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly source: ViewSource) {
     super('screen');
@@ -56,11 +56,12 @@ export class ScreenScene extends Phaser.Scene {
     const fresh = notices.filter((n) => n.seq > seen).map((n) => n.text);
     if (fresh.length === 0) return;
     this.banner = fresh.slice(-L.notice.max);
-    this.bannerTimer?.remove();
-    this.bannerTimer = this.time.delayedCall(L.notice.ms, () => {
+    // 用真實時間：Phaser 的計時器按影格累積，電腦畫得慢時橫幅會拖很久
+    clearTimeout(this.bannerTimer);
+    this.bannerTimer = setTimeout(() => {
       this.banner = [];
       this.render();
-    });
+    }, L.notice.ms);
   }
 
   private render(): void {

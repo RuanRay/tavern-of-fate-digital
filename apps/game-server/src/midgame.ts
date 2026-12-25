@@ -1,7 +1,7 @@
 /** 中途加入：申請、房主核准、回合結束時加入（任務 P2-25，規格書 §13.11）。能不能加入一律問引擎 */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { applyAction, type EngineAction } from '@tavern/game-rules';
-import type { C2SPayload, CommandResult, ServerToClientEvents } from '@tavern/protocol';
+import { applyAction, type EngineAction, type GameState } from '@tavern/game-rules';
+import type { C2SPayload, CommandResult, RoleId, ServerToClientEvents } from '@tavern/protocol';
 import { MAX_SEATS, type Issued, type Room } from './room.ts';
 import type { RecordsDb } from './storage/records.ts';
 
@@ -23,6 +23,7 @@ interface Pending extends Issued, JoinRequest {
   timer: ReturnType<typeof setTimeout>;
   approved: boolean;
   insertAfter: string | undefined;
+  roleId: RoleId | undefined;
 }
 
 const OK: CommandResult = { ok: true, stateVersion: 0 };
@@ -64,6 +65,9 @@ export class MidgameJoins {
     }
     if (p.profileId && room.seats.some((s) => s.profileId === p.profileId))
       return invalid('這份玩家資料已經入座');
+    // 隨機模式不讓申請者指定角色
+    const roleId = room.game.state.houseRules.roleMode === 'PICK' ? p.roleId : undefined;
+    if (roleId && this.roleTaken(room.game.state, roleId)) return invalid('這個角色已被選');
     const error = applyAction(room.game.state, this.action(p.nickname)).error;
     if (error) return invalid(error);
     if (room.seats.length + this.list.size >= MAX_SEATS) return invalid('已經沒有空位');
@@ -77,12 +81,25 @@ export class MidgameJoins {
       applicant,
       approved: false,
       insertAfter: undefined,
+      roleId,
       timer: setTimeout(() => this.drop(requestId, 'EXPIRED'), this.ttlMs),
     };
     this.list.set(requestId, pending);
     this.tell(pending, 'WAITING_HOST');
     this.notifyHost({ requestId, nickname: p.nickname, expiresAt });
     room.game.broadcast();
+    return OK;
+  }
+
+  /** 只能取消自己這條連線送出（或重連接回）的申請 */
+  cancel(conn: Applicant['conn'], payload: unknown): CommandResult {
+    const { requestId } = payload as C2SPayload<'C2S_CANCEL_MIDGAME_JOIN'>;
+    const r = this.list.get(requestId);
+    if (!r || r.applicant.conn !== conn)
+      return { ok: false, code: 'STALE', message: '這個申請已經處理過' };
+    clearTimeout(r.timer);
+    this.list.delete(requestId);
+    this.room.game?.broadcast();
     return OK;
   }
 
@@ -105,7 +122,7 @@ export class MidgameJoins {
     for (const r of [...this.list.values()]) {
       const g = this.room.game;
       if (!g || !r.approved || !r.applicant.connected()) continue;
-      const action = this.action(r.seat.nickname, r.insertAfter);
+      const action = this.action(r.seat.nickname, r.insertAfter, r.roleId);
       const next = applyAction(g.state, action);
       if (next.error) {
         this.drop(r.requestId, 'REJECTED');
@@ -132,7 +149,14 @@ export class MidgameJoins {
     for (const id of [...this.list.keys()]) this.drop(id, 'REJECTED');
   }
 
-  private action(nickname: string, insertAfter?: string) {
+  private roleTaken(state: GameState, roleId: RoleId): boolean {
+    return (
+      Object.values(state.players).some((x) => x.roleId === roleId) ||
+      [...this.list.values()].some((r) => r.roleId === roleId)
+    );
+  }
+
+  private action(nickname: string, insertAfter?: string, roleId?: RoleId) {
     const used = new Set(this.room.seats.map((s) => s.playerId));
     const playerId =
       [...Array(MAX_SEATS).keys()].map((i) => `p${i + 1}`).find((id) => !used.has(id)) ??
@@ -142,6 +166,7 @@ export class MidgameJoins {
       playerId,
       nickname,
       ...(insertAfter ? { insertAfterPlayerId: insertAfter } : {}),
+      ...(roleId ? { roleId } : {}),
     } satisfies EngineAction;
   }
 

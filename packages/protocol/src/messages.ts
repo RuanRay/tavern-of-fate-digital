@@ -106,7 +106,10 @@ export const C2S_PAYLOADS = {
     nickname,
     seatPin: pin4,
     profileId: z.string().max(64).optional(),
+    /** 房規為自選角色時可指定；沒給或隨機模式由引擎抽 */
+    roleId: RoleIdSchema.optional(),
   }),
+  C2S_CANCEL_MIDGAME_JOIN: z.object({ requestId: z.string().max(40) }),
   C2S_HOST_ANSWER_JOIN: z.object({
     requestId: z.string().max(40),
     approve: z.boolean(),

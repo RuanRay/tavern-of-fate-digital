@@ -188,6 +188,8 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       if (!ctx.room.checkPin(p.roomPin)) return pinFailed(ctx, '房間 PIN 錯誤');
       return ctx.joins.request(ctx.applicant, p);
     }
+    case 'C2S_CANCEL_MIDGAME_JOIN':
+      return ctx.joins.cancel(ctx.applicant.conn, payload);
     case 'C2S_HOST_ANSWER_JOIN':
       return ctx.joins.answer(payload as C2SPayload<'C2S_HOST_ANSWER_JOIN'>);
     case 'C2S_HOST_SET_BOT':

@@ -205,7 +205,7 @@ export interface PublicView {
 
 export interface Notice {
   seq: number;
-  kind: 'SEAT_TAKEOVER' | 'HOST_DELEGATE' | 'UNDO' | 'AUTO_VERDICT';
+  kind: 'SEAT_TAKEOVER' | 'HOST_DELEGATE' | 'UNDO' | 'AUTO_VERDICT' | 'PIN_RESET' | 'BOT_SEAT';
   text: string;
   at: number;
 }

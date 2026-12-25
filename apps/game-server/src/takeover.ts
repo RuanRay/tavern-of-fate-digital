@@ -83,6 +83,10 @@ export function setBot(ctx: TakeoverContext, p: C2SPayload<'C2S_HOST_SET_BOT'>):
   const seat = ctx.room.seats.find((s) => s.seatIndex === p.seatIndex);
   if (!seat) return invalid('這個座位沒有玩家');
   if (seat.playerId === ctx.conn.playerId) return invalid('不能把自己標為離開');
+  if (Boolean(seat.bot) !== p.bot) {
+    const text = p.bot ? `${seat.nickname} 暫時離開，由系統代行` : `${seat.nickname} 回來了`;
+    ctx.room.notice('BOT_SEAT', text, ctx.now());
+  }
   seat.bot = p.bot;
   if (p.bot) seat.autoPiloted = true;
   g.broadcast();

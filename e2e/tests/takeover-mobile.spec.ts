@@ -8,6 +8,7 @@ const read = (file: string): unknown => JSON.parse(readFileSync(new URL(file, DI
 interface PhoneHooks extends Window {
   __tavernView?: (msg: unknown) => void;
   __tavernTakeover?: (code: unknown) => void;
+  __tavernSent?: { event: string; payload: unknown }[];
 }
 
 test.describe('換機接管（房主）', () => {
@@ -65,5 +66,39 @@ test.describe('換機接管（房主）', () => {
     await shot(page, 'host-takeover');
     await page.getByRole('button', { name: '取消接管碼' }).click();
     await expect(page.getByTestId('takeover-code')).toHaveCount(0);
+  });
+
+  test('§13.2 房主可勾選重設座位 PIN', async ({ page }) => {
+    await fullHeight(page);
+    await page.goto('/?fixture');
+    const view = read('view-turn-start.json') as PublicView;
+    view.houseRules.penaltyTheme = 'PURE_BOARDGAME';
+    const me = read('private-p1.json') as PrivateView;
+    me.isHost = true;
+    const seat = view.game?.players[1];
+    if (!seat) throw new Error('範例沒有第二個座位');
+    seat.connected = false;
+    await page.evaluate((msg) => (window as PhoneHooks).__tavernView?.(msg), {
+      stateVersion: 1,
+      publicView: view,
+      privateView: me,
+    });
+    await page.getByRole('button', { name: '開始冒險' }).click();
+    await page.getByRole('button', { name: '設定' }).click();
+    await page.getByRole('button', { name: new RegExp(seat.nickname) }).click();
+    await page.getByRole('checkbox', { name: /重設座位 PIN/ }).check();
+    await shot(page, 'host-takeover-reset');
+    await page.getByRole('button', { name: '發出接管碼' }).click();
+    const sent = await page.evaluate(() => (window as PhoneHooks).__tavernSent);
+    expect(sent).toContainEqual({
+      event: 'C2S_HOST_SEAT_TAKEOVER',
+      payload: { seatIndex: seat.seatIndex, resetPin: true },
+    });
+    await page.evaluate((code) => (window as PhoneHooks).__tavernTakeover?.(code), {
+      seatIndex: seat.seatIndex,
+      takeoverCode: '654321',
+      expiresAt: Date.now() + 300_000,
+    });
+    await expect(page.getByText(/輸入一組新的 4 位座位 PIN/)).toBeVisible();
   });
 });

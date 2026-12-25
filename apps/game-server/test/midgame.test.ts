@@ -124,7 +124,8 @@ describe('P2-25 中途加入', () => {
   });
 
   it('A3 房主拒絕或逾時，申請者收到結果', async () => {
-    const [host] = await start(3, 100);
+    // 有效時間要夠房主回覆第一筆；第二筆等它自己過期
+    const [host] = await start(3, 2000);
     if (!host) throw new Error('沒有房主');
     const a = await phone();
     const seenA = statuses(a);
@@ -134,7 +135,7 @@ describe('P2-25 中途加入', () => {
     const b = await phone();
     const seenB = statuses(b);
     await apply(b, '第二人');
-    await new Promise((r) => setTimeout(r, 200));
+    while (seenB.length < 2) await settle();
     expect(seenA).toEqual(['WAITING_HOST', 'REJECTED']);
     expect(seenB).toEqual(['WAITING_HOST', 'EXPIRED']);
   });

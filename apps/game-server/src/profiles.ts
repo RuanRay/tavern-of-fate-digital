@@ -28,6 +28,7 @@ export interface ProfileContext {
   room: Room;
   conn: { playerId: string | null; profileId: string | null };
   now: () => number;
+  lobbyChanged: () => void;
   records: RecordsDb | null;
   links: ProfileLinks;
   sendTransferCode: (p: Payload<'S2C_PROFILE_TRANSFER_CODE'>) => void;
@@ -156,6 +157,8 @@ function hostResetProfilePin(
   if (!target) return invalid('找不到這份玩家資料');
   ctx.records.setPin(target.profileId, hashPin(p.newPin));
   ctx.links.fails.delete(target.profileId);
+  ctx.room.notice('PIN_RESET', `${target.nickname} 的戰績 PIN 已被房主重設`, ctx.now());
+  ctx.lobbyChanged();
   return OK;
 }
 

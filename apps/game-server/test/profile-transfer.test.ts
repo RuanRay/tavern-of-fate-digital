@@ -204,6 +204,10 @@ describe('P2-19 換手機接上戰績', () => {
     const reset = { profileId: h, newPin: '9999' };
     expect(await send(guest, 'C2S_HOST_RESET_PROFILE_PIN', reset)).toMatchObject({ ok: false });
     expect(await send(host, 'C2S_HOST_RESET_PROFILE_PIN', reset)).toMatchObject({ ok: true });
+    expect(server?.room.notices.at(-1)).toMatchObject({
+      kind: 'PIN_RESET',
+      text: expect.stringContaining('戰績 PIN 已被房主重設') as string,
+    });
     await send(host, 'C2S_HOST_START_GAME', {});
     expect(await send(host, 'C2S_HOST_RESET_PROFILE_PIN', reset)).toMatchObject({ ok: false });
     // 遊戲中也不能接上

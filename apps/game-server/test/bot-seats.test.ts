@@ -108,7 +108,10 @@ describe('§13.5 全自動代行', () => {
     expect(await bot(guest, target, true)).toMatchObject({ ok: false });
     expect(await bot(host, mine, true)).toMatchObject({ ok: false });
     await bot(host, target, true);
+    await bot(host, target, true);
     expect(seatOf(target)).toMatchObject({ bot: true, autoPiloted: true });
+    // 重複標記不會重複公告
+    expect(server?.room.notices.filter((n) => n.kind === 'BOT_SEAT')).toHaveLength(1);
     const code = new Promise<string>((r) =>
       host.once('S2C_TAKEOVER_CODE', (p) => r(p.takeoverCode)),
     );

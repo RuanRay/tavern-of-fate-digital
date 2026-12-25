@@ -28,7 +28,8 @@ test('公告：新的才顯示，幾秒後收起', async ({ page }) => {
   expect(await texts(page)).toEqual(
     expect.arrayContaining(['座位 2 玩家2 已換機', '由 玩家3 暫代房主']),
   );
-  await expect(page).toHaveScreenshot('notice.png', { maxDiffPixelRatio: 0.01 });
+  // CI 用軟體繪圖，拍兩張穩定截圖超過預設的 5 秒
+  await expect(page).toHaveScreenshot('notice.png', { maxDiffPixelRatio: 0.01, timeout: 15_000 });
   // 橫幅 8 秒後收起
   await expect.poll(() => texts(page), { timeout: 15_000 }).not.toContain('由 玩家3 暫代房主');
 });

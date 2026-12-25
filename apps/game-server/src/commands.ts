@@ -18,7 +18,7 @@ import {
 import { isAllowed, rolesOf } from './permissions.ts';
 import { houseRulesError, pickRole, startBlockReason, updateLobby } from './lobby.ts';
 import type { Issued, Room } from './room.ts';
-import { restoreGame, type Restored } from './saves.ts';
+import { listSaves, restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
 import type { Applicant, MidgameJoins } from './midgame.ts';
 import { locked, pinFailed } from './pin-lock.ts';
@@ -301,7 +301,7 @@ function saves(ctx: CommandContext, fn: (st: Storage) => string | null): Command
   if (!st) return invalid('伺服器沒有設定資料目錄');
   const err = fn(st);
   if (err) return invalid(err);
-  ctx.sendSaveList({ saves: st.listSaves(activeGameId(ctx)), retentionDays: st.retention() });
+  ctx.sendSaveList({ saves: listSaves(st, activeGameId(ctx)), retentionDays: st.retention() });
   ctx.lobbyChanged(); // 大廳的可接續存檔可能變了
   return OK;
 }
@@ -360,6 +360,9 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
   if (!storage || room.resumeSaveId !== saveId) return invalid('沒有這個待接續的存檔');
   const r = restoreGame(storage, saveId);
   if (typeof r === 'string') return invalid(r);
+  // 舊版存檔：快照之後的紀錄先清掉，否則新紀錄的序號會重複
+  if (r.migrated && !storage.truncateActions(saveId, r.actionCount))
+    return invalid('無法寫入存檔，請檢查磁碟空間');
   room.resumeSaveId = null;
   room.game = ctx.newSession(r.state, r);
   room.game.start(); // 還原後一律暫停（§13.8），房主按繼續後倒數才開始

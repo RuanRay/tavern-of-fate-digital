@@ -163,6 +163,7 @@ export class GameSession {
     this.stateVersion = opts.stateVersion ?? 0;
     this.history = new UndoHistory(state, opts.migrated ?? false);
     for (const ev of opts.pastEvents ?? []) this.log.add(state, ev);
+    if (opts.migrated) this.log.note(state.seq.event, '此存檔來自舊版本，將從最近的回合開始繼續');
     this.decisionTimer = new Countdown(opts.now);
     this.undoTimer = new Countdown(opts.now);
     this.endTimer = new Countdown(opts.now);

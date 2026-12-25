@@ -27,6 +27,11 @@ export class GameLog {
     this.lastFrom = events.length > 0 ? Math.min(...events.map((e) => e.seq)) : null;
   }
 
+  /** 伺服器自己的公開提示；序號取半格，不會和引擎事件重複 */
+  note(afterSeq: number, text: string): void {
+    this.pub.push({ seq: afterSeq + 0.5, text, tone: 'INFO' });
+  }
+
   /** 撤銷上一步：拿掉那個動作產生的紀錄 */
   dropLast(): void {
     const from = this.lastFrom;

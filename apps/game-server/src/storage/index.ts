@@ -237,6 +237,18 @@ export class Storage {
     writeAtomic(file, lines.map((l) => `${l}\n`).join(''));
   }
 
+  /** 只留序號小於 count 的動作紀錄（舊版存檔接續時，快照之後的動作作廢） */
+  truncateActions(id: string, count: number): boolean {
+    const file = join(this.dir(id), 'actions.jsonl');
+    if (!existsSync(file)) return true;
+    return this.write(() => {
+      const kept = readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((l) => isJson(l) && (JSON.parse(l) as { index: number }).index < count);
+      writeAtomic(file, kept.map((l) => `${l}\n`).join(''));
+    });
+  }
+
   /** 刪除存檔；包含進行中的那一局時整批拒絕，回傳錯誤訊息 */
   deleteSaves(ids: string[], activeId: string | null): string | null {
     if (activeId && ids.includes(activeId)) return '進行中的存檔不能刪除';

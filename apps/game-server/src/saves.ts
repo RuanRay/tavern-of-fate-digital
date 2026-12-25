@@ -1,3 +1,4 @@
+import type { SaveSummary } from '@tavern/protocol';
 /**
  * 存檔與還原（任務 P2-03，規格書 §13.1、§5.2）。
  * 每個動作追加到 actions.jsonl；每個玩家回合結束（與遊戲結束）存完整快照。
@@ -5,6 +6,7 @@
  */
 import {
   ENGINE_VERSION,
+  migrateState,
   applyAction,
   type EngineAction,
   type GameEvent,
@@ -12,7 +14,7 @@ import {
 } from '@tavern/game-rules';
 import type { Seat } from './room.ts';
 import type { PauseInfo } from './session.ts';
-import type { SaveMeta, Storage } from './storage/index.ts';
+import type { SaveMeta, Storage, SaveData } from './storage/index.ts';
 
 // ponytail: 與 apps/game-server/package.json 的 version 手動同步；打包（P4-01）時改由建置注入
 export const APP_VERSION = '0.0.0';
@@ -44,6 +46,8 @@ export interface Restored {
   /** 存檔時的暫停狀態與最後更新時間（還原時把停機期間也算成暫停） */
   pause: PauseInfo | null;
   updatedAt: number;
+  /** 來自舊版引擎：只讀了快照，沒有重播 */
+  migrated: boolean;
 }
 
 /**
@@ -134,17 +138,47 @@ export class Recorder {
   }
 }
 
+/**
+ * 快照讀成目前版本的狀態（§13.10）；讀不了回傳原因。
+ * 同版本直接用；不同版本先遷移，且之後不重播動作紀錄。
+ */
+function loadState(
+  save: SaveData | null,
+): { snap: Snapshot; state: GameState; migrated: boolean } | string {
+  if (!save) return '存檔損毀或不存在';
+  const snap = save.snapshot as Snapshot;
+  const migrated = save.meta.engineVersion !== ENGINE_VERSION;
+  if (!migrated) return { snap, state: snap.state, migrated };
+  const m = migrateState(snap?.state);
+  return m.ok ? { snap, state: m.state, migrated } : m.reason;
+}
+
+/**
+ * 給房主看的存檔清單：快照讀不了的標示原因，不刪除。
+ * ponytail: 每次列清單都讀全部快照；存檔多到變慢時改以 mtime 快取
+ */
+export function listSaves(storage: Storage, activeId: string | null = null): SaveSummary[] {
+  return storage.listSaves(activeId).map((s): SaveSummary => {
+    if (s.status !== 'OK' || s.active) return s;
+    const loaded = loadState(storage.readSave(s.saveId));
+    return typeof loaded === 'string' ? { ...s, status: 'UNREADABLE', reason: loaded } : s;
+  });
+}
+
 /** 讀存檔並重播；失敗回傳原因（不丟錯，讓房主看到訊息） */
 export function restoreGame(storage: Storage, saveId: string): Restored | string {
   const save = storage.readSave(saveId);
+  const loaded = loadState(save);
+  if (typeof loaded === 'string') return loaded;
   if (!save) return '存檔損毀或不存在';
-  if (save.meta.engineVersion !== ENGINE_VERSION) return '存檔來自不同版本的規則引擎';
-  const snap = save.snapshot as Snapshot;
-  let state = snap.state;
+  const { snap, migrated } = loaded;
+  let { state } = loaded;
   let { stateVersion, actionCount } = snap;
   const all = (save.actions as ActionLogEntry[]).sort((a, b) => a.index - b.index);
-  const pastEvents = all.map((e) => e.events ?? []);
-  const entries = all.filter((e) => e.index >= snap.actionCount);
+  // 舊版存檔只保證到快照：之後的紀錄不重播，也不列入整局紀錄
+  const known = migrated ? all.filter((e) => e.index < snap.actionCount) : all;
+  const pastEvents = known.map((e) => e.events ?? []);
+  const entries = known.filter((e) => e.index >= snap.actionCount);
   for (const e of entries) {
     if (e.index !== actionCount) return `動作紀錄缺漏（第 ${actionCount} 筆）`;
     const r = applyAction(state, e.action);
@@ -161,12 +195,13 @@ export function restoreGame(storage: Storage, saveId: string): Restored | string
     pastEvents,
     pause: save.meta.pause ?? null,
     updatedAt: save.meta.updatedAt,
+    migrated,
   };
 }
 
 /** 伺服器啟動時：最近一個未結束且讀得到的存檔 */
 export function findResumable(storage: Storage): { saveId: string; seats: Seat[] } | null {
-  for (const s of storage.listSaves()) {
+  for (const s of listSaves(storage)) {
     if (s.finished || s.status !== 'OK') continue;
     const save = storage.readSave(s.saveId);
     if (save) return { saveId: s.saveId, seats: save.meta.seats };

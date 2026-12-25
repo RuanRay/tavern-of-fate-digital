@@ -22,7 +22,7 @@ import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
 import { ProfileLinks } from './profiles.ts';
 import { MidgameJoins } from './midgame.ts';
-import { Recorder, findResumable, pauseAfterRestore, type Restored } from './saves.ts';
+import { Recorder, findResumable, listSaves, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
 import { HOST_GRACE_MS, actingHostId } from './takeover.ts';
@@ -205,7 +205,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       storageWarning: storage?.warning(),
       actingHostId: actingHostId(room, online),
       joinUrls: candidates.map((c) => `http://${c.address}:${mobilePort}/`),
-      saves: resume ? [] : (storage?.listSaves() ?? []),
+      saves: resume || !storage ? [] : listSaves(storage),
     };
     for (const sock of socks) {
       const { role, playerId } = sock.data;
@@ -320,6 +320,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         ? {
             pastEvents: restored.pastEvents,
             startPaused: { pausedMs },
+            migrated: restored.migrated,
           }
         : {}),
       ...(recorder ? { onPause: (p: PauseInfo) => recorder.setPause(state.gameId, p) } : {}),

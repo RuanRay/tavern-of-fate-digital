@@ -81,6 +81,29 @@ export function drawResult(layer: Layer, g: PublicGameView): void {
   });
 }
 
+/** 換機、暫代房主、撤銷等公告（§13）：文字由伺服器給 */
+export function drawNotices(layer: Layer, lines: string[]): void {
+  if (lines.length === 0) return;
+  const { width: w, y } = L.notice;
+  const x = (L.width - w) / 2;
+  const back = panel(layer, { x, y, w, h: 0 }, colors.panel);
+  let bottom = y + 16;
+  for (const line of lines) {
+    const t = text(layer, L.width / 2, bottom, line, {
+      size: F.label,
+      color: colors.focusGold,
+      origin: [0.5, 0],
+      wrap: w - 40,
+    });
+    bottom += t.height + 8;
+  }
+  back
+    .fillStyle(hex(colors.panel), 1)
+    .fillRect(x, y, w, bottom + 8 - y)
+    .lineStyle(3, hex(colors.stainedGold), 1)
+    .strokeRect(x, y, w, bottom + 8 - y);
+}
+
 export function drawPaused(layer: Layer): void {
   graphics(layer).fillStyle(hex(colors.stage), 0.7).fillRect(0, 0, L.width, L.height);
   text(layer, L.width / 2, L.height / 2, S.paused, {

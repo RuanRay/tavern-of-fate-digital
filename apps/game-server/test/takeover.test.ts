@@ -284,6 +284,27 @@ describe('P2-04 換機接管與房主暫代', () => {
     expect(game().state.duel?.stage ?? 'DONE').not.toBe('VERDICT');
   }, 30_000); // 隨機推進最多 5000 步：本機約 3 秒，CI 約 6 秒
 
+  it('§13.2 重設座位 PIN：公告、認領時設新 PIN、舊 PIN 失效', async () => {
+    const players = await table();
+    const [host, target] = [players[0] as Conn, afterHost(players)[0] as Conn];
+    const seatIndex = seatOf(target);
+    const send = () =>
+      host.c.emitWithAck('C2S_HOST_SEAT_TAKEOVER', {
+        clientMsgId: mid(),
+        payload: { seatIndex, resetPin: true },
+      });
+    const code = new Promise<string>((r) =>
+      host.c.once('S2C_TAKEOVER_CODE', (c) => r(c.takeoverCode)),
+    );
+    expect(await send()).toMatchObject({ ok: true });
+    expect(server?.room.notices.at(-1)).toMatchObject({ kind: 'PIN_RESET' });
+    expect(await claim(await open(), await code, '9090')).toMatchObject({ ok: true });
+    const seat = server?.room.seats.find((s) => s.seatIndex === seatIndex);
+    if (!seat) throw new Error('沒有座位');
+    expect(server?.room.pinMatches(seat, '9090')).toBe(true);
+    for (const old of PINS) expect(server?.room.pinMatches(seat, old)).toBe(false);
+  });
+
   it('A5 外洩：接管碼不出現在任何非房主連線收到的訊息中', async () => {
     const players = await table();
     const [host] = players;

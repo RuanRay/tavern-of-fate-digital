@@ -41,11 +41,18 @@ export function startTakeover(
     return OK;
   }
   if (seat.playerId === ctx.conn.playerId) return invalid('不能接管自己的座位');
+  // 公告要在 revokeSeat 之前：它會廣播畫面
+  if (p.resetPin)
+    room.notice(
+      'PIN_RESET',
+      `房主重設了座位 ${p.seatIndex + 1} ${seat.nickname} 的座位 PIN`,
+      ctx.now(),
+    );
   room.revoke(seat);
   ctx.revokeSeat(seat.playerId, 'TAKEOVER');
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const expiresAt = ctx.now() + TAKEOVER_TTL_MS;
-  room.takeovers.set(seat.seatIndex, { code, expiresAt });
+  room.takeovers.set(seat.seatIndex, { code, expiresAt, resetPin: p.resetPin ?? false });
   ctx.sendTakeoverCode({ seatIndex: seat.seatIndex, takeoverCode: code, expiresAt });
   return OK;
 }
@@ -63,10 +70,11 @@ export function claimTakeover(
     ([, t]) => t.expiresAt > now && samePin(p.takeoverCode, t.code),
   );
   if (!hit) return pinFailed('接管碼錯誤或已過期');
-  const [seatIndex] = hit;
+  const [seatIndex, { resetPin }] = hit;
   const seat = room.seats.find((s) => s.seatIndex === seatIndex);
   if (!seat) return invalid('這個座位沒有玩家');
-  if (!room.pinMatches(seat, p.seatPin)) return pinFailed('座位 PIN 錯誤');
+  if (resetPin) room.setSeatPin(seat, p.seatPin);
+  else if (!room.pinMatches(seat, p.seatPin)) return pinFailed('座位 PIN 錯誤');
   room.takeovers.delete(seatIndex); // 一次性
   seat.bot = false; // 有人接手，代行停止（§13.5）
   room.notice('SEAT_TAKEOVER', `座位 ${seatIndex + 1} ${seat.nickname} 已換機`, now);

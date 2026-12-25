@@ -201,6 +201,8 @@ export interface PublicView {
    * 只保留最近幾則，seq 遞增；客戶端以 seq 判斷是否為新公告。沒有時省略。
    */
   notices?: Notice[];
+  /** 存檔狀況（§13.7）：寫入失敗，或磁碟可用空間不足。正常時省略 */
+  storageWarning?: 'SAVE_FAILED' | 'LOW_DISK';
 }
 
 export interface Notice {

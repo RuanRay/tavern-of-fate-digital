@@ -16,7 +16,7 @@ import {
 import { dispatch, type ConnData } from './commands.ts';
 import { lobbyView } from './lobby.ts';
 import { Room, type Issued } from './room.ts';
-import { GameSession, type PauseInfo, type Viewer } from './session.ts';
+import { GameSession, type PauseInfo, type Viewer, warningField } from './session.ts';
 import { Storage } from './storage/index.ts';
 import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
@@ -43,6 +43,8 @@ export interface GameServerOptions {
   now?: () => number;
   /** 資料目錄（規格書 §13.7）；不給時不提供存檔功能 */
   dataDir?: string;
+  /** 磁碟空間警告門檻（§13.7）；測試用 */
+  minFreeBytes?: number;
   /** 決策逾時（毫秒），測試用；不給時依房規 */
   decisionTimeoutMs?: number;
   /** 房主離線多久後由下一位在線玩家暫代（§13.3）；測試可縮短 */
@@ -105,7 +107,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const mounts = options.staticMounts ?? [];
   const room = new Room(options.roomPin);
   const now = options.now ?? Date.now;
-  const storage = options.dataDir ? new Storage(options.dataDir) : null;
+  const storage = options.dataDir ? new Storage(options.dataDir, options.minFreeBytes) : null;
   const records = options.dataDir ? new RecordsDb(options.dataDir) : null;
   const links = new ProfileLinks();
   // 上次開局用的房規（不合法或沒有時用預設）
@@ -177,6 +179,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     phase: 'RESUME_LOBBY',
     paused: false,
     screenOnline: screens().length > 0,
+    ...warningField(storage?.warning()),
     houseRules: DEFAULT_HOUSE_RULES,
     lobby: null,
     game: null,
@@ -199,6 +202,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     const deps = {
       online,
       screenOnline: screens().length > 0,
+      storageWarning: storage?.warning(),
       actingHostId: actingHostId(room, online),
       joinUrls: candidates.map((c) => `http://${c.address}:${mobilePort}/`),
       saves: resume ? [] : (storage?.listSaves() ?? []),
@@ -283,6 +287,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
       joinRequests: () => joins.waiting(),
+      storageWarning: () => storage?.warning(),
       onTurnEnd: () => joins.turnEnded(),
       onGameOver: (result) => {
         joins.clear();

@@ -13,6 +13,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statfsSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +24,8 @@ import type { PauseInfo } from '../session.ts';
 export type RetentionDays = 30 | 90 | 180 | null;
 export const DEFAULT_RETENTION: RetentionDays = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** 可用空間低於此值就警告（§13.7） */
+const MIN_FREE_BYTES = 200 * 1024 * 1024;
 /** 存檔 ID 來自網路輸入：只接受安全字元，避免路徑穿越 */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
@@ -58,15 +61,54 @@ interface Settings {
   retentionDays: RetentionDays;
 }
 
+/** 讀得懂的紀錄行；斷電或磁碟滿留下的半行丟掉 */
+function isJson(line: string): boolean {
+  try {
+    JSON.parse(line);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class Storage {
   private readonly savesDir: string;
   private readonly settingsFile: string;
 
+  private writeFailed = false;
+  /** 上次附加紀錄失敗，檔尾可能留著半行 */
+  private torn = false;
+
   /** dataDir 一律由設定取得（resolveDataDir 或測試的暫存目錄） */
-  constructor(dataDir: string) {
+  constructor(
+    private readonly dataDir: string,
+    private readonly minFreeBytes = MIN_FREE_BYTES,
+  ) {
     this.savesDir = join(dataDir, 'saves');
     this.settingsFile = join(dataDir, 'settings.json');
     mkdirSync(this.savesDir, { recursive: true });
+  }
+
+  /** 寫入失敗不丟錯：遊戲照常進行，改由畫面提示（§13.7） */
+  private write(fn: () => void): boolean {
+    try {
+      fn();
+      this.writeFailed = false;
+    } catch (e) {
+      console.error('存檔寫入失敗', e);
+      this.writeFailed = true;
+    }
+    return !this.writeFailed;
+  }
+
+  warning(): 'SAVE_FAILED' | 'LOW_DISK' | undefined {
+    if (this.writeFailed) return 'SAVE_FAILED';
+    try {
+      const { bavail, bsize } = statfsSync(this.dataDir);
+      return bavail * bsize < this.minFreeBytes ? 'LOW_DISK' : undefined;
+    } catch {
+      return undefined; // 查不到可用空間不算錯誤
+    }
   }
 
   private dir(id: string): string {
@@ -143,34 +185,46 @@ export class Storage {
   }
 
   /** 寫入完整快照與 meta。動作紀錄不清空：撤銷與重播需要，保留到存檔刪除（§13.7） */
-  writeSnapshot(meta: SaveMeta, snapshot: unknown): void {
-    const d = this.dir(meta.gameId);
-    mkdirSync(d, { recursive: true });
-    writeAtomic(join(d, 'snapshot.json'), JSON.stringify(snapshot));
-    writeAtomic(join(d, 'meta.json'), JSON.stringify(meta));
+  writeSnapshot(meta: SaveMeta, snapshot: unknown): boolean {
+    return this.write(() => {
+      const d = this.dir(meta.gameId);
+      mkdirSync(d, { recursive: true });
+      writeAtomic(join(d, 'snapshot.json'), JSON.stringify(snapshot));
+      writeAtomic(join(d, 'meta.json'), JSON.stringify(meta));
+    });
   }
 
-  appendAction(id: string, entry: unknown, updatedAt: number): void {
-    const d = this.dir(id);
-    appendFileSync(join(d, 'actions.jsonl'), `${JSON.stringify(entry)}\n`);
-    const meta = this.readMeta(id);
-    if (meta) writeAtomic(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
+  appendAction(id: string, entry: unknown, updatedAt: number): boolean {
+    const ok = this.write(() => {
+      const d = this.dir(id);
+      // 先換行，避免黏在半行後面（空行讀取時會略過）
+      const lead = this.torn ? '\n' : '';
+      appendFileSync(join(d, 'actions.jsonl'), `${lead}${JSON.stringify(entry)}\n`);
+      const meta = this.readMeta(id);
+      if (meta) writeAtomic(join(d, 'meta.json'), JSON.stringify({ ...meta, updatedAt }));
+    });
+    this.torn = !ok;
+    return ok;
   }
 
   /** 暫停或繼續時只更新 meta 的暫停狀態與最後活動時間 */
   writePause(id: string, pause: PauseInfo, updatedAt: number): void {
     const meta = this.readMeta(id);
-    if (meta)
-      writeAtomic(join(this.dir(id), 'meta.json'), JSON.stringify({ ...meta, pause, updatedAt }));
+    if (!meta) return;
+    this.write(() =>
+      writeAtomic(join(this.dir(id), 'meta.json'), JSON.stringify({ ...meta, pause, updatedAt })),
+    );
   }
 
   /** 撤銷：移除動作紀錄最後一筆（整檔重寫，先寫暫存檔再改名） */
-  dropLastAction(id: string): void {
+  dropLastAction(id: string): boolean {
+    return this.write(() => this.rewriteWithoutLast(id));
+  }
+
+  private rewriteWithoutLast(id: string): void {
     const file = join(this.dir(id), 'actions.jsonl');
     if (!existsSync(file)) return;
-    const lines = readFileSync(file, 'utf8')
-      .split('\n')
-      .filter((l) => l.trim() !== '');
+    const lines = readFileSync(file, 'utf8').split('\n').filter(isJson);
     // 撤銷的是最後一個遊戲動作；之後的道具偏好變更要留著，序號往前補
     const entries = lines.map((l) => JSON.parse(l) as { index: number; action: { type: string } });
     const drop = entries.map((e) => e.action.type !== 'SET_REACTION_PREFS').lastIndexOf(true);

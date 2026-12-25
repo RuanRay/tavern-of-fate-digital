@@ -79,6 +79,8 @@ export interface SessionOptions {
   reportWaitMs?: number;
   /** 等房主回覆的中途加入申請（房主面板用） */
   joinRequests?: () => { requestId: string; nickname: string; expiresAt: number }[];
+  /** 存檔狀況（§13.7） */
+  storageWarning?: () => PublicView['storageWarning'];
   /** 回合換人後通知（中途加入的時機，§13.11） */
   onTurnEnd?: () => void;
   /** 代行座位行動前的停頓，讓全桌看得清楚（預設 1 秒） */
@@ -117,6 +119,10 @@ export interface SessionOptions {
   project?: (s: GameSession, viewer: string | null) => ViewMsg;
   log?: (msg: string) => void;
 }
+
+/** 正常時整個欄位省略 */
+export const warningField = (storageWarning: PublicView['storageWarning']) =>
+  storageWarning ? { storageWarning } : {};
 
 export class GameSession {
   state: GameState;
@@ -406,6 +412,7 @@ export class GameSession {
       paused: this.paused,
       pausedSince: this.pausedAt,
       screenOnline: this.opts.viewers().some((v) => v.screen),
+      ...warningField(this.opts.storageWarning?.()),
       houseRules: s.houseRules,
       lobby: null,
       game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),

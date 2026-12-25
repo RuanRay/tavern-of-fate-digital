@@ -1,3 +1,4 @@
+import { warningField } from './session.ts';
 /**
  * 開局前的大廳（任務 P2-28，規格書 §2.1、§14）：投影、選角色、房規、轉讓房主、請離座位。
  * 沒有遊戲資料；投影不含座位 PIN、token 或其雜湊，未入座的連線也拿不到房間 PIN。
@@ -117,6 +118,7 @@ export function updateLobby(
 
 export interface LobbyViewDeps {
   screenOnline: boolean;
+  storageWarning: PublicView['storageWarning'];
   online: (playerId: string) => boolean;
   actingHostId: string;
   /** 加入網址，不含房間 PIN，推薦網卡在前 */
@@ -143,6 +145,7 @@ export function lobbyView(
     phase: 'LOBBY',
     paused: false,
     screenOnline: deps.screenOnline,
+    ...warningField(deps.storageWarning),
     houseRules: room.houseRules,
     lobby: {
       roomPin: showPin ? room.pin : null,

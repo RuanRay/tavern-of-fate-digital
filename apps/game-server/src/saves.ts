@@ -57,6 +57,12 @@ export function pauseAfterRestore(r: Restored, now: number): number {
 }
 
 export class Recorder {
+  /**
+   * 動作紀錄有缺口（寫入失敗）：之後只寫完整快照直到成功，
+   * 不接著附加紀錄，否則重播會因缺一筆而整個讀不回來
+   */
+  private dirty = false;
+
   constructor(
     private readonly storage: Storage,
     private readonly seats: () => Seat[],
@@ -93,14 +99,15 @@ export class Recorder {
 
   snapshot(s: GameState, stateVersion: number): void {
     const snap: Snapshot = { stateVersion, actionCount: this.actionCount, state: s };
-    this.storage.writeSnapshot(this.meta(s), snap);
+    if (this.storage.writeSnapshot(this.meta(s), snap)) this.dirty = false;
   }
 
   /** 撤銷：拿掉最後一筆動作紀錄，並以撤銷後的狀態重存快照 */
   undo(s: GameState, stateVersion: number): void {
     this.actionCount -= 1;
-    this.storage.dropLastAction(s.gameId);
-    this.snapshot(s, stateVersion);
+    // 紀錄刪不掉就不寫快照：磁碟上維持撤銷前的完整狀態
+    if (!this.dirty && !this.storage.dropLastAction(s.gameId)) this.dirty = true;
+    else this.snapshot(s, stateVersion);
   }
 
   /** 每個成功的動作都記錄；回合換人或遊戲結束時另存快照 */
@@ -119,10 +126,10 @@ export class Recorder {
       events,
     };
     this.actionCount += 1;
-    this.storage.appendAction(next.gameId, entry, entry.at);
+    if (!this.dirty && !this.storage.appendAction(next.gameId, entry, entry.at)) this.dirty = true;
     // 中途加入時座位名單變了，meta 要立刻更新
     const joined = action.type === 'PLAYER_JOIN';
-    if (joined || next.turnOwnerId !== prev.turnOwnerId || next.phase === 'GAME_OVER')
+    if (this.dirty || joined || next.turnOwnerId !== prev.turnOwnerId || next.phase === 'GAME_OVER')
       this.snapshot(next, stateVersion);
   }
 }

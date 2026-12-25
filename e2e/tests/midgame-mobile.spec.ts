@@ -55,6 +55,34 @@ test.describe('P2-25M 中途加入', () => {
     await page.getByRole('button', { name: '取消' }).click();
     await expect(page.getByRole('button', { name: '申請中途加入' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '送出申請' })).toBeVisible();
+    expect(await sent(page)).toContainEqual({
+      event: 'C2S_CANCEL_MIDGAME_JOIN',
+      payload: { requestId: 'r1' },
+    });
+  });
+
+  test('§13.11 自選模式可指定場上沒人用的角色', async ({ page }) => {
+    const view = await show(page);
+    view.houseRules.roleMode = 'PICK';
+    await page.evaluate((msg) => (window as PhoneHooks).__tavernView?.(msg), {
+      stateVersion: 2,
+      publicView: view,
+    });
+    await page.getByRole('button', { name: '申請中途加入' }).click();
+    const select = page.getByLabel('角色', { exact: true });
+    const used = view.game?.players.length ?? 0;
+    // 六個角色扣掉場上的，再加「不指定」
+    await expect(select.locator('option')).toHaveCount(6 - used + 1);
+    const wanted = (await select.locator('option').nth(1).getAttribute('value')) ?? '';
+    await select.selectOption(wanted);
+    await page.locator('#roomPin').fill('1234');
+    await page.locator('#nickname').fill('小新');
+    await page.locator('#seatPin').fill('1111');
+    await page.getByRole('button', { name: '送出申請' }).click();
+    expect(await sent(page)).toContainEqual({
+      ...REQUEST,
+      payload: { ...REQUEST.payload, roleId: wanted },
+    });
   });
 
   test('A1 斷線重連後重送申請；被拒絕後看得到結果', async ({ page }) => {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { ROLES } from '@tavern/catalog';
+import type { RoleId } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { cancelJoin, net, profile, requestJoin, send } from '../connection.ts';
 import LinkProfile from './LinkProfile.vue';
@@ -42,6 +44,14 @@ const linking = ref<'code' | 'pin' | null>(null);
 const records = ref(false);
 const ask = computed(() => !takeover.value && !net.hasProfile && !skipped.value);
 
+/** 自選角色模式的中途加入：列出場上沒人用的角色（規格書 §13.11） */
+const role = ref<RoleId | ''>('');
+const freeRoles = computed(() => {
+  if (!midgame.value || net.view?.houseRules.roleMode !== 'PICK') return [];
+  const used = new Set(net.view.game?.players.map((p) => p.roleId));
+  return ROLES.filter((r) => !used.has(r.id));
+});
+
 const error = ref('');
 const busy = ref(false);
 const missing = computed(() => {
@@ -74,7 +84,7 @@ async function submit() {
     (await (takeover.value
       ? send('C2S_CLAIM_SEAT_TAKEOVER', { takeoverCode, seatPin })
       : props.running
-        ? requestJoin(join)
+        ? requestJoin({ ...join, ...(role.value ? { roleId: role.value } : {}) })
         : send('C2S_JOIN_ROOM', join))) ?? '';
   busy.value = false;
 }
@@ -138,6 +148,13 @@ async function submit() {
         />
       </div>
       <span v-if="f.hint" class="text-muted">{{ f.hint }}</span>
+    </div>
+    <div v-if="freeRoles.length" class="flex flex-col gap-2 text-sm">
+      <label for="midgame-role" class="text-muted">{{ t.midgameRole }}</label>
+      <select id="midgame-role" v-model="role" class="field w-full px-4" @change="error = ''">
+        <option value="">{{ t.midgameAnyRole }}</option>
+        <option v-for="r in freeRoles" :key="r.id" :value="r.id">{{ r.name }}</option>
+      </select>
     </div>
     <div class="actions">
       <button class="btn-gem" :disabled="missing !== '' || busy">

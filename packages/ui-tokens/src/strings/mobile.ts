@@ -92,6 +92,8 @@ export const mobileStrings = {
   midgameTitle: '中途加入',
   midgameSubmit: '送出申請',
   midgameBack: '返回',
+  midgameRole: '角色',
+  midgameAnyRole: '不指定（隨機）',
   midgameStatus: {
     WAITING_HOST: '等待房主核准',
     WAITING_TURN_END: '房主同意了，等待本回合結束',

@@ -24,7 +24,17 @@ export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): v
   panel(layer, box, colors.panel);
   graphics(layer).fillStyle(hex(colors.stainedGold), 1).fillRect(box.x, box.y, 3, box.h);
   let y = top + 14;
-  for (const e of view.log.slice(-L.logLines).reverse()) {
+  // 存檔提示佔紀錄框第一行（§13.7），紀錄少顯示一筆
+  const warning = view.storageWarning;
+  if (warning) {
+    const t = text(layer, box.x + 20, y, S.storageWarning[warning], {
+      size: F.body,
+      color: colors.dyingText,
+      wrap: w - 40,
+    });
+    y += t.height + 4;
+  }
+  for (const e of view.log.slice(warning ? 1 - L.logLines : -L.logLines).reverse()) {
     const t = text(layer, box.x + 20, y, e.text, {
       size: F.body,
       color: TONE[e.tone],

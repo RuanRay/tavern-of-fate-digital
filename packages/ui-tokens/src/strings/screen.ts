@@ -62,4 +62,8 @@ export const screenStrings = {
   resumeWaiting: '等待玩家歸位',
   connectedMark: '已連線',
   offlineMark: '未連線',
+  storageWarning: {
+    SAVE_FAILED: '目前無法存檔',
+    LOW_DISK: '磁碟空間不足，請房主清理舊存檔',
+  },
 } as const;

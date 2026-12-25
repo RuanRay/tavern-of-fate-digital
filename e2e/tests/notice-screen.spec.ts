@@ -7,11 +7,23 @@ const FILE = new URL('../../packages/protocol/fixtures/view-turn-start.json', im
 interface ScreenHooks extends Window {
   __tavernView?: (msg: unknown) => void;
   __tavernTexts?: { text: string }[];
+  __hideBanner?: () => void;
 }
 const texts = (page: Page) =>
   page.evaluate(() => (window as ScreenHooks).__tavernTexts?.map((t) => t.text) ?? []);
 
 test('公告：新的才顯示，幾秒後收起', async ({ page }) => {
+  // 攔下橫幅的 8 秒計時器，拍完圖再手動觸發：截圖不受機器快慢影響
+  await page.addInitScript(() => {
+    const real = window.setTimeout.bind(window);
+    Object.assign(window, {
+      setTimeout: (fn: () => void, ms?: number) => {
+        if (ms !== 8000) return real(fn, ms);
+        (window as ScreenHooks).__hideBanner = fn;
+        return 0;
+      },
+    });
+  });
   await page.goto('/screen/?fixture=view-turn-start');
   await expect(page.locator('body')).toHaveAttribute('data-rendered-version', '1');
   const view = JSON.parse(readFileSync(FILE, 'utf8')) as PublicView;
@@ -28,8 +40,7 @@ test('公告：新的才顯示，幾秒後收起', async ({ page }) => {
   expect(await texts(page)).toEqual(
     expect.arrayContaining(['座位 2 玩家2 已換機', '由 玩家3 暫代房主']),
   );
-  // CI 用軟體繪圖，拍兩張穩定截圖超過預設的 5 秒
-  await expect(page).toHaveScreenshot('notice.png', { maxDiffPixelRatio: 0.01, timeout: 15_000 });
-  // 橫幅 8 秒後收起
-  await expect.poll(() => texts(page), { timeout: 15_000 }).not.toContain('由 玩家3 暫代房主');
+  await expect(page).toHaveScreenshot('notice.png', { maxDiffPixelRatio: 0.01 });
+  await page.evaluate(() => (window as ScreenHooks).__hideBanner?.());
+  expect(await texts(page)).not.toContain('由 玩家3 暫代房主');
 });

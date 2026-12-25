@@ -14,6 +14,8 @@ export const screenLayout = {
   footer: { top: 888, bottom: 1032 },
   /** 玩家卡狀態標籤最多幾個，其餘以 +N 表示 */
   maxTags: 3,
+  /** 公告橫幅：畫面上方置中，出現一段時間後收起 */
+  notice: { width: 860, y: 60, ms: 8000, max: 3 },
   /** 事件紀錄顯示筆數 */
   logLines: 3,
 } as const;

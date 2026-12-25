@@ -55,6 +55,12 @@ export function drawLobby(layer: Layer, view: PublicView): void {
   });
   if (lobby.resumable.length > 0)
     text(layer, x, 860, S.resumeBanner, { size: F.label, color: colors.reviving, wrap: 700 });
+  if (view.storageWarning)
+    text(layer, x, 920, S.storageWarning[view.storageWarning], {
+      size: F.label,
+      color: colors.dyingText,
+      wrap: 700,
+    });
   text(layer, L.safe + 24, L.height - L.safe - 40, S.safeAreaHint, {
     size: F.body,
     color: colors.offline,

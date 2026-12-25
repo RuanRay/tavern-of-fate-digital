@@ -90,6 +90,10 @@ export const mobileStrings = {
   resumeWaiting: '有上次未完成的遊戲，等房主決定是否接續',
   gameRunning: '遊戲已經開始，請看大螢幕',
   screenOffline: '大螢幕離線',
+  storageWarning: {
+    SAVE_FAILED: '目前無法存檔',
+    LOW_DISK: '磁碟空間不足，請到「存檔管理」刪除舊存檔',
+  },
   midgameOpen: '申請中途加入',
   midgameTitle: '中途加入',
   midgameSubmit: '送出申請',

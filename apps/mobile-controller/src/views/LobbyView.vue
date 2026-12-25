@@ -86,6 +86,9 @@ async function start() {
     <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
 
     <button v-if="me.isHost" class="btn" @click="panel = 'settings'">{{ t.settings }}</button>
+    <p v-if="me.isHost && net.view?.storageWarning" class="text-warn" role="status">
+      {{ t.storageWarning[net.view.storageWarning] }}
+    </p>
     <DataMenu :is-host="me.isHost" />
 
     <div class="actions">

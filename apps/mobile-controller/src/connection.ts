@@ -64,6 +64,8 @@ export const net = reactive({
   revoked: false,
   /** 房主剛發出的換機接管碼（只送到房主這支手機） */
   takeover: null as Takeover | null,
+  /** 目前這組接管碼是否要重設座位 PIN（放這裡，收起面板再打開說明才不會變回去） */
+  takeoverReset: false,
   saves: null as SaveList | null,
   records: null as Records | null,
   /** 這支手機是否已有玩家資料（沒有時詢問要不要接上舊戰績） */

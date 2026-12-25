@@ -11,6 +11,7 @@ const props = defineProps<{ players: PlayerPublic[]; myId: string }>();
 const others = computed(() => props.players.filter((p) => p.id !== props.myId));
 const picked = ref<PlayerPublic | null>(null);
 const error = ref('');
+const resetPin = ref(false);
 
 const now = ref(Date.now());
 const timer = setInterval(() => (now.value = Date.now()), 1000);
@@ -37,7 +38,12 @@ const issued = computed(() => {
 async function start() {
   const seatIndex = picked.value?.seatIndex;
   if (seatIndex === undefined) return;
-  error.value = (await send('C2S_HOST_SEAT_TAKEOVER', { seatIndex })) ?? '';
+  const reset = resetPin.value;
+  error.value =
+    (await send('C2S_HOST_SEAT_TAKEOVER', { seatIndex, ...(reset ? { resetPin: true } : {}) })) ??
+    '';
+  if (!error.value) net.takeoverReset = reset;
+  resetPin.value = false;
   picked.value = null;
 }
 async function cancel(seatIndex: number) {
@@ -58,7 +64,9 @@ async function cancel(seatIndex: number) {
         <p class="text-focus text-3xl tracking-widest" data-testid="takeover-code">
           {{ issued.takeoverCode }}
         </p>
-        <p class="text-muted text-sm">{{ t.takeoverHow(issued.time) }}</p>
+        <p class="text-muted text-sm">
+          {{ net.takeoverReset ? t.takeoverHowReset(issued.time) : t.takeoverHow(issued.time) }}
+        </p>
         <button class="btn" @click="cancel(issued.seatIndex)">{{ t.takeoverCancel }}</button>
       </template>
       <p v-else class="text-warn">{{ t.takeoverExpired }}</p>
@@ -73,8 +81,20 @@ async function cancel(seatIndex: number) {
 
     <template v-else-if="picked">
       <p>{{ t.takeoverConfirm(t.seatName(picked.seatIndex + 1, picked.nickname)) }}</p>
+      <label class="flex items-center gap-2 text-left text-sm">
+        <input v-model="resetPin" type="checkbox" class="check" />
+        {{ t.takeoverResetPin }}
+      </label>
       <div class="flex gap-2">
-        <button class="btn flex-1" @click="picked = null">{{ t.takeoverBack }}</button>
+        <button
+          class="btn flex-1"
+          @click="
+            picked = null;
+            resetPin = false;
+          "
+        >
+          {{ t.takeoverBack }}
+        </button>
         <button class="btn text-focus flex-1" @click="start">{{ t.takeoverIssue }}</button>
       </div>
     </template>

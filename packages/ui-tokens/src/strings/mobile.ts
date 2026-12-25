@@ -83,6 +83,8 @@ export const mobileStrings = {
   takeoverQr: '接管用的 QR Code',
   takeoverHow: (time: string) => `新手機掃碼，再輸入原本的座位 PIN。剩 ${time}`,
   takeoverCancel: '取消接管碼',
+  takeoverResetPin: '重設座位 PIN（玩家忘記時勾選，大螢幕會公告）',
+  takeoverHowReset: (time: string) => `新手機掃碼，再輸入一組新的 4 位座位 PIN。剩 ${time}`,
   takeoverExpired: '接管碼已過期',
   takeoverDone: '新手機已接手',
   resumeWaiting: '有上次未完成的遊戲，等房主決定是否接續',

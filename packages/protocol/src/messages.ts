@@ -49,6 +49,8 @@ export const C2S_PAYLOADS = {
   C2S_HOST_SEAT_TAKEOVER: z.object({
     seatIndex: z.number().int().min(0).max(5),
     cancel: z.boolean().optional(),
+    /** 玩家忘記座位 PIN：認領時輸入的 4 位數成為新 PIN */
+    resetPin: z.boolean().optional(),
   }),
   C2S_HOST_SET_BOT: z.object({ seatIndex: z.number().int().min(0).max(5), bot: z.boolean() }),
   C2S_CLAIM_SEAT_TAKEOVER: z.object({ takeoverCode: z.string().regex(/^\d{6}$/), seatPin: pin4 }),

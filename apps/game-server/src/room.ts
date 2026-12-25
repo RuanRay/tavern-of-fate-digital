@@ -59,7 +59,7 @@ export class Room {
   /** 伺服器重啟後等待房主決定接續的存檔（RESUME_LOBBY）；沒有時為 null */
   resumeSaveId: string | null = null;
   /** 進行中的換機接管（§13.2）：一次性接管碼只存在記憶體，只送房主手機 */
-  takeovers = new Map<number, { code: string; expiresAt: number }>();
+  takeovers = new Map<number, { code: string; expiresAt: number; resetPin?: boolean }>();
   /** 房主離線的開始時間；在線時為 null（§13.3 暫代） */
   hostOfflineSince: number | null = null;
   /** 房主離線已超過寬限時間：需要房主的操作改由暫代者處理 */
@@ -168,6 +168,11 @@ export class Room {
     const seat = this.seats.find((s) => s.seatIndex === seatIndex);
     if (!seat || !this.pinMatches(seat, seatPin)) return null;
     return this.issue(seat);
+  }
+
+  setSeatPin(seat: Seat, seatPin: string): void {
+    seat.pinSalt = randomBytes(16).toString('hex');
+    seat.pinHash = hashPin(seatPin, seat.pinSalt);
   }
 
   pinMatches(seat: Seat, seatPin: string): boolean {

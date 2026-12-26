@@ -122,8 +122,9 @@ async function answer(requestId: string, accept: boolean) {
     <button v-if="me.isHost" class="row w-full" @click="undo">{{ t.undo }}</button>
     <p v-if="message" role="status" class="text-warn text-sm">{{ message }}</p>
     <DataMenu :is-host="me.isHost" />
-    <BugReport />
     <HostControls v-if="me.isHost && view.phase === 'IN_GAME'" @done="settings = false" />
     <HostTakeover v-if="me.isHost" :players="game.players" :my-id="me.playerId" />
+    <!-- 放最後：少用，不要把房主操作擠出畫面 -->
+    <BugReport />
   </SheetPanel>
 </template>

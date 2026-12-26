@@ -7,6 +7,7 @@ import { net, send } from '../connection.ts';
 import { initial, roleFrame } from '../placeholders.ts';
 import ActionTab from './ActionTab.vue';
 import BugReport from './BugReport.vue';
+import AudioMenu from './AudioMenu.vue';
 import DataMenu from './DataMenu.vue';
 import DuelPanel from './DuelPanel.vue';
 import HandTab from './HandTab.vue';
@@ -126,5 +127,6 @@ async function answer(requestId: string, accept: boolean) {
     <HostTakeover v-if="me.isHost" :players="game.players" :my-id="me.playerId" />
     <!-- 放最後：少用，不要把房主操作擠出畫面 -->
     <BugReport />
+    <AudioMenu :is-host="me.isHost" />
   </SheetPanel>
 </template>

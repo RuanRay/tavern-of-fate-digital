@@ -300,6 +300,14 @@ export class GameSession {
     return true;
   }
 
+  /** 整局事件紀錄（公開與各玩家看到的版本）：只給主機端的問題回報（§15.4） */
+  allLogs() {
+    return {
+      public: this.log.fullLog(null),
+      byPlayer: Object.fromEntries(this.state.turnOrder.map((id) => [id, this.log.fullLog(id)])),
+    };
+  }
+
   /** 扣除暫停的實際遊玩時間（毫秒）；結束後固定 */
   get playedMs(): number {
     return Math.max(0, (this.endedClock ?? this.gameClock()) - this.state.stats.startedAt);

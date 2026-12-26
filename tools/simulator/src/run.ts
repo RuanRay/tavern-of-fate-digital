@@ -143,3 +143,17 @@ export function replay(f: Pick<FailureFile, 'seed' | 'players' | 'actions'>): {
 
 export const stateHash = (s: GameState) =>
   createHash('sha256').update(JSON.stringify(s)).digest('hex');
+
+/** 問題回報資料夾的重播（任務 P2-23）：起點狀態＋之後的動作，回傳最後狀態 */
+export function replayFrom(
+  start: GameState,
+  actions: readonly EngineAction[],
+): { state: GameState; step: number; error: string | null } {
+  let s = start;
+  for (const [i, a] of actions.entries()) {
+    const r = stepOnce(s, a);
+    s = r.state;
+    if (r.error) return { state: s, step: i + 1, error: r.error };
+  }
+  return { state: s, step: 0, error: null };
+}

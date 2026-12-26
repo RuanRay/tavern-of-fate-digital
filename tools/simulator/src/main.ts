@@ -5,9 +5,10 @@
  *   pnpm sim --hash --per N --seed S                   輸出每局最終狀態的 SHA-256
  * 有失敗（或重播無法重現）時以代碼 1 結束。
  */
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { playGame, replay, stateHash, toFailure, type FailureFile } from './run.ts';
+import type { EngineAction, GameState } from '@tavern/game-rules';
+import { playGame, replay, replayFrom, stateHash, toFailure, type FailureFile } from './run.ts';
 
 const argv = process.argv.slice(2);
 const flag = (name: string) => argv.includes(`--${name}`);
@@ -22,8 +23,28 @@ const num = (name: string, def: number) => {
 // pnpm --filter 會把工作目錄切到 tools/simulator；相對路徑以使用者下指令的位置為準
 const fromUser = (p: string) => resolve(process.env['INIT_CWD'] ?? process.cwd(), p);
 
+/** 問題回報資料夾（規格書 §15.4）：重播到回報當下，狀態雜湊要和快照相同 */
+function replayReport(dir: string): number {
+  const read = (file: string) => readFileSync(join(dir, file), 'utf8');
+  const initial = JSON.parse(read('initial.json')) as { state: GameState; from: number };
+  const snapshot = JSON.parse(read('snapshot.json')) as { state: GameState };
+  const actions = read('actions.jsonl')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as { index: number; action: EngineAction })
+    .filter((e) => e.index >= initial.from)
+    .map((e) => e.action);
+  const r = replayFrom(initial.state, actions);
+  const same = !r.error && stateHash(r.state) === stateHash(snapshot.state);
+  console.log(`${dir}\n  ${actions.length} 個動作，狀態雜湊 ${stateHash(r.state)}`);
+  console.log(`  ${same ? '已重現回報當下的狀態' : `無法重現：${r.error ?? '最後狀態不同'}`}`);
+  return same ? 0 : 1;
+}
+
 function runReplay(target: string): number {
   const path = fromUser(target);
+  if (statSync(path).isDirectory() && existsSync(join(path, 'report.json')))
+    return replayReport(path);
   const files = statSync(path).isDirectory()
     ? readdirSync(path)
         .filter((f) => /^failure-.*\.json$/.test(f))

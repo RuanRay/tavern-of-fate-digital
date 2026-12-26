@@ -22,6 +22,7 @@ import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
 import { ProfileLinks } from './profiles.ts';
 import { MidgameJoins } from './midgame.ts';
+import { BugReports } from './bug-report.ts';
 import { Recorder, findResumable, listSaves, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
@@ -139,6 +140,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   >(http, {
     pingInterval: 5000,
     pingTimeout: 10000,
+    // 回報問題的截圖上限 2 MB（base64），預設的 1 MB 會直接斷線
+    maxHttpBufferSize: 3_000_000,
     ...(options.allowCors ? { cors: { origin: true } } : {}),
   });
 
@@ -254,6 +257,21 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     },
     options.joinTtlMs,
   );
+  const bugReports = new BugReports({
+    room,
+    storage,
+    now,
+    devices: () =>
+      [...io.sockets.sockets.values()].map((s) => ({
+        role: s.data.role,
+        playerId: s.data.playerId,
+        connected: s.connected,
+        userAgent: s.handshake.headers['user-agent'] ?? '',
+      })),
+    requestScreenshot: (reportId) => {
+      for (const s of screens()) s.emit('S2C_SCREEN_SNAPSHOT_REQUEST', { reportId });
+    },
+  });
   const newSession = (state: GameState, restored?: Restored) => {
     joins.clear(); // 上一局留下的申請作廢
     const pausedMs = restored ? pauseAfterRestore(restored, now()) : 0;
@@ -418,6 +436,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
           links,
           joins,
+          bugReports,
           applicant: {
             conn: data,
             connected: () => socket.connected,

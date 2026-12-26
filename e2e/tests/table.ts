@@ -13,6 +13,8 @@ const tsx = createRequire(join(SERVER_DIR, 'package.json')).resolve('tsx');
 export interface Table {
   url: string;
   pin: string;
+  /** 伺服器的資料目錄（檢查寫出的檔案用） */
+  dataDir: string;
 }
 
 /** 固定種子時大螢幕用的密鑰 */
@@ -47,7 +49,7 @@ export const test = base.extend<{ table: Table; seed: string }>({
           out += chunk.toString('utf8');
           const port = /（埠 (\d+)/.exec(out)?.[1];
           const pin = /房間 PIN：(\d{4})/.exec(out)?.[1];
-          if (port && pin) resolve({ url: `http://127.0.0.1:${port}/`, pin });
+          if (port && pin) resolve({ url: `http://127.0.0.1:${port}/`, pin, dataDir: dir });
         };
         child.stdout.on('data', read);
         child.stderr.on('data', read);

@@ -3,7 +3,13 @@
  * 每次收到 S2C_VIEW 就整個重畫（簡易版，沒有演出；演出屬 P3）。只讀公開投影。
  */
 import Phaser from 'phaser';
-import { colors, screenFontSize as F, screenLayout as L, strings } from '@tavern/ui-tokens';
+import {
+  colors,
+  screenFontSize as F,
+  screenLayout as L,
+  screenStrings as S,
+  strings,
+} from '@tavern/ui-tokens';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
@@ -42,6 +48,22 @@ export class ScreenScene extends Phaser.Scene {
       this.collectNotices(msg);
       this.render();
     });
+    // 問題回報（§15.4）：拍下目前畫面傳回伺服器，拍完才顯示提示，提示不會入鏡
+    const socket = this.source.socket;
+    socket?.on('S2C_SCREEN_SNAPSHOT_REQUEST', ({ reportId }) => {
+      this.game.renderer.snapshot((image) => {
+        if (image instanceof HTMLImageElement)
+          socket.emit(
+            'C2S_SCREEN_SNAPSHOT',
+            {
+              clientMsgId: crypto.randomUUID(),
+              payload: { reportId, screenshotPng: image.src },
+            },
+            () => undefined,
+          );
+        this.showBanner([S.bugRecorded], L.notice.reportMs);
+      });
+    });
     this.source.onConn((s) => {
       this.conn = s;
       if (!this.latest) this.render();
@@ -54,14 +76,18 @@ export class ScreenScene extends Phaser.Scene {
     this.seenNotice = notices.at(-1)?.seq ?? 0;
     if (seen === null) return;
     const fresh = notices.filter((n) => n.seq > seen).map((n) => n.text);
-    if (fresh.length === 0) return;
-    this.banner = fresh.slice(-L.notice.max);
+    if (fresh.length > 0) this.showBanner(fresh.slice(-L.notice.max), L.notice.ms);
+  }
+
+  private showBanner(lines: string[], ms: number): void {
+    this.banner = lines;
+    this.render();
     // 用真實時間：Phaser 的計時器按影格累積，電腦畫得慢時橫幅會拖很久
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => {
       this.banner = [];
       this.render();
-    }, L.notice.ms);
+    }, ms);
   }
 
   private render(): void {

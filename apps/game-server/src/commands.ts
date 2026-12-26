@@ -5,6 +5,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createGame, type GameState } from '@tavern/game-rules';
+import { setAudio } from './audio.ts';
 import type { BugReports } from './bug-report.ts';
 import {
   C2S_PAYLOADS,
@@ -45,6 +46,8 @@ export interface ConnData {
 }
 
 export interface CommandContext extends ProfileContext {
+  /** 音量改了：送給大螢幕與房主 */
+  audioChanged: () => void;
   joins: MidgameJoins;
   bugReports: BugReports;
   applicant: Applicant;
@@ -181,6 +184,11 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
           optionIds: choice.optionIds,
         });
       });
+    case 'C2S_HOST_SET_AUDIO': {
+      const r = setAudio(ctx.room, ctx.storage, payload as C2SPayload<'C2S_HOST_SET_AUDIO'>);
+      ctx.audioChanged();
+      return r;
+    }
     case 'C2S_BUG_REPORT':
       // 暫停中也能回報（§13.8）
       return ctx.bugReports.report(ctx.conn.playerId, payload as C2SPayload<'C2S_BUG_REPORT'>);

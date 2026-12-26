@@ -9,6 +9,8 @@ import {
   type HouseRulesConfig,
   type Notice,
   type RoleId,
+  DEFAULT_AUDIO,
+  type AudioSettings,
 } from '@tavern/protocol';
 import type { GameSession } from './session.ts';
 
@@ -64,6 +66,8 @@ export class Room {
   hostOfflineSince: number | null = null;
   /** 房主離線已超過寬限時間：需要房主的操作改由暫代者處理 */
   hostDelegating = false;
+  /** 大螢幕音量（§11.5）；啟動時帶入上次的設定 */
+  audio: AudioSettings = DEFAULT_AUDIO;
   /** 下一局的房規；啟動時帶入上次開局用的房規（§13.7 house_rule_presets） */
   houseRules: HouseRulesConfig = DEFAULT_HOUSE_RULES;
   /** 大廳自選的角色（playerId → 角色），只在 roleMode 為 PICK 時有內容（§14） */

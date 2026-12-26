@@ -18,7 +18,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import type { SaveSummary } from '@tavern/protocol';
+import {
+  AudioSettingsSchema,
+  DEFAULT_AUDIO,
+  type AudioSettings,
+  type SaveSummary,
+} from '@tavern/protocol';
 import type { Seat } from '../room.ts';
 import type { PauseInfo } from '../session.ts';
 
@@ -59,7 +64,8 @@ export interface SaveData {
 }
 
 interface Settings {
-  retentionDays: RetentionDays;
+  retentionDays?: RetentionDays;
+  audio?: AudioSettings;
 }
 
 /** 讀得懂的紀錄行；斷電或磁碟滿留下的半行丟掉 */
@@ -314,18 +320,31 @@ export class Storage {
     return null;
   }
 
-  retention(): RetentionDays {
+  private settings(): Settings {
     try {
-      const s = JSON.parse(readFileSync(this.settingsFile, 'utf8')) as Partial<Settings>;
-      return s.retentionDays === undefined ? DEFAULT_RETENTION : s.retentionDays;
+      return JSON.parse(readFileSync(this.settingsFile, 'utf8')) as Settings;
     } catch {
-      return DEFAULT_RETENTION;
+      return {};
     }
   }
 
+  retention(): RetentionDays {
+    const days = this.settings().retentionDays;
+    return days === undefined ? DEFAULT_RETENTION : days;
+  }
+
   setRetention(days: RetentionDays): void {
-    const settings: Settings = { retentionDays: days };
-    writeAtomic(this.settingsFile, JSON.stringify(settings));
+    writeAtomic(this.settingsFile, JSON.stringify({ ...this.settings(), retentionDays: days }));
+  }
+
+  /** 大螢幕音量（§11.5）：下次開局沿用；舊檔沒有或格式不對時用預設值 */
+  audio(): AudioSettings {
+    const saved = AudioSettingsSchema.safeParse(this.settings().audio);
+    return saved.success ? saved.data : DEFAULT_AUDIO;
+  }
+
+  setAudio(audio: AudioSettings): void {
+    this.write(() => writeAtomic(this.settingsFile, JSON.stringify({ ...this.settings(), audio })));
   }
 
   /** 啟動清理：刪除最後更新超過保留天數的存檔（只刪 saves/，不動戰績）。回傳刪除的 ID */

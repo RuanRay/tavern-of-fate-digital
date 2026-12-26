@@ -22,6 +22,7 @@ import { RecordsDb } from './storage/records.ts';
 import { resultRow } from './records.ts';
 import { ProfileLinks } from './profiles.ts';
 import { MidgameJoins } from './midgame.ts';
+import { sendAudio } from './audio.ts';
 import { BugReports } from './bug-report.ts';
 import { Recorder, findResumable, listSaves, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
@@ -116,6 +117,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   if (lastRules.success) room.houseRules = lastRules.data;
   // 啟動清理：刪除超過保留天數的單局存檔（§13.7）
   storage?.cleanup(now());
+  if (storage) room.audio = storage.audio();
   // 有未結束的存檔 → RESUME_LOBBY：放回原座位（只有雜湊），等房主決定（§13.1）
   const resumable = storage ? findResumable(storage) : null;
   if (resumable) {
@@ -177,6 +179,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   const online = (playerId: string) =>
     [...io.sockets.sockets.values()].some((x) => x.data.playerId === playerId);
   const screens = () => [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
+  const audioChanged = (sockets: Iterable<Sock> = io.sockets.sockets.values()) =>
+    sendAudio(room, actingHostId(room, online), sockets);
   /** RESUME_LOBBY 集結畫面：各座位連線燈號 */
   const resumeView = (): PublicView => ({
     phase: 'RESUME_LOBBY',
@@ -243,6 +247,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           room.notice('HOST_DELEGATE', `由 ${acting.nickname} 暫代房主`, now());
         room.game?.broadcast();
         lobbyChanged();
+        audioChanged(); // 暫代者要拿到目前的音量
       }, hostGrace);
     room.game?.broadcast(); // 房主回來：暫代者收回房主面板
   };
@@ -372,12 +377,14 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       room.game?.sendTo(viewerOf(socket)); // 演出中 broadcast 只送大螢幕，本人要先拿到
       room.game?.broadcast(); // 其他人要看到這個座位回到在線
       hostPresence(); // 入座、找回、接管、重連都會經過這裡
+      audioChanged([socket]);
     };
     const reconnected = data.playerId ? room.byPlayerId(data.playerId) : undefined;
     // 重連（或大螢幕、未入座手機連上）立即送一次完整投影（規格書 §4.6）
     if (reconnected)
       welcome({ seat: reconnected, token: String(socket.handshake.auth['sessionToken']) });
     else room.game?.sendTo(viewerOf(socket));
+    if (data.role === 'SCREEN') audioChanged([socket]);
     // 同時只允許一個大螢幕：新的連上就斷開舊的（§11.7）。正在播的演出不重播，手機不用再等
     if (data.role === 'SCREEN') {
       for (const old of screens()) if (old !== socket) old.disconnect(true);
@@ -427,7 +434,11 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           newSession,
           ...(options.seed ? { seed: options.seed } : {}),
           lobbyChanged,
-          hostChanged: hostPresence,
+          hostChanged: () => {
+            hostPresence();
+            audioChanged(); // 新房主要拿到目前的音量
+          },
+          audioChanged,
           storage,
           sendSaveList,
           revokeSeat,

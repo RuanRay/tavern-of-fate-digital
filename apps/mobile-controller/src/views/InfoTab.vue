@@ -4,6 +4,7 @@ import { CONSTELLATION_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import type { LogEntry, PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { initial, roleFrame } from '../placeholders.ts';
+import CodexMenu from './CodexMenu.vue';
 import LogList from './LogList.vue';
 
 const props = defineProps<{
@@ -70,6 +71,8 @@ const tags = (p: PlayerPublic) =>
         </span>
       </p>
     </template>
+    <CodexMenu />
+
     <h2 class="title title-sm">{{ t.log }}</h2>
     <LogList :public-log="publicLog" :private-log="privateLog" />
 

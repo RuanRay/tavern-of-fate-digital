@@ -4,11 +4,20 @@ import { expect, test, type Page } from '@playwright/test';
 
 interface ScreenHooks extends Window {
   __tavernScript?: (msg: { scriptId: string; actions: VisualAction[] }) => void;
+  __played?: string[];
 }
 
 async function playFirst(page: Page, query: string, actions: VisualAction[]) {
   await page.goto(`/screen/?fixture=view-turn-start${query}`);
   await expect(page.locator('body')).toHaveAttribute('data-rendered-version', '1');
+  // 每段演出很短，電腦畫得慢時輪詢會漏掉：改在頁面裡記下每一次變化
+  await page.evaluate(() => {
+    const played: string[] = ((window as ScreenHooks).__played = []);
+    new MutationObserver(() => played.push(document.body.dataset['playing'] ?? '')).observe(
+      document.body,
+      { attributeFilter: ['data-playing'] },
+    );
+  });
   await page.evaluate((msg) => (window as ScreenHooks).__tavernScript?.(msg), {
     scriptId: 's1',
     actions,
@@ -32,9 +41,9 @@ for (const [name, action] of SHOTS)
 
 test('A3 依序播放，播完回到最新畫面', async ({ page }) => {
   await playFirst(page, '', [{ kind: 'TURN_START', playerId: 'p1' }, { kind: 'MARKET_REFILL' }]);
-  await expect(page.locator('body')).toHaveAttribute('data-playing', 'TURN_START');
-  await expect(page.locator('body')).toHaveAttribute('data-playing', 'MARKET_REFILL');
-  await expect(page.locator('body')).toHaveAttribute('data-playing', 'no');
+  await expect
+    .poll(() => page.evaluate(() => (window as ScreenHooks).__played), { timeout: 10_000 })
+    .toEqual(['TURN_START', 'MARKET_REFILL', 'no']);
 });
 
 test('A2 跳過演出旗標下不播放', async ({ page }) => {

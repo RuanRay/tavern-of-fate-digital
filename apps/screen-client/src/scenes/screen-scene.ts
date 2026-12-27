@@ -14,7 +14,7 @@ import { drawBoard } from '../draw/board.ts';
 import { drawCard } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawEffect } from '../draw/effects.ts';
-import { effectOf, paceOf } from '../effects.ts';
+import { effectOf, paceOf, SCRIPT_MAX_MS } from '../effects.ts';
 import { drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
@@ -36,6 +36,8 @@ export class ScreenScene extends Phaser.Scene {
   private fx!: Layer;
   /** 畫面上的投影：演出中停在舊的那一份 */
   private shown: ViewMsg | null = null;
+  /** 每段演出的到達時間：伺服器的 ACK 上限從送出起算，排隊和畫得慢都要算在內 */
+  private readonly arrived = new WeakMap<VisualAction[], number>();
   private readonly params = new URLSearchParams(location.search);
   private latest: ViewMsg | null = null;
   private conn: ConnState = 'connecting';
@@ -100,7 +102,10 @@ export class ScreenScene extends Phaser.Scene {
         document.body.dataset['playing'] = 'no';
       },
     });
-    this.source.onScript((msg) => this.player.push(msg));
+    this.source.onScript((msg) => {
+      this.arrived.set(msg.actions, performance.now());
+      this.player.push(msg);
+    });
   }
 
   private async play(action: VisualAction, script: VisualAction[]): Promise<void> {
@@ -108,14 +113,17 @@ export class ScreenScene extends Phaser.Scene {
     if (!game) return;
     const effect = effectOf(action, game);
     const ms = effect.ms * paceOf(script, game);
+    const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
     const steps = effect.type === 'walk' ? effect.path.length : 1;
     for (let step = 0; step < steps; step++) {
+      const left = deadline - performance.now();
+      if (left <= 0) break;
       this.fx.removeAll(true);
       drawEffect(this.fx, effect, game, step);
       document.body.dataset['playing'] = action.kind;
       await new Promise<void>((done) => {
         // 截圖測試用：?freeze 停在第一個演出
-        if (!this.params.has('freeze')) setTimeout(done, ms);
+        if (!this.params.has('freeze')) setTimeout(done, Math.min(ms, left));
       });
     }
     this.fx.removeAll(true);

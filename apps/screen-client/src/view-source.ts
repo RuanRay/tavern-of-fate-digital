@@ -31,6 +31,8 @@ export interface ViewSource {
   onView: (fn: Listener) => void;
   onConn: (fn: (s: ConnState) => void) => void;
   onScript: (fn: (msg: ScriptMsg) => void) => void;
+  /** 校正過時差的伺服器時間 */
+  serverNow: () => number;
 }
 
 export function openViewSource(): ViewSource {
@@ -55,7 +57,7 @@ export function openViewSource(): ViewSource {
       const publicView = (await load()).default as ViewMsg['publicView'];
       emit({ stateVersion: 1, publicView });
     })();
-    return { socket: null, onView, onConn: () => undefined, onScript };
+    return { socket: null, onView, onConn: () => undefined, onScript, serverNow: Date.now };
   }
 
   const socket = connectScreen();
@@ -67,13 +69,18 @@ export function openViewSource(): ViewSource {
     mark('connection', s);
     for (const fn of connListeners) fn(s);
   };
-  socket.on('S2C_SERVER_INFO', () => conn('connected'));
+  let clockOffset = 0;
+  socket.on('S2C_SERVER_INFO', ({ serverTime }) => {
+    clockOffset = serverTime - Date.now();
+    conn('connected');
+  });
   socket.on('connect_error', () => conn('error'));
   socket.on('disconnect', () => conn('disconnected'));
   socket.on('S2C_VIEW', emit);
   return {
     socket,
     onView,
+    serverNow: () => Date.now() + clockOffset,
     onScript: (fn) => void socket.on('S2C_EXECUTE_SCRIPT', fn),
     onConn: (fn) => {
       connListeners.push(fn);

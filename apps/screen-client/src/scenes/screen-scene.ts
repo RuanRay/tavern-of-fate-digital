@@ -11,7 +11,7 @@ import {
   strings,
 } from '@tavern/ui-tokens';
 import { drawBoard } from '../draw/board.ts';
-import { drawCard, drawProxyLine } from '../draw/cards.ts';
+import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawEffect } from '../draw/effects.ts';
 import { effectOf, paceOf, SCRIPT_MAX_MS } from '../effects.ts';
@@ -153,6 +153,7 @@ export class ScreenScene extends Phaser.Scene {
   /** 事件紀錄第一次出現的時間：8 秒後淡出（§11.3） */
   private readonly logSeen = new Map<number, number>();
   private logTimer: ReturnType<typeof setTimeout> | undefined;
+  private countdownTimer: ReturnType<typeof setInterval> | undefined;
 
   private freshLog(view: PublicView): PublicView['log'] {
     const now = performance.now();
@@ -169,6 +170,8 @@ export class ScreenScene extends Phaser.Scene {
 
   private render(): void {
     this.tweens.killAll();
+    clearInterval(this.countdownTimer);
+    delete document.body.dataset['countdown'];
     this.layer.removeAll(true);
     drawnTexts.length = 0;
     drawnGlows.length = 0;
@@ -191,6 +194,12 @@ export class ScreenScene extends Phaser.Scene {
         if (r) drawCard(this.layer, m, r);
       });
       const rectOf = (id: string | undefined) => rects[models.findIndex((m) => m.id === id)];
+      const w = g.waiting.kind === 'DECISION' && !v.paused ? g.waiting : null;
+      const card = rectOf(w?.playerId);
+      if (w?.deadline && card) {
+        const tick = drawCountdown(this.layer, card, w.deadline, this.source.serverNow);
+        this.countdownTimer = setInterval(tick, 250);
+      }
       const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
       if (from && to) drawProxyLine(this.layer, from, to);
       drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);

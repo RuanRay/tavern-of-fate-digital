@@ -182,6 +182,21 @@ describe('P2-02 動作處理管線', () => {
     await until(() => (mine()?.endsAt ?? 0) > endsAt);
   });
 
+  it('公開決策的投影帶倒數；私下決策不帶任何時間（§11.3）', async () => {
+    const players = await startTable({ decisionTimeoutMs: 20_000 });
+    await drive(players, () => game().state.pending?.kind === 'DECISION');
+    const pending = game().state.pending;
+    if (pending?.kind !== 'DECISION') throw new Error('沒有決策');
+    const publicWaiting = () => game().view(null).publicView.game?.waiting;
+    pending.request.secret = false;
+    expect(publicWaiting()).toMatchObject({
+      kind: 'DECISION',
+      deadline: { endsAt: game().decisionEndsAt, totalMs: 20_000 },
+    });
+    pending.request.secret = true;
+    expect(publicWaiting()).toEqual({ kind: 'FATE_FLOWING' });
+  });
+
   it('A4 決策逾時（1 秒）後自動代行，遊戲繼續', async () => {
     const players = await startTable({ decisionTimeoutMs: 1000 });
     await drive(players, () => game().state.pending?.kind === 'DECISION');

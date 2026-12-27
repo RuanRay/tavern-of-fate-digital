@@ -134,6 +134,31 @@ function assets(card: Layer, c: CardModel, r: Rect) {
     text(card, ax, r.y + 220, S.assetRelic, { size: F.body, color: colors.focusGold });
 }
 
+/** 公開決策倒數條（卡片最下緣）。回傳更新函式，由場景定時呼叫 */
+export function drawCountdown(
+  layer: Layer,
+  r: Rect,
+  deadline: { endsAt: number; totalMs: number },
+  now: () => number,
+): () => void {
+  const full = r.w - PAD * 2 - 44;
+  const y = r.y + r.h - 12;
+  const bar = graphics(layer);
+  const secs = text(layer, r.x + r.w - PAD, y + 3, '0', { size: F.body, origin: [1, 0.5] });
+  const update = () => {
+    const left = Math.min(deadline.totalMs, Math.max(0, deadline.endsAt - now()));
+    bar.clear();
+    bar.fillStyle(hex(colors.stage), 1).fillRect(r.x + PAD, y, full, 6);
+    bar.fillStyle(hex(colors.stainedGold), 1);
+    bar.fillRect(r.x + PAD, y, (full * left) / deadline.totalMs, 6);
+    const shown = String(Math.ceil(left / 1000));
+    secs.setText(shown);
+    document.body.dataset['countdown'] = shown;
+  };
+  update();
+  return update;
+}
+
 /** 斷片代理：兩張玩家卡之間的連線（走卡片靠棋盤的那一側） */
 export function drawProxyLine(layer: Layer, from: Rect, to: Rect): void {
   const side = (r: Rect) => ({

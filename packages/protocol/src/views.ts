@@ -154,7 +154,13 @@ export interface PublicGameView {
   /** 目前在等什麼。私下決策只顯示 FATE_FLOWING，不透露是誰（規格書 §6.3、§6.7） */
   waiting:
     | { kind: 'FREE_ACTION'; playerId: string; window: 'A' | 'B' }
-    | { kind: 'DECISION'; playerId: string; prompt: string }
+    | {
+        kind: 'DECISION';
+        playerId: string;
+        prompt: string;
+        /** 公開決策的倒數（§11.3）：伺服器時間的到期點與總時長；由伺服器填 */
+        deadline?: { endsAt: number; totalMs: number };
+      }
     | { kind: 'FATE_FLOWING' }
     | { kind: 'DUEL' }
     | { kind: 'NONE' };

@@ -7,12 +7,15 @@ import { connectScreen, type ScreenSocket } from './connection.ts';
 
 export type ViewMsg = Parameters<ServerToClientEvents['S2C_VIEW']>[0];
 type Listener = (msg: ViewMsg) => void;
+export type ScriptMsg = Parameters<ServerToClientEvents['S2C_EXECUTE_SCRIPT']>[0];
 export type ConnState = 'connecting' | 'connected' | 'error' | 'disconnected';
 
 declare global {
   interface Window {
     /** 只在 fixture 模式提供：端對端測試直接送一份投影進來 */
     __tavernView?: (msg: ViewMsg) => void;
+    /** 只在 fixture 模式提供：直接送一段演出腳本 */
+    __tavernScript?: (msg: ScriptMsg) => void;
   }
 }
 
@@ -27,6 +30,7 @@ export interface ViewSource {
   socket: ScreenSocket | null;
   onView: (fn: Listener) => void;
   onConn: (fn: (s: ConnState) => void) => void;
+  onScript: (fn: (msg: ScriptMsg) => void) => void;
 }
 
 export function openViewSource(): ViewSource {
@@ -44,13 +48,14 @@ export function openViewSource(): ViewSource {
   const fixture = new URLSearchParams(location.search).get('fixture');
   if (fixture) {
     window.__tavernView = emit;
+    const onScript = (fn: (msg: ScriptMsg) => void) => void (window.__tavernScript = fn);
     const load = FIXTURES[`../../../packages/protocol/fixtures/${fixture}.json`];
     void (async () => {
       if (!load) return mark('fixture', 'missing');
       const publicView = (await load()).default as ViewMsg['publicView'];
       emit({ stateVersion: 1, publicView });
     })();
-    return { socket: null, onView, onConn: () => undefined };
+    return { socket: null, onView, onConn: () => undefined, onScript };
   }
 
   const socket = connectScreen();
@@ -69,6 +74,7 @@ export function openViewSource(): ViewSource {
   return {
     socket,
     onView,
+    onScript: (fn) => void socket.on('S2C_EXECUTE_SCRIPT', fn),
     onConn: (fn) => {
       connListeners.push(fn);
       fn(state);

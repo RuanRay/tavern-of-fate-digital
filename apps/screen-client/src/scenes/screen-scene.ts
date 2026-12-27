@@ -1,6 +1,6 @@
 /**
  * 大螢幕唯一的場景：依 publicView.phase 畫大廳、存檔集結或主畫面（§11.2、§11.3）。
- * 每次收到 S2C_VIEW 就整個重畫（簡易版，沒有演出；演出屬 P3）。只讀公開投影。
+ * 每次收到 S2C_VIEW 就整個重畫；播放演出腳本時先保留舊畫面，播完再畫最新投影（§11.4）。只讀公開投影。
  */
 import Phaser from 'phaser';
 import {
@@ -13,11 +13,15 @@ import {
 import { drawBoard } from '../draw/board.ts';
 import { drawCard } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
+import { drawEffect } from '../draw/effects.ts';
+import { effectOf, paceOf, SCRIPT_MAX_MS } from '../effects.ts';
 import { drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels } from '../present.ts';
+import { createScriptPlayer } from '../script-player.ts';
+import type { VisualAction } from '@tavern/protocol';
 import type { ConnState, ViewMsg, ViewSource } from '../view-source.ts';
 
 declare global {
@@ -29,6 +33,12 @@ declare global {
 
 export class ScreenScene extends Phaser.Scene {
   private layer!: Layer;
+  private fx!: Layer;
+  /** 畫面上的投影：演出中停在舊的那一份 */
+  private shown: ViewMsg | null = null;
+  /** 每段演出的到達時間：伺服器的 ACK 上限從送出起算，排隊和畫得慢都要算在內 */
+  private readonly arrived = new WeakMap<VisualAction[], number>();
+  private readonly params = new URLSearchParams(location.search);
   private latest: ViewMsg | null = null;
   private conn: ConnState = 'connecting';
   /** 看過的最大公告序號；第一份投影之前的舊公告不重播（重新整理時） */
@@ -42,9 +52,12 @@ export class ScreenScene extends Phaser.Scene {
 
   create(): void {
     this.layer = this.add.container(0, 0);
+    this.fx = this.add.container(0, 0);
+    this.listenScripts();
     this.render();
     this.source.onView((msg) => {
       this.latest = msg;
+      if (!this.player.busy) this.shown = msg;
       this.collectNotices(msg);
       this.render();
     });
@@ -70,6 +83,52 @@ export class ScreenScene extends Phaser.Scene {
     });
   }
 
+  private player!: ReturnType<typeof createScriptPlayer<VisualAction>>;
+
+  private listenScripts(): void {
+    const socket = this.source.socket;
+    this.player = createScriptPlayer<VisualAction>({
+      skip: this.params.has('skipAnimation'),
+      play: (action, script) => this.play(action, script),
+      ack: (scriptId) =>
+        socket?.emit(
+          'C2S_SCRIPT_ACK',
+          { clientMsgId: crypto.randomUUID(), payload: { scriptId } },
+          () => undefined,
+        ),
+      idle: () => {
+        this.shown = this.latest;
+        this.render();
+        document.body.dataset['playing'] = 'no';
+      },
+    });
+    this.source.onScript((msg) => {
+      this.arrived.set(msg.actions, performance.now());
+      this.player.push(msg);
+    });
+  }
+
+  private async play(action: VisualAction, script: VisualAction[]): Promise<void> {
+    const game = this.shown?.publicView.game;
+    if (!game) return;
+    const effect = effectOf(action, game);
+    const ms = effect.ms * paceOf(script, game);
+    const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
+    const steps = effect.type === 'walk' ? effect.path.length : 1;
+    for (let step = 0; step < steps; step++) {
+      const left = deadline - performance.now();
+      if (left <= 0) break;
+      this.fx.removeAll(true);
+      drawEffect(this.fx, effect, game, step);
+      document.body.dataset['playing'] = action.kind;
+      await new Promise<void>((done) => {
+        // 截圖測試用：?freeze 停在第一個演出
+        if (!this.params.has('freeze')) setTimeout(done, Math.min(ms, left));
+      });
+    }
+    this.fx.removeAll(true);
+  }
+
   private collectNotices({ publicView }: ViewMsg): void {
     const notices = publicView.notices ?? [];
     const seen = this.seenNotice;
@@ -93,7 +152,7 @@ export class ScreenScene extends Phaser.Scene {
   private render(): void {
     this.layer.removeAll(true);
     drawnTexts.length = 0;
-    const msg = this.latest;
+    const msg = this.shown;
     if (!msg) {
       this.renderWaiting();
       return;

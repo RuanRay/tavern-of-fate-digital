@@ -9,6 +9,7 @@ import type {
   PrivateView,
   PublicView,
   ServerToClientEvents,
+  AudioSettings,
 } from '@tavern/protocol';
 import { mobileStrings } from '@tavern/ui-tokens';
 
@@ -41,6 +42,7 @@ declare global {
     __tavernRecords?: (records: Records) => void;
     __tavernProfiles?: (list: Profiles) => void;
     __tavernJoin?: (pending: JoinPending) => void;
+    __tavernAudio?: (audio: AudioSettings) => void;
   }
 }
 const fixture = new URLSearchParams(location.search).has('fixture');
@@ -66,6 +68,8 @@ export const net = reactive({
   takeover: null as Takeover | null,
   /** 目前這組接管碼是否要重設座位 PIN（放這裡，收起面板再打開說明才不會變回去） */
   takeoverReset: false,
+  /** 大螢幕音量（§11.5）：只有房主（或暫代者）收得到 */
+  audio: null as AudioSettings | null,
   saves: null as SaveList | null,
   records: null as Records | null,
   /** 這支手機是否已有玩家資料（沒有時詢問要不要接上舊戰績） */
@@ -206,6 +210,7 @@ socket.on('S2C_PROFILE_LINKED', (linked) => {
 });
 socket.on('S2C_TAKEOVER_CODE', (code) => (net.takeover = code));
 socket.on('S2C_SAVE_LIST', (list) => (net.saves = list));
+socket.on('S2C_AUDIO_SETTINGS', (audio) => (net.audio = audio));
 socket.on('S2C_MY_RECORDS', (records) => (net.records = records));
 if (fixture) {
   window.__tavernView = receive;
@@ -218,6 +223,7 @@ if (fixture) {
   window.__tavernRecords = (records) => (net.records = records);
   window.__tavernProfiles = (list) => (net.profiles = list);
   window.__tavernJoin = joinPending;
+  window.__tavernAudio = (audio) => (net.audio = audio);
   net.conn = 'connected';
 }
 function revoke(reason: 'TAKEOVER' | 'KICKED'): void {

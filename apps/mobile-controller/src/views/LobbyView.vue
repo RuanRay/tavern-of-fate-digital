@@ -5,6 +5,7 @@ import type { LobbySeat, PrivateView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial } from '../placeholders.ts';
+import AudioMenu from './AudioMenu.vue';
 import DataMenu from './DataMenu.vue';
 import HostSettings from './HostSettings.vue';
 import PickRole from './PickRole.vue';
@@ -90,6 +91,7 @@ async function start() {
       {{ t.storageWarning[net.view.storageWarning] }}
     </p>
     <DataMenu :is-host="me.isHost" />
+    <AudioMenu :is-host="me.isHost" />
 
     <div class="actions">
       <template v-if="me.isHost">

@@ -113,6 +113,17 @@ const EFFECTS: Table = {
   GAME_OVER: () => banner(S.gameOver, '', 'INFO', LONG),
 };
 
+/** 一段演出最長播多久：要短於伺服器等 ACK 的 8 秒（§11.4），否則手機會比大螢幕先知道結果 */
+export const SCRIPT_MAX_MS = 7000;
+
+const duration = (e: Effect) => (e.type === 'walk' ? e.ms * e.path.length : e.ms);
+
+/** 整段超過上限時，每個步驟要乘上的比例 */
+export function paceOf(actions: VisualAction[], game: PublicGameView): number {
+  const total = actions.reduce((sum, a) => sum + duration(effectOf(a, game)), 0);
+  return Math.min(1, SCRIPT_MAX_MS / total);
+}
+
 export function effectOf(action: VisualAction, game: PublicGameView): Effect {
   const name: Names = (id) => game.players.find((p) => p.id === id)?.nickname ?? '';
   const play = EFFECTS[action.kind] as (a: VisualAction, n: Names) => Effect;

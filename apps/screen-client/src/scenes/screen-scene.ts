@@ -14,7 +14,7 @@ import { drawBoard } from '../draw/board.ts';
 import { drawCard } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawEffect } from '../draw/effects.ts';
-import { effectOf } from '../effects.ts';
+import { effectOf, paceOf } from '../effects.ts';
 import { drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
@@ -87,7 +87,7 @@ export class ScreenScene extends Phaser.Scene {
     const socket = this.source.socket;
     this.player = createScriptPlayer<VisualAction>({
       skip: this.params.has('skipAnimation'),
-      play: (action) => this.play(action),
+      play: (action, script) => this.play(action, script),
       ack: (scriptId) =>
         socket?.emit(
           'C2S_SCRIPT_ACK',
@@ -103,10 +103,11 @@ export class ScreenScene extends Phaser.Scene {
     this.source.onScript((msg) => this.player.push(msg));
   }
 
-  private async play(action: VisualAction): Promise<void> {
+  private async play(action: VisualAction, script: VisualAction[]): Promise<void> {
     const game = this.shown?.publicView.game;
     if (!game) return;
     const effect = effectOf(action, game);
+    const ms = effect.ms * paceOf(script, game);
     const steps = effect.type === 'walk' ? effect.path.length : 1;
     for (let step = 0; step < steps; step++) {
       this.fx.removeAll(true);
@@ -114,7 +115,7 @@ export class ScreenScene extends Phaser.Scene {
       document.body.dataset['playing'] = action.kind;
       await new Promise<void>((done) => {
         // 截圖測試用：?freeze 停在第一個演出
-        if (!this.params.has('freeze')) setTimeout(done, effect.ms);
+        if (!this.params.has('freeze')) setTimeout(done, ms);
       });
     }
     this.fx.removeAll(true);

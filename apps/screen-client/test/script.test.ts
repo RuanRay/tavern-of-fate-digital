@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { PublicGameView, PublicView, VisualAction } from '@tavern/protocol';
-import { effectOf } from '../src/effects.ts';
+import { effectOf, paceOf, SCRIPT_MAX_MS } from '../src/effects.ts';
 import { createScriptPlayer } from '../src/script-player.ts';
 
 const fixture = new URL(
@@ -60,6 +60,15 @@ describe('P3-02 演出腳本播放器', () => {
       if (effect.type === 'walk') expect(effect.path.length, kind).toBeGreaterThan(0);
       else expect(effect.type === 'banner' ? effect.title : effect.text, kind).not.toBe('');
     }
+  });
+
+  it('A3 整段演出壓在伺服器等 ACK 的 8 秒內', () => {
+    const toast: VisualAction = { kind: 'TOAST', text: '提示', tone: 'INFO' };
+    const long = Array.from({ length: 10 }, () => toast);
+    const each = effectOf(toast, game).ms * paceOf(long, game);
+    expect(each * long.length).toBeCloseTo(SCRIPT_MAX_MS);
+    expect(SCRIPT_MAX_MS).toBeLessThan(8000);
+    expect(paceOf([toast], game)).toBe(1);
   });
 
   it('A2 跳過演出時不播放，直接回 ACK 並畫最終畫面', () => {

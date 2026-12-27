@@ -8,7 +8,7 @@ export interface Script<A> {
 }
 
 export function createScriptPlayer<A>(o: {
-  play: (action: A) => Promise<void>;
+  play: (action: A, script: A[]) => Promise<void>;
   ack: (scriptId: string) => void;
   /** 佇列清空：可以畫最新投影了 */
   idle: () => void;
@@ -22,7 +22,7 @@ export function createScriptPlayer<A>(o: {
     busy = true;
     for (let script = queue.shift(); script; script = queue.shift()) {
       try {
-        if (!o.skip) for (const action of script.actions) await o.play(action);
+        if (!o.skip) for (const action of script.actions) await o.play(action, script.actions);
       } catch (e) {
         // 播放錯誤不能讓遊戲卡住：放棄這段，照樣回 ACK
         console.error('演出播放失敗', e);

@@ -18,6 +18,8 @@ export const screenLayout = {
   notice: { width: 860, y: 60, ms: 8000, max: 3, reportMs: 2000 },
   /** 事件紀錄顯示筆數 */
   logLines: 3,
+  /** 事件紀錄顯示多久後淡出 */
+  logMs: 8000,
 } as const;
 
 /** 大螢幕字級（px）：內文 ≥ 22、數值 ≥ 28、生命／醉意／晶石 ≥ 36（目前 44） */

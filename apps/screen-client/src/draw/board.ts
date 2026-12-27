@@ -10,7 +10,7 @@ import {
 import { tileRect } from '../layout.ts';
 import { glow, graphics, hex, panel, text, type Layer } from './kit.ts';
 
-const DISTRICT_COLOR: Record<string, string> = {
+export const DISTRICT_COLOR: Record<string, string> = {
   CUPS_ST: colors.streetCups,
   SWORDS_ST: colors.streetSwords,
   PENTACLES_ST: colors.streetCoins,

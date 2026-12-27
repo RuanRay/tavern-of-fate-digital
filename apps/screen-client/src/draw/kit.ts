@@ -28,6 +28,8 @@ export interface DrawnText {
   kind: 'stat' | 'number' | 'text';
 }
 export const drawnTexts: DrawnText[] = [];
+/** 本次繪製的金色發光（A3：只有行動玩家卡與行動者所在格） */
+export const drawnGlows: Rect[] = [];
 
 export function text(layer: Layer, x: number, y: number, s: string, o: TextOpts) {
   const t = layer.scene.add
@@ -68,6 +70,7 @@ export function panel(layer: Layer, r: Rect, fill: string, line?: string, lineWi
  * 以多層漸淡外框模擬，不用濾鏡。
  */
 export function glow(layer: Layer, r: Rect) {
+  drawnGlows.push(r);
   const g = graphics(layer);
   for (const [pad, alpha] of [
     [12, 0.08],

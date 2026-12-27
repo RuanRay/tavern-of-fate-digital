@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
@@ -33,6 +33,8 @@ const player = computed(() => net.view?.game?.players.find((p) => p.id === net.m
 const inMain = computed(
   () => !!net.me && !needAge.value && !!net.view?.game && !!player.value && net.roleSeen,
 );
+// 抽角色畫面可能捲到底部，不要把捲動位置帶進主畫面
+watch(inMain, (value) => value && window.scrollTo(0, 0), { flush: 'post' });
 
 /** 伺服器要我回答的決策；回答或逾時後，下一份投影就沒有它了 */
 const decision = computed(() => {

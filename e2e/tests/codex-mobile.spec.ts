@@ -35,6 +35,7 @@ test('A3 教學提示可關閉且不再出現', async ({ page }) => {
 test('A2 情報分頁開啟圖鑑，熱區 ≥ 44 px、文字 ≥ 14 px', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: '開始冒險' }).click();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole('tab', { name: '情報' }).click();
   await page.getByRole('button', { name: '卡牌圖鑑' }).click();
   await page.getByText('道具（42）').click();

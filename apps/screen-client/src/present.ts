@@ -2,7 +2,13 @@
  * 把伺服器給的公開投影整理成畫面要顯示的文字與標記（不計算任何規則，§11.3 的顯示門檻除外）。
  * 純函式，不依賴 Phaser。
  */
-import { CONSTELLATION_BY_ID, ITEM_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
+import {
+  CONSTELLATION_BY_ID,
+  ITEM_BY_ID,
+  MAJOR_BY_ID,
+  RELIC_BY_ID,
+  ROLE_BY_ID,
+} from '@tavern/catalog';
 import type { MarketSlot, PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { screenLayout, screenStrings as S } from '@tavern/ui-tokens';
 
@@ -32,21 +38,36 @@ export interface CardModel {
   items: number;
   majors: number;
   hasRelic: boolean;
+  /** 同區全佔的街區（伺服器給） */
+  fullDistricts: string[];
+  /** 已公開大牌名稱的第一個字（佔位縮圖） */
+  publicMajors: string[];
+  /** 斷片時代理這張卡的座號 */
+  proxySeat: number | null;
 }
 
 /** 狀態標籤：行動中占第一格，最多顯示 3 個，溢出以 +N 表示 */
-export function tagsFor(p: PlayerPublic, active: boolean, max = screenLayout.maxTags): string[] {
+export function tagsFor(
+  p: PlayerPublic,
+  active: boolean,
+  max = screenLayout.maxTags,
+  proxySeat: number | null = null,
+): string[] {
   const all = [
     ...(active ? [S.active] : []),
     ...(p.isGhost ? [S.ghost] : []),
     ...(!p.isGhost && p.hp <= HP_LOW ? [S.dying] : []),
     ...p.statuses.map((s) => s.label),
+    ...(proxySeat === null ? [] : [S.proxyBy(proxySeat)]),
   ];
   return all.length <= max ? all : [...all.slice(0, max), S.moreTags(all.length - max)];
 }
 
 export function cardModel(p: PlayerPublic, g: PublicGameView): CardModel {
   const active = p.id === g.turnOwnerId && g.result === null;
+  const responder =
+    g.proxy?.subjectId === p.id ? g.players.find((x) => x.id === g.proxy?.responderId) : undefined;
+  const proxySeat = responder ? responder.seatIndex + 1 : null;
   return {
     id: p.id,
     seatNo: p.seatIndex + 1,
@@ -56,7 +77,10 @@ export function cardModel(p: PlayerPublic, g: PublicGameView): CardModel {
     offline: !p.connected,
     bot: p.bot,
     ghost: p.isGhost,
-    tags: tagsFor(p, active),
+    tags: tagsFor(p, active, screenLayout.maxTags, proxySeat),
+    proxySeat,
+    fullDistricts: p.fullDistricts,
+    publicMajors: p.publicMajors.map((m) => [...(MAJOR_BY_ID[m.templateId]?.name ?? '')][0] ?? ''),
     hp: p.hp,
     drunk: p.drunk,
     crystals: p.crystals,

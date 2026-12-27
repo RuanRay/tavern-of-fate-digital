@@ -11,23 +11,24 @@ import {
   strings,
 } from '@tavern/ui-tokens';
 import { drawBoard } from '../draw/board.ts';
-import { drawCard } from '../draw/cards.ts';
+import { drawCard, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawEffect } from '../draw/effects.ts';
 import { effectOf, paceOf, SCRIPT_MAX_MS } from '../effects.ts';
-import { drawnTexts, text, type Layer } from '../draw/kit.ts';
+import { drawnGlows, drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
-import type { VisualAction } from '@tavern/protocol';
+import type { PublicView, VisualAction } from '@tavern/protocol';
 import type { ConnState, ViewMsg, ViewSource } from '../view-source.ts';
 
 declare global {
   interface Window {
     /** fixture 模式：最近一次繪製的文字清單（A2 字級斷言） */
     __tavernTexts?: typeof drawnTexts;
+    __tavernGlows?: typeof drawnGlows;
   }
 }
 
@@ -149,9 +150,28 @@ export class ScreenScene extends Phaser.Scene {
     }, ms);
   }
 
+  /** 事件紀錄第一次出現的時間：8 秒後淡出（§11.3） */
+  private readonly logSeen = new Map<number, number>();
+  private logTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private freshLog(view: PublicView): PublicView['log'] {
+    const now = performance.now();
+    for (const e of view.log) if (!this.logSeen.has(e.seq)) this.logSeen.set(e.seq, now);
+    const age = (seq: number) => now - (this.logSeen.get(seq) ?? now);
+    const fresh = view.log.filter((e) => age(e.seq) < L.logMs);
+    clearTimeout(this.logTimer);
+    if (fresh.length > 0) {
+      const next = Math.min(...fresh.map((e) => L.logMs - age(e.seq)));
+      this.logTimer = setTimeout(() => this.render(), next);
+    }
+    return fresh;
+  }
+
   private render(): void {
+    this.tweens.killAll();
     this.layer.removeAll(true);
     drawnTexts.length = 0;
+    drawnGlows.length = 0;
     const msg = this.shown;
     if (!msg) {
       this.renderWaiting();
@@ -170,7 +190,10 @@ export class ScreenScene extends Phaser.Scene {
         const r = rects[i];
         if (r) drawCard(this.layer, m, r);
       });
-      drawFooter(this.layer, v, g);
+      const rectOf = (id: string | undefined) => rects[models.findIndex((m) => m.id === id)];
+      const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
+      if (from && to) drawProxyLine(this.layer, from, to);
+      drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);
       drawResult(this.layer, g);
     }
     if (v.paused) drawPaused(this.layer);
@@ -179,6 +202,18 @@ export class ScreenScene extends Phaser.Scene {
     document.body.dataset['phase'] = v.phase;
     document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     window.__tavernTexts = [...drawnTexts];
+    window.__tavernGlows = [...drawnGlows];
+    this.pulse(this.layer);
+  }
+
+  /** 警示脈衝（§11.3）。截圖用的 fixture 模式不動畫 */
+  private pulse(layer: Layer): void {
+    if (!this.source.socket) return;
+    for (const child of layer.list) {
+      if (child instanceof Phaser.GameObjects.Container) this.pulse(child);
+      else if (child.name === 'pulse')
+        this.tweens.add({ targets: child, alpha: 0.25, duration: 700, yoyo: true, repeat: -1 });
+    }
   }
 
   /** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */

@@ -1,0 +1,3 @@
+# 產出的美術圖不進版控：倉庫是公開的。用 pnpm --filter @tavern/asset-pipeline assets <素材資料夾> 重新產生
+*
+!.gitignore

@@ -1,0 +1,17 @@
+{
+  "name": "@tavern/asset-pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "把原始美術轉成遊戲用尺寸與圖集（任務 P3-01）",
+  "scripts": {
+    "assets": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tavern/catalog": "workspace:*",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16"
+  }
+}

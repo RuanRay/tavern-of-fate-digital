@@ -80,3 +80,24 @@ test('事件紀錄 8 秒後淡出', async ({ page }) => {
   expect(await has()).toBe(true);
   await expect.poll(has, { timeout: 12_000 }).toBe(false);
 });
+
+test('A1 公開決策倒數條跟著時間走', async ({ page }) => {
+  const at = Date.parse('2026-01-01T00:00:00Z');
+  await page.clock.setFixedTime(at);
+  const view = everyState();
+  const g = view.game;
+  const responder = g?.players.find((p) => p.seatIndex === 2);
+  if (!g || !responder) throw new Error('範例沒有 3 號');
+  g.waiting = {
+    kind: 'DECISION',
+    playerId: responder.id,
+    prompt: '跟注？',
+    deadline: { endsAt: at + 6000, totalMs: 20_000 },
+  };
+  await open(page, view);
+  const body = page.locator('body');
+  await expect(body).toHaveAttribute('data-countdown', '6');
+  await expect(page).toHaveScreenshot('hud-countdown.png', { maxDiffPixelRatio: 0.01 });
+  await page.clock.setFixedTime(at + 3000);
+  await expect(body).toHaveAttribute('data-countdown', '3');
+});

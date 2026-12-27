@@ -21,6 +21,7 @@ import type {
   LogEntry,
   Notice,
   PrivateView,
+  PublicGameView,
   PublicView,
   VisualAction,
 } from '@tavern/protocol';
@@ -133,6 +134,7 @@ export class GameSession {
   private readonly log = new GameLog();
   private readonly decisionTimer: Countdown;
   private timerFor: string | null = null;
+  private decisionMs = 0;
   private readonly undoTimer: Countdown;
   private readonly endTimer: Countdown;
   /** 暫停累計時間與這次暫停的開始時間（本局時間扣除，§13.12） */
@@ -410,6 +412,14 @@ export class GameSession {
     return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
   }
 
+  /** 公開決策才有倒數：私下決策在投影裡是 FATE_FLOWING，不會走到這裡 */
+  private withDeadline(game: PublicGameView): PublicGameView {
+    const endsAt = this.decisionTimer.endsAt;
+    if (game.waiting.kind === 'DECISION' && endsAt !== null)
+      game.waiting.deadline = { endsAt, totalMs: this.decisionMs };
+    return game;
+  }
+
   /** 該連線看得到的完整投影 */
   view(viewer: string | null): ViewMsg {
     if (this.opts.project) return this.opts.project(this, viewer);
@@ -424,7 +434,9 @@ export class GameSession {
       ...warningField(this.opts.storageWarning?.()),
       houseRules: s.houseRules,
       lobby: null,
-      game: toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
+      game: this.withDeadline(
+        toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
+      ),
       log: this.log.publicLog(),
       endCountdown: this.endTimer.endsAt === null ? null : { endsAt: this.endTimer.endsAt },
       resumeWaiting: null,
@@ -527,6 +539,7 @@ export class GameSession {
     if (!id) return;
     this.timerFor = id;
     const ms = this.opts.decisionTimeoutMs ?? this.state.houseRules.decisionTimeoutSec * 1000;
+    this.decisionMs = ms;
     this.decisionTimer.start(ms, () => {
       this.timerFor = null;
       this.dispatch({ type: 'TIMEOUT', decisionId: id });

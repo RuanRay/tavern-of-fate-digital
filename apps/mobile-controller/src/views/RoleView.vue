@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { ROLE_BY_ID } from '@tavern/catalog';
 import type { PlayerPublic, RoleId } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
@@ -7,6 +7,13 @@ import { initial, roleFrame } from '../placeholders.ts';
 
 const props = defineProps<{ player: PlayerPublic; roleId: RoleId; picked: boolean }>();
 const role = computed(() => ROLE_BY_ID[props.roleId]);
+
+const SEEN_KEY = 'tavern.tutorialSeen';
+const tutorial = ref(localStorage.getItem(SEEN_KEY) === null);
+function dismiss() {
+  localStorage.setItem(SEEN_KEY, '1');
+  tutorial.value = false;
+}
 </script>
 
 <template>
@@ -30,6 +37,10 @@ const role = computed(() => ROLE_BY_ID[props.roleId]);
       </div>
     </dl>
     <p class="text-soft leading-7">{{ t.skillLine(role.skillLine) }}</p>
+    <div v-if="tutorial" role="note" class="note flex flex-col gap-2">
+      <p>{{ t.tutorial }}</p>
+      <button class="btn self-end" @click="dismiss">{{ t.tutorialClose }}</button>
+    </div>
     <p class="actions text-muted">{{ t.lookUp }}</p>
   </main>
 </template>

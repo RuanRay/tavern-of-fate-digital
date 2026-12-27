@@ -1,0 +1,120 @@
+/** 每種 VisualAction 在大螢幕上演什麼（任務 P3-02）。只把公開資料換成文字，不依賴 Phaser。 */
+import {
+  BOARD_INDEX,
+  CONSTELLATION_BY_ID,
+  ITEM_BY_ID,
+  MINIGAME_BY_ID,
+  RELIC_BY_ID,
+  tarotTemplate,
+} from '@tavern/catalog';
+import type { PublicGameView, VisualAction } from '@tavern/protocol';
+import { screenStrings as S } from '@tavern/ui-tokens';
+
+export type Tone = 'INFO' | 'GOOD' | 'BAD';
+export type Effect =
+  | { type: 'banner'; title: string; sub: string; tone: Tone; ms: number }
+  | { type: 'float'; playerId: string; text: string; tone: Tone; ms: number }
+  /** ms 是每走一格的時間 */
+  | { type: 'walk'; playerId: string; path: number[]; ms: number };
+
+const SHORT = 700;
+const LONG = 1600;
+const STEP = 180;
+
+const banner = (title: string, sub = '', tone: Tone = 'INFO', ms = SHORT): Effect => ({
+  type: 'banner',
+  title,
+  sub,
+  tone,
+  ms,
+});
+
+type Names = (playerId: string) => string;
+type Table = {
+  [K in VisualAction['kind']]: (a: VisualAction & { kind: K }, name: Names) => Effect;
+};
+
+const STAT_LABEL = {
+  HP: S.statHp,
+  DRUNK: S.statDrunk,
+  CRYSTALS: S.statCrystal,
+  SOUL_FIRE: S.statSoul,
+};
+
+const EFFECTS: Table = {
+  TURN_START: (a, name) => banner(S.turnOf(name(a.playerId))),
+  MOON_ADVANCE: (a) => banner(S.moon, S.moonValue(a.position, a.max)),
+  MOVE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: a.path, ms: STEP }),
+  PLACE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: [a.tileId], ms: SHORT }),
+  STAT_CHANGE: (a) => ({
+    type: 'float',
+    playerId: a.playerId,
+    text: S.change(STAT_LABEL[a.stat], a.from, a.to),
+    // 醉意減少是好事，其他數值增加是好事
+    tone: (a.stat === 'DRUNK' ? a.to < a.from : a.to > a.from) ? 'GOOD' : 'BAD',
+    ms: SHORT,
+  }),
+  REVEAL_TAROT: (a, name) => {
+    const card = tarotTemplate(a.templateId);
+    const up = a.orientation === 'UPRIGHT';
+    const face = up ? card.upright : card.reversed;
+    const side = up ? S.tarotUpright : S.tarotReversed;
+    return banner(`${card.name}（${side}）`, `${name(a.drawerId)}・${face.text}`, 'INFO', LONG);
+  },
+  DRAW_HIDDEN: (a, name) =>
+    banner(S.drawHidden(name(a.playerId), S.deckName[a.deck] ?? ''), S.deckRemaining(a.remaining)),
+  DICE: (a, name) =>
+    banner(
+      S.diceRoll(name(a.rollerId), a.die),
+      [S.diceResult(a.raw, a.final), ...a.steps.map((s) => s.text)].join('\n'),
+      'INFO',
+      LONG,
+    ),
+  FATE_FLOWING: (a) => banner(S.waitFate, '', 'INFO', a.ms),
+  CONSTELLATION_SWITCH: (a) => {
+    const c = CONSTELLATION_BY_ID[a.to];
+    return banner(c.name, `${c.positive.text}\n${c.negative.text}`, 'INFO', LONG);
+  },
+  DUEL_BANNER: (a, name) =>
+    banner(
+      S.duelVs(name(a.attackerId), name(a.defenderId)),
+      a.minigame === null ? '' : (MINIGAME_BY_ID[String(a.minigame)]?.name ?? ''),
+      'INFO',
+      LONG,
+    ),
+  ITEM_USED: (a, name) => {
+    const item = ITEM_BY_ID[a.templateId];
+    return banner(S.itemUsed(name(a.playerId), item?.name ?? ''), item?.text ?? '', 'INFO', LONG);
+  },
+  TAVERN_OWNER: (a, name) =>
+    banner(
+      BOARD_INDEX.tiles[a.tileId]?.name ?? '',
+      a.ownerId === null ? S.tavernVacant : S.tavernTaken(name(a.ownerId)),
+    ),
+  MARKET_REFILL: () => banner(S.marketRefill),
+  RELIC: (a, name) =>
+    banner(
+      RELIC_BY_ID[a.relicId].name,
+      [a.playerId ? name(a.playerId) : '', S.relicChange[a.change]].filter(Boolean).join('・'),
+      'INFO',
+      LONG,
+    ),
+  DRINK: (a, name) => ({
+    type: 'float',
+    playerId: a.playerId,
+    text: S.drink(name(a.playerId), a.amount),
+    tone: 'BAD',
+    ms: SHORT,
+  }),
+  TOAST: (a) => banner(a.text, '', a.tone, LONG),
+  PLAYER_DIED: (a, name) => banner(S.died(name(a.playerId)), '', 'BAD', LONG),
+  PLAYER_REVIVED: (a, name) => banner(S.revived(name(a.playerId)), '', 'GOOD', LONG),
+  BLACKOUT: (a, name) => banner(S.blackout(name(a.playerId)), '', 'BAD', LONG),
+  GAME_OVER: () => banner(S.gameOver, '', 'INFO', LONG),
+};
+
+export function effectOf(action: VisualAction, game: PublicGameView): Effect {
+  const name: Names = (id) => game.players.find((p) => p.id === id)?.nickname ?? '';
+  const play = EFFECTS[action.kind] as (a: VisualAction, n: Names) => Effect;
+  return play(action, name);
+}

@@ -93,8 +93,10 @@ function playerCard(game: PublicGameView, playerId: string) {
 
 /** 有人在偷看（§12.3）：中央一張蓋著的牌，只寫是誰 */
 export function drawPeeking(layer: Layer, name: string): void {
-  cardBack(cardAt(layer, court.x, court.y), 140, 200);
-  box(layer, court.x, court.y + 170, 520, 'INFO', [[S.peeking(name), F.name]]);
+  // 自成一組：box 會把底板送到所在容器最底層，直接放主畫面會被棋盤蓋住
+  const group = cardAt(layer, 0, 0);
+  cardBack(cardAt(group, court.x, court.y), 140, 200);
+  box(group, court.x, court.y + 170, 520, 'INFO', [[S.peeking(name), F.name]]);
 }
 
 /** 私人牌飛到哪裡（玩家卡中央） */

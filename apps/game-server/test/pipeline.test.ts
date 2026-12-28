@@ -193,6 +193,8 @@ describe('P2-02 動作處理管線', () => {
       kind: 'DECISION',
       deadline: { endsAt: game().decisionEndsAt, totalMs: 20_000 },
     });
+    pending.request.peek = true;
+    expect(publicWaiting()).toMatchObject({ peek: true });
     pending.request.secret = true;
     expect(publicWaiting()).toEqual({ kind: 'FATE_FLOWING' });
   });

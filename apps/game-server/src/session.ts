@@ -412,11 +412,13 @@ export class GameSession {
     return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
   }
 
-  /** 公開決策才有倒數：私下決策在投影裡是 FATE_FLOWING，不會走到這裡 */
-  private withDeadline(game: PublicGameView): PublicGameView {
+  /** 公開決策才有倒數與偷看標記：私下決策在投影裡是 FATE_FLOWING，不會走到這裡 */
+  private withDecisionInfo(game: PublicGameView): PublicGameView {
+    if (game.waiting.kind !== 'DECISION') return game;
     const endsAt = this.decisionTimer.endsAt;
-    if (game.waiting.kind === 'DECISION' && endsAt !== null)
-      game.waiting.deadline = { endsAt, totalMs: this.decisionMs };
+    if (endsAt !== null) game.waiting.deadline = { endsAt, totalMs: this.decisionMs };
+    const pending = this.state.pending;
+    if (pending?.kind === 'DECISION' && pending.request.peek) game.waiting.peek = true;
     return game;
   }
 
@@ -434,7 +436,7 @@ export class GameSession {
       ...warningField(this.opts.storageWarning?.()),
       houseRules: s.houseRules,
       lobby: null,
-      game: this.withDeadline(
+      game: this.withDecisionInfo(
         toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
       ),
       log: this.log.publicLog(),

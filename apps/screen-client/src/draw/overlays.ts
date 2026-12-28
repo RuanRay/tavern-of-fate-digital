@@ -1,4 +1,4 @@
-/** 左下事件紀錄、右下回合資訊、結算與暫停覆蓋層（§11.3）。 */
+/** 左下事件紀錄、右下回合資訊、公告與暫停覆蓋層（§11.3）。 */
 import type { LogEntry, PublicGameView, PublicView } from '@tavern/protocol';
 import {
   colors,
@@ -6,7 +6,6 @@ import {
   screenLayout as L,
   screenStrings as S,
 } from '@tavern/ui-tokens';
-import { innerCourt } from '../layout.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 
@@ -58,36 +57,6 @@ export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): v
     size: F.label,
     color: colors.parchment,
     origin: [1, 0],
-  });
-}
-
-/** 遊戲結束：在內庭上方顯示勝者與名次 */
-export function drawResult(layer: Layer, g: PublicGameView): void {
-  const r = g.result;
-  if (!r) return;
-  const c = innerCourt;
-  panel(layer, c, colors.stage, colors.stainedGold, 3);
-  const cx = c.x + c.w / 2;
-  text(layer, cx, c.y + 40, S.gameOver, {
-    size: F.title,
-    bold: true,
-    color: colors.focusGold,
-    origin: [0.5, 0],
-  });
-  const names = r.winnerIds
-    .map((id) => g.players.find((p) => p.id === id)?.nickname ?? '')
-    .join('、');
-  text(layer, cx, c.y + 110, names ? S.winner(names) : S.noWinner, {
-    size: F.name,
-    color: colors.parchment,
-    origin: [0.5, 0],
-  });
-  r.scoreboard.forEach((s, i) => {
-    text(layer, cx, c.y + 200 + i * 56, S.scoreRow(s.rank, s.nickname, s.total), {
-      size: F.number,
-      color: i === 0 ? colors.focusGold : colors.parchment,
-      origin: [0.5, 0],
-    });
   });
 }
 

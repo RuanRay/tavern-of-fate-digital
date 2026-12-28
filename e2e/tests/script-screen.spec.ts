@@ -2,6 +2,9 @@
 import type { VisualAction } from '../../packages/protocol/src/index.ts';
 import { expect, test, type Page } from '@playwright/test';
 
+// CI 上軟體繪圖一張 1920×1080 可能超過預設的 5 秒
+const SHOT = { maxDiffPixelRatio: 0.01, timeout: 15_000 };
+
 interface ScreenHooks extends Window {
   __tavernScript?: (msg: { scriptId: string; actions: VisualAction[] }) => void;
   __played?: string[];
@@ -37,7 +40,7 @@ for (const [name, action] of SHOTS)
   test(`${name} 截圖 1920×1080`, async ({ page }) => {
     await playFirst(page, '&freeze', [action]);
     await expect(page.locator('body')).toHaveAttribute('data-playing', action.kind);
-    await expect(page).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.01 });
+    await expect(page).toHaveScreenshot(`${name}.png`, SHOT);
   });
 
 test('A3 依序播放，播完回到最新畫面', async ({ page }) => {

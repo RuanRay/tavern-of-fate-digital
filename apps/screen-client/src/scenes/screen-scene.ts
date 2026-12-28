@@ -17,7 +17,8 @@ import { drawEffect, drawPeeking, flyTarget } from '../draw/effects.ts';
 import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from '../effects.ts';
 import { drawnGlows, drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
-import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
+import { drawFooter, drawNotices, drawPaused, drawResume } from '../draw/overlays.ts';
+import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
@@ -213,29 +214,8 @@ export class ScreenScene extends Phaser.Scene {
     const v = msg.publicView;
     if (v.phase === 'LOBBY') drawLobby(this.layer, v);
     else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
-    else if (v.game) {
-      const g = v.game;
-      drawBoard(this.layer, g);
-      drawCenter(this.layer, g);
-      const models = cardModels(g);
-      const rects = cardRects(models.length);
-      models.forEach((m, i) => {
-        const r = rects[i];
-        if (r) drawCard(this.layer, m, r);
-      });
-      const rectOf = (id: string | undefined) => rects[models.findIndex((m) => m.id === id)];
-      const w = g.waiting.kind === 'DECISION' && !v.paused ? g.waiting : null;
-      const card = rectOf(w?.playerId);
-      if (w?.peek) drawPeeking(this.layer, models.find((m) => m.id === w.playerId)?.nickname ?? '');
-      if (w?.deadline && card) {
-        const tick = drawCountdown(this.layer, card, w.deadline, this.source.serverNow);
-        this.countdownTimer = setInterval(tick, 250);
-      }
-      const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
-      if (from && to) drawProxyLine(this.layer, from, to);
-      drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);
-      drawResult(this.layer, g);
-    }
+    else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
+    else if (v.game) this.drawTable(v, v.game);
     if (v.paused) drawPaused(this.layer);
     drawNotices(this.layer, this.banner);
     // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
@@ -244,6 +224,29 @@ export class ScreenScene extends Phaser.Scene {
     window.__tavernTexts = [...drawnTexts];
     window.__tavernGlows = [...drawnGlows];
     this.pulse(this.layer);
+  }
+
+  /** 對局中的主畫面：棋盤、玩家卡、紀錄與回合資訊 */
+  private drawTable(v: PublicView, g: PublicGameView): void {
+    drawBoard(this.layer, g);
+    drawCenter(this.layer, g);
+    const models = cardModels(g);
+    const rects = cardRects(models.length);
+    models.forEach((m, i) => {
+      const r = rects[i];
+      if (r) drawCard(this.layer, m, r);
+    });
+    const rectOf = (id: string | undefined) => rects[models.findIndex((m) => m.id === id)];
+    const w = g.waiting.kind === 'DECISION' && !v.paused ? g.waiting : null;
+    const card = rectOf(w?.playerId);
+    if (w?.peek) drawPeeking(this.layer, models.find((m) => m.id === w.playerId)?.nickname ?? '');
+    if (w?.deadline && card) {
+      const tick = drawCountdown(this.layer, card, w.deadline, this.source.serverNow);
+      this.countdownTimer = setInterval(tick, 250);
+    }
+    const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
+    if (from && to) drawProxyLine(this.layer, from, to);
+    drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);
   }
 
   /** 警示脈衝（§11.3）。截圖用的 fixture 模式不動畫 */

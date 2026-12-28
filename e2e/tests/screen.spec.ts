@@ -55,7 +55,8 @@ test.describe('大螢幕', () => {
     for (const name of FIXTURES.filter((f) => f !== 'view-lobby')) {
       await openFixture(page, name);
       const texts = await page.evaluate(() => (window as Window & ScreenHooks).__tavernTexts ?? []);
-      expect(texts.length, name).toBeGreaterThan(50);
+      // 結算畫面是獨立版面（P3-06），底下沒有棋盤，文字較少
+      expect(texts.length, name).toBeGreaterThan(name === 'view-game-over' ? 30 : 50);
       const min = { stat: 36, number: 28, text: 22 };
       const bad = texts.filter((t) => t.size < min[t.kind] || t.height < min[t.kind]);
       expect(bad, name).toEqual([]);

@@ -116,6 +116,8 @@ test('偷看時大螢幕只寫是誰在看', async ({ page }) => {
     prompt: '偷看後決定要不要轉 180 度',
     peek: true,
   };
+  // 事件紀錄 8 秒後淡出，截得慢時內容會不同：這張不放紀錄
+  view.log = [];
   await open(page, view);
   expect((await texts(page)).map((t) => t.text)).toContain(`${who.nickname}正在看命運之牌`);
   await expect(page).toHaveScreenshot('hud-peek.png', SHOT);

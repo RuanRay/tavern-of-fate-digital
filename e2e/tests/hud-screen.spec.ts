@@ -104,3 +104,21 @@ test('A1 公開決策倒數條跟著時間走', async ({ page }) => {
   await page.clock.setFixedTime(at + 3000);
   await expect(body).toHaveAttribute('data-countdown', '3');
 });
+
+test('偷看時大螢幕只寫是誰在看', async ({ page }) => {
+  const view = everyState();
+  const g = view.game;
+  const who = g?.players.find((p) => p.seatIndex === 2);
+  if (!g || !who) throw new Error('範例沒有 3 號');
+  g.waiting = {
+    kind: 'DECISION',
+    playerId: who.id,
+    prompt: '偷看後決定要不要轉 180 度',
+    peek: true,
+  };
+  // 事件紀錄 8 秒後淡出，截得慢時內容會不同：這張不放紀錄
+  view.log = [];
+  await open(page, view);
+  expect((await texts(page)).map((t) => t.text)).toContain(`${who.nickname}正在看命運之牌`);
+  await expect(page).toHaveScreenshot('hud-peek.png', SHOT);
+});

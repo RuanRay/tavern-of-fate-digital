@@ -73,6 +73,7 @@ export const screenStrings = {
   drinkSoft: (name: string, n: number) => `${name}喝 ${n} 口飲料或做 ${n} 個小懲罰`,
   drinkBot: (name: string) => `${name}喝酒（代行）`,
   gotCard: (deck: string) => `${deck} +1`,
+  peeking: (name: string) => `${name}正在看命運之牌`,
   died: (name: string) => `${name}死亡`,
   revived: (name: string) => `${name}復活`,
   blackout: (name: string) => `${name}斷片了`,

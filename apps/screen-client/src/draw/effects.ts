@@ -1,6 +1,6 @@
 /** 把一個演出畫在疊加層上：中央橫幅、玩家卡上的數值、沿路走的棋子 */
 import type { PublicGameView } from '@tavern/protocol';
-import { colors, screenFontSize as F } from '@tavern/ui-tokens';
+import { colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
 import type { Effect, Tone } from '../effects.ts';
 import { cardRects, innerCourt, tileRect } from '../layout.ts';
 import { cardModels } from '../present.ts';
@@ -89,6 +89,14 @@ function playerCard(game: PublicGameView, playerId: string) {
   const models = cardModels(game);
   const index = models.findIndex((m) => m.id === playerId);
   return { r: cardRects(models.length)[index], seatNo: models[index]?.seatNo };
+}
+
+/** 有人在偷看（§12.3）：中央一張蓋著的牌，只寫是誰 */
+export function drawPeeking(layer: Layer, name: string): void {
+  // 自成一組：box 會把底板送到所在容器最底層，直接放主畫面會被棋盤蓋住
+  const group = cardAt(layer, 0, 0);
+  cardBack(cardAt(group, court.x, court.y), 140, 200);
+  box(group, court.x, court.y + 170, 520, 'INFO', [[S.peeking(name), F.name]]);
 }
 
 /** 私人牌飛到哪裡（玩家卡中央） */

@@ -160,6 +160,8 @@ export interface PublicGameView {
         prompt: string;
         /** 公開決策的倒數（§11.3）：伺服器時間的到期點與總時長；由伺服器填 */
         deadline?: { endsAt: number; totalMs: number };
+        /** 這個決定是偷看命運之牌（§12.3）：只說誰在看，看到什麼只給本人；由伺服器填 */
+        peek?: boolean;
       }
     | { kind: 'FATE_FLOWING' }
     | { kind: 'DUEL' }

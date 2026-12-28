@@ -13,7 +13,7 @@ import {
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
-import { drawEffect, flyTarget } from '../draw/effects.ts';
+import { drawEffect, drawPeeking, flyTarget } from '../draw/effects.ts';
 import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from '../effects.ts';
 import { drawnGlows, drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
@@ -226,6 +226,7 @@ export class ScreenScene extends Phaser.Scene {
       const rectOf = (id: string | undefined) => rects[models.findIndex((m) => m.id === id)];
       const w = g.waiting.kind === 'DECISION' && !v.paused ? g.waiting : null;
       const card = rectOf(w?.playerId);
+      if (w?.peek) drawPeeking(this.layer, models.find((m) => m.id === w.playerId)?.nickname ?? '');
       if (w?.deadline && card) {
         const tick = drawCountdown(this.layer, card, w.deadline, this.source.serverNow);
         this.countdownTimer = setInterval(tick, 250);

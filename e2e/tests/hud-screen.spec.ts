@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { PublicView } from '../../packages/protocol/src/index.ts';
 
+// CI 上軟體繪圖一張 1920×1080 可能超過預設的 5 秒
+const SHOT = { maxDiffPixelRatio: 0.01, timeout: 15_000 };
+
 interface ScreenHooks extends Window {
   __tavernView?: (msg: { stateVersion: number; publicView: PublicView }) => void;
   __tavernTexts?: { text: string; size: number; height: number; kind: string }[];
@@ -57,7 +60,7 @@ test('A1 玩家卡各種狀態都能顯示', async ({ page }) => {
   const shown = (await texts(page)).map((t) => t.text);
   for (const s of ['行動中', '離線', '瀕死', '全', '聖物', '審', '愚', '由 3 號代理', '代理'])
     expect(shown, s).toContain(s);
-  await expect(page).toHaveScreenshot('hud-states.png', { maxDiffPixelRatio: 0.01 });
+  await expect(page).toHaveScreenshot('hud-states.png', SHOT);
 });
 
 test('A2 文字高度：三大數值 ≥ 36 px、其他數值 ≥ 28 px、內文 ≥ 22 px', async ({ page }) => {
@@ -97,7 +100,7 @@ test('A1 公開決策倒數條跟著時間走', async ({ page }) => {
   await open(page, view);
   const body = page.locator('body');
   await expect(body).toHaveAttribute('data-countdown', '6');
-  await expect(page).toHaveScreenshot('hud-countdown.png', { maxDiffPixelRatio: 0.01 });
+  await expect(page).toHaveScreenshot('hud-countdown.png', SHOT);
   await page.clock.setFixedTime(at + 3000);
   await expect(body).toHaveAttribute('data-countdown', '3');
 });

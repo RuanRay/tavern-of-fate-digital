@@ -2,6 +2,9 @@
 import type { VisualAction } from '../../packages/protocol/src/index.ts';
 import { expect, test, type Page } from '@playwright/test';
 
+// CI 上軟體繪圖一張 1920×1080 可能超過預設的 5 秒
+const SHOT = { maxDiffPixelRatio: 0.01, timeout: 15_000 };
+
 interface ScreenHooks extends Window {
   __tavernScript?: (msg: { scriptId: string; actions: VisualAction[] }) => void;
   __played?: string[];
@@ -30,13 +33,14 @@ const SHOTS: [string, VisualAction][] = [
     { kind: 'REVEAL_TAROT', templateId: 'MAJOR_00_FOOL', orientation: 'UPRIGHT', drawerId: 'p1' },
   ],
   ['script-walk', { kind: 'MOVE_TOKEN', playerId: 'p1', path: [3, 4, 5] }],
+  ['script-draw', { kind: 'DRAW_HIDDEN', deck: 'ITEM', playerId: 'p1', remaining: 40 }],
   ['script-stat', { kind: 'STAT_CHANGE', playerId: 'p1', stat: 'HP', from: 7, to: 4 }],
 ];
 for (const [name, action] of SHOTS)
   test(`${name} 截圖 1920×1080`, async ({ page }) => {
     await playFirst(page, '&freeze', [action]);
     await expect(page.locator('body')).toHaveAttribute('data-playing', action.kind);
-    await expect(page).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.01 });
+    await expect(page).toHaveScreenshot(`${name}.png`, SHOT);
   });
 
 test('A3 依序播放，播完回到最新畫面', async ({ page }) => {
@@ -49,4 +53,16 @@ test('A3 依序播放，播完回到最新畫面', async ({ page }) => {
 test('A2 跳過演出旗標下不播放', async ({ page }) => {
   await playFirst(page, '&skipAnimation', [{ kind: 'MARKET_REFILL' }]);
   await expect(page.locator('body')).toHaveAttribute('data-playing', 'no');
+});
+
+test('A1 私人牌全程沒有載入任何牌面圖', async ({ page }) => {
+  const faces: string[] = [];
+  page.on('request', (r) => {
+    if (/\/assets\/(tarot|items)\//.test(r.url())) faces.push(r.url());
+  });
+  await playFirst(page, '', [{ kind: 'DRAW_HIDDEN', deck: 'ITEM', playerId: 'p1', remaining: 40 }]);
+  await expect
+    .poll(() => page.evaluate(() => (window as ScreenHooks).__played?.at(-1)), { timeout: 10_000 })
+    .toBe('no');
+  expect(faces).toEqual([]);
 });

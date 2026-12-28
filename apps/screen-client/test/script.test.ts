@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { PublicGameView, PublicView, VisualAction } from '@tavern/protocol';
-import { effectOf, paceOf, SCRIPT_MAX_MS } from '../src/effects.ts';
+import { effectOf, HOLD_MS, paceOf, SCRIPT_MAX_MS, stepsOf } from '../src/effects.ts';
 import { createScriptPlayer } from '../src/script-player.ts';
 
 const fixture = new URL(
@@ -56,16 +56,22 @@ describe('P3-02 演出腳本播放器', () => {
   it('A1 每種 VisualAction 都有播放內容', () => {
     for (const [kind, sample] of Object.entries(SAMPLES)) {
       const effect = effectOf({ kind, ...sample } as VisualAction, game);
-      expect(effect.ms, kind).toBeGreaterThan(0);
+      expect(
+        stepsOf(effect).reduce((a, b) => a + b, 0),
+        kind,
+      ).toBeGreaterThan(0);
       if (effect.type === 'walk') expect(effect.path.length, kind).toBeGreaterThan(0);
-      else expect(effect.type === 'banner' ? effect.title : effect.text, kind).not.toBe('');
+      else if (effect.type === 'banner' || effect.type === 'flip')
+        expect(effect.title, kind).not.toBe('');
+      else if (effect.type === 'fly') expect(effect.label, kind).not.toBe('');
+      else expect(effect.type === 'float' ? effect.text : '', kind).not.toBe('');
     }
   });
 
   it('A3 整段演出壓在伺服器等 ACK 的 8 秒內', () => {
     const toast: VisualAction = { kind: 'TOAST', text: '提示', tone: 'INFO' };
     const long = Array.from({ length: 10 }, () => toast);
-    const each = effectOf(toast, game).ms * paceOf(long, game);
+    const each = (stepsOf(effectOf(toast, game))[0] ?? 0) * paceOf(long, game);
     expect(each * long.length).toBeCloseTo(SCRIPT_MAX_MS);
     expect(SCRIPT_MAX_MS).toBeLessThan(8000);
     expect(paceOf([toast], game)).toBe(1);
@@ -93,5 +99,41 @@ describe('P3-02 演出腳本播放器', () => {
     player.push(script('s2', ['b']));
     await done();
     expect(log).toEqual(['start a', 'ack s1', 'start b', 'end b', 'ack s2', 'idle']);
+  });
+});
+
+describe('P3-04 翻牌、私人牌、喝酒提示', () => {
+  const act = (kind: VisualAction['kind']) => ({ kind, ...SAMPLES[kind] }) as VisualAction;
+
+  it('A1 私人牌的演出只有牌庫種類與張數，沒有任何牌面', () => {
+    expect(effectOf(act('DRAW_HIDDEN'), game)).toEqual({
+      type: 'fly',
+      playerId: id,
+      label: '道具 +1',
+      sub: '牌庫剩 40 張',
+    });
+  });
+
+  it('A2 公開牌翻面後停 1.2 秒', () => {
+    const effect = effectOf(act('REVEAL_TAROT'), game);
+    expect(effect).toMatchObject({ type: 'flip', holdMs: HOLD_MS });
+    expect(HOLD_MS).toBe(1200);
+    expect(stepsOf(effect)).toEqual([200, 1400]);
+  });
+
+  it('A3 擲骰後的等待只顯示「命運流轉中」，沒有進度', () => {
+    expect(effectOf(act('FATE_FLOWING'), game)).toMatchObject({ title: '命運流轉中', sub: '' });
+  });
+
+  it('喝酒提示跟房規走；代行座位標示代行', () => {
+    const drink = act('DRINK');
+    expect(effectOf(drink, game, 'ALCOHOL_STANDARD')).toMatchObject({ text: '玩家1喝 2 杯' });
+    expect(effectOf(drink, game, 'NON_ALCOHOL_PARTY')).toMatchObject({
+      text: '玩家1喝 2 口飲料或做 2 個小懲罰',
+    });
+    expect(effectOf(drink, game, 'PURE_BOARDGAME')).toEqual({ type: 'none' });
+    const bot = structuredClone(game);
+    for (const p of bot.players) p.bot = true;
+    expect(effectOf(drink, bot)).toMatchObject({ text: '玩家1喝酒（代行）' });
   });
 });

@@ -13,15 +13,15 @@ import {
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
-import { drawEffect } from '../draw/effects.ts';
-import { effectOf, paceOf, SCRIPT_MAX_MS } from '../effects.ts';
+import { drawEffect, flyTarget } from '../draw/effects.ts';
+import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from '../effects.ts';
 import { drawnGlows, drawnTexts, text, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResult, drawResume } from '../draw/overlays.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
-import type { PublicView, VisualAction } from '@tavern/protocol';
+import type { PublicGameView, PublicView, VisualAction } from '@tavern/protocol';
 import type { ConnState, ViewMsg, ViewSource } from '../view-source.ts';
 
 declare global {
@@ -112,22 +112,50 @@ export class ScreenScene extends Phaser.Scene {
   private async play(action: VisualAction, script: VisualAction[]): Promise<void> {
     const game = this.shown?.publicView.game;
     if (!game) return;
-    const effect = effectOf(action, game);
-    const ms = effect.ms * paceOf(script, game);
+    const theme = this.shown?.publicView.houseRules.penaltyTheme;
+    const effect = effectOf(action, game, theme);
+    const pace = paceOf(script, game, theme);
     const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
-    const steps = effect.type === 'walk' ? effect.path.length : 1;
-    for (let step = 0; step < steps; step++) {
+    const freeze = this.params.has('freeze');
+    const steps = stepsOf(effect);
+    // 截圖時翻牌直接停在牌面
+    for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
       const left = deadline - performance.now();
       if (left <= 0) break;
       this.fx.removeAll(true);
-      drawEffect(this.fx, effect, game, step);
+      const card = drawEffect(this.fx, effect, game, step);
+      if (card && !freeze) this.animate(card, effect, step, pace, game);
       document.body.dataset['playing'] = action.kind;
       await new Promise<void>((done) => {
         // 截圖測試用：?freeze 停在第一個演出
-        if (!this.params.has('freeze')) setTimeout(done, Math.min(ms, left));
+        if (!freeze) setTimeout(done, Math.min((steps[step] ?? 0) * pace, left));
       });
     }
     this.fx.removeAll(true);
+  }
+
+  /** 2D 翻面（橫向縮放）與私人牌飛向玩家卡 */
+  private animate(
+    card: Phaser.GameObjects.Container,
+    effect: Effect,
+    step: number,
+    pace: number,
+    game: PublicGameView,
+  ): void {
+    if (effect.type === 'flip') {
+      const duration = (effect.flipMs / 2) * pace;
+      if (step === 0) this.tweens.add({ targets: card, scaleX: 0, duration });
+      else this.tweens.add({ targets: card, scaleX: { from: 0, to: 1 }, duration });
+    } else if (effect.type === 'fly') {
+      const to = flyTarget(game, effect.playerId);
+      this.tweens.add({
+        targets: card,
+        ...to,
+        scale: 0.5,
+        delay: FLY.show * pace,
+        duration: FLY.move * pace,
+      });
+    }
   }
 
   private collectNotices({ publicView }: ViewMsg): void {
@@ -154,6 +182,7 @@ export class ScreenScene extends Phaser.Scene {
   private readonly logSeen = new Map<number, number>();
   private logTimer: ReturnType<typeof setTimeout> | undefined;
   private countdownTimer: ReturnType<typeof setInterval> | undefined;
+  private readonly pulses: Phaser.Tweens.Tween[] = [];
 
   private freshLog(view: PublicView): PublicView['log'] {
     const now = performance.now();
@@ -169,7 +198,8 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   private render(): void {
-    this.tweens.killAll();
+    // 只停 HUD 的脈衝：重畫不能中斷演出中的翻牌
+    for (const t of this.pulses.splice(0)) t.remove();
     clearInterval(this.countdownTimer);
     delete document.body.dataset['countdown'];
     this.layer.removeAll(true);
@@ -221,7 +251,9 @@ export class ScreenScene extends Phaser.Scene {
     for (const child of layer.list) {
       if (child instanceof Phaser.GameObjects.Container) this.pulse(child);
       else if (child.name === 'pulse')
-        this.tweens.add({ targets: child, alpha: 0.25, duration: 700, yoyo: true, repeat: -1 });
+        this.pulses.push(
+          this.tweens.add({ targets: child, alpha: 0.25, duration: 700, yoyo: true, repeat: -1 }),
+        );
     }
   }
 

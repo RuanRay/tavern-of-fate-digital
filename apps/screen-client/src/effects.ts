@@ -7,7 +7,7 @@ import {
   RELIC_BY_ID,
   tarotTemplate,
 } from '@tavern/catalog';
-import type { PublicGameView, VisualAction } from '@tavern/protocol';
+import type { HouseRulesConfig, PublicGameView, VisualAction } from '@tavern/protocol';
 import { screenStrings as S } from '@tavern/ui-tokens';
 
 export type Tone = 'INFO' | 'GOOD' | 'BAD';
@@ -15,11 +15,21 @@ export type Effect =
   | { type: 'banner'; title: string; sub: string; tone: Tone; ms: number }
   | { type: 'float'; playerId: string; text: string; tone: Tone; ms: number }
   /** ms 是每走一格的時間 */
-  | { type: 'walk'; playerId: string; path: number[]; ms: number };
+  | { type: 'walk'; playerId: string; path: number[]; ms: number }
+  /** 公開牌：中央翻面，翻完停 holdMs */
+  | { type: 'flip'; title: string; sub: string; flipMs: number; holdMs: number }
+  /** 私人牌：不翻面飛向玩家卡，只帶牌庫種類與剩餘張數，沒有牌面 */
+  | { type: 'fly'; playerId: string; label: string; sub: string }
+  | { type: 'none' };
 
 const SHORT = 700;
 const LONG = 1600;
 const STEP = 180;
+export const FLIP_MS = 400;
+export const HOLD_MS = 1200;
+export const FLY = { show: 600, move: 500, label: 600 };
+
+type Theme = HouseRulesConfig['penaltyTheme'];
 
 const banner = (title: string, sub = '', tone: Tone = 'INFO', ms = SHORT): Effect => ({
   type: 'banner',
@@ -30,8 +40,9 @@ const banner = (title: string, sub = '', tone: Tone = 'INFO', ms = SHORT): Effec
 });
 
 type Names = (playerId: string) => string;
+type Context = { game: PublicGameView; theme: Theme };
 type Table = {
-  [K in VisualAction['kind']]: (a: VisualAction & { kind: K }, name: Names) => Effect;
+  [K in VisualAction['kind']]: (a: VisualAction & { kind: K }, name: Names, ctx: Context) => Effect;
 };
 
 const STAT_LABEL = {
@@ -59,10 +70,20 @@ const EFFECTS: Table = {
     const up = a.orientation === 'UPRIGHT';
     const face = up ? card.upright : card.reversed;
     const side = up ? S.tarotUpright : S.tarotReversed;
-    return banner(`${card.name}（${side}）`, `${name(a.drawerId)}・${face.text}`, 'INFO', LONG);
+    return {
+      type: 'flip',
+      title: `${card.name}（${side}）`,
+      sub: `${name(a.drawerId)}・${face.text}`,
+      flipMs: FLIP_MS,
+      holdMs: HOLD_MS,
+    };
   },
-  DRAW_HIDDEN: (a, name) =>
-    banner(S.drawHidden(name(a.playerId), S.deckName[a.deck] ?? ''), S.deckRemaining(a.remaining)),
+  DRAW_HIDDEN: (a) => ({
+    type: 'fly',
+    playerId: a.playerId,
+    label: S.gotCard(S.deckName[a.deck] ?? ''),
+    sub: S.deckRemaining(a.remaining),
+  }),
   DICE: (a, name) =>
     banner(
       S.diceRoll(name(a.rollerId), a.die),
@@ -99,13 +120,20 @@ const EFFECTS: Table = {
       'INFO',
       LONG,
     ),
-  DRINK: (a, name) => ({
-    type: 'float',
-    playerId: a.playerId,
-    text: S.drink(name(a.playerId), a.amount),
-    tone: 'BAD',
-    ms: SHORT,
-  }),
+  // 喝酒提示跟房規走（§14）；代行座位不喝（§13.5）
+  DRINK: (a, name, { game, theme }) => {
+    if (theme === 'PURE_BOARDGAME') return { type: 'none' };
+    const who = name(a.playerId);
+    const bot = game.players.find((p) => p.id === a.playerId)?.bot;
+    const say = theme === 'NON_ALCOHOL_PARTY' ? S.drinkSoft : S.drink;
+    return {
+      type: 'float',
+      playerId: a.playerId,
+      text: bot ? S.drinkBot(who) : say(who, a.amount),
+      tone: 'BAD',
+      ms: SHORT,
+    };
+  },
   TOAST: (a) => banner(a.text, '', a.tone, LONG),
   PLAYER_DIED: (a, name) => banner(S.died(name(a.playerId)), '', 'BAD', LONG),
   PLAYER_REVIVED: (a, name) => banner(S.revived(name(a.playerId)), '', 'GOOD', LONG),
@@ -116,16 +144,28 @@ const EFFECTS: Table = {
 /** 一段演出最長播多久：要短於伺服器等 ACK 的 8 秒（§11.4），否則手機會比大螢幕先知道結果 */
 export const SCRIPT_MAX_MS = 7000;
 
-const duration = (e: Effect) => (e.type === 'walk' ? e.ms * e.path.length : e.ms);
+/** 一個演出分成幾步、每步多久 */
+export function stepsOf(e: Effect): number[] {
+  if (e.type === 'walk') return e.path.map(() => e.ms);
+  if (e.type === 'flip') return [e.flipMs / 2, e.flipMs / 2 + e.holdMs];
+  if (e.type === 'fly') return [FLY.show + FLY.move, FLY.label];
+  return e.type === 'none' ? [] : [e.ms];
+}
 
 /** 整段超過上限時，每個步驟要乘上的比例 */
-export function paceOf(actions: VisualAction[], game: PublicGameView): number {
-  const total = actions.reduce((sum, a) => sum + duration(effectOf(a, game)), 0);
+export function paceOf(actions: VisualAction[], game: PublicGameView, theme?: Theme): number {
+  const total = actions
+    .flatMap((a) => stepsOf(effectOf(a, game, theme)))
+    .reduce((sum, ms) => sum + ms, 0);
   return Math.min(1, SCRIPT_MAX_MS / total);
 }
 
-export function effectOf(action: VisualAction, game: PublicGameView): Effect {
+export function effectOf(
+  action: VisualAction,
+  game: PublicGameView,
+  theme: Theme = 'ALCOHOL_STANDARD',
+): Effect {
   const name: Names = (id) => game.players.find((p) => p.id === id)?.nickname ?? '';
-  const play = EFFECTS[action.kind] as (a: VisualAction, n: Names) => Effect;
-  return play(action, name);
+  const play = EFFECTS[action.kind] as (a: VisualAction, n: Names, c: Context) => Effect;
+  return play(action, name, { game, theme });
 }

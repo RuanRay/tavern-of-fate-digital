@@ -60,14 +60,36 @@ function drawConstellation(layer: Layer, g: PublicGameView): void {
   text(layer, tx + 36, y + 72, c.negative, { size: F.body, color: colors.ink, wrap: C.w - 340 });
 }
 
-/** 月相弧線 12 格：已走過的格子填滿 */
+/** 月面受光部分的輪廓。f＝朔望週期中的位置（0 朔、0.5 望） */
+function litOutline(x: number, y: number, r: number, f: number): { x: number; y: number }[] {
+  const side = f <= 0.5 ? 1 : -1; // 上弦月亮右邊，下弦月亮左邊
+  const curve = Math.cos(2 * Math.PI * f);
+  const ys = Array.from({ length: 17 }, (_, i) => -1 + i / 8);
+  const half = (t: number) => Math.sqrt(1 - t * t) * r;
+  return [
+    ...ys.map((t) => ({ x: x + side * half(t), y: y + t * r })),
+    ...ys.reverse().map((t) => ({ x: x + side * curve * half(t), y: y + t * r })),
+  ];
+}
+
+/** 月相弧線 12 格：已過深色、當前燙金、未來淡（§11.3；不加光暈） */
 function drawMoon(layer: Layer, g: PublicGameView): void {
   const { position, max } = g.moon;
   const gr = graphics(layer);
   moonDots(max).forEach((d, i) => {
     const [x, y, r] = [d.x + d.w / 2, d.y + d.h / 2, d.w / 2];
-    gr.fillStyle(hex(i < position ? colors.stainedGold : colors.parchment), 1).fillCircle(x, y, r);
-    gr.lineStyle(2, hex(i === position - 1 ? colors.ink : colors.bronze), 1).strokeCircle(x, y, r);
+    const now = i === position - 1;
+    const past = i < position - 1;
+    const disc = now ? colors.focusGold : past ? colors.ink : colors.parchment;
+    gr.fillStyle(hex(disc), 1).fillCircle(x, y, r);
+    if (!now) {
+      gr.fillStyle(hex(past ? colors.stainedGold : colors.bronze), past ? 1 : 0.3);
+      gr.beginPath();
+      for (const p of litOutline(x, y, r, (i + 1) / (max + 1))) gr.lineTo(p.x, p.y);
+      gr.closePath().fillPath();
+    }
+    gr.lineStyle(now ? 4 : 2, hex(now ? colors.ink : colors.bronze), past || now ? 1 : 0.5);
+    gr.strokeCircle(x, y, r);
   });
   panel(layer, box, colors.parchment, colors.bronze);
   text(layer, cx, box.y + 6, S.moon, { size: F.body, color: colors.ink, origin: [0.5, 0] });

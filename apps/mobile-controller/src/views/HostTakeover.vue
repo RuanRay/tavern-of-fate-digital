@@ -10,6 +10,8 @@ const props = defineProps<{ players: PlayerPublic[]; myId: string }>();
 
 const others = computed(() => props.players.filter((p) => p.id !== props.myId));
 const picked = ref<PlayerPublic | null>(null);
+/** 代行狀態看最新的投影，不看選取當下的快照 */
+const pickedBot = computed(() => props.players.find((p) => p.id === picked.value?.id)?.bot);
 const error = ref('');
 const resetPin = ref(false);
 
@@ -45,6 +47,13 @@ async function start() {
   if (!error.value) net.takeoverReset = reset;
   resetPin.value = false;
   picked.value = null;
+}
+/** §13.5：把座位標為離開（全自動代行）或取消 */
+async function setBot(bot: boolean) {
+  const seatIndex = picked.value?.seatIndex;
+  if (seatIndex === undefined) return;
+  error.value = (await send('C2S_HOST_SET_BOT', { seatIndex, bot })) ?? '';
+  if (!error.value) picked.value = null;
 }
 async function cancel(seatIndex: number) {
   error.value = (await send('C2S_HOST_SEAT_TAKEOVER', { seatIndex, cancel: true })) ?? '';
@@ -97,13 +106,16 @@ async function cancel(seatIndex: number) {
         </button>
         <button class="btn text-focus flex-1" @click="start">{{ t.takeoverIssue }}</button>
       </div>
+      <button class="btn" @click="setBot(!pickedBot)">
+        {{ pickedBot ? t.botStop : t.botStart }}
+      </button>
     </template>
 
     <template v-else>
       <button v-for="p in others" :key="p.id" class="row w-full" @click="picked = p">
         <span class="flex-1 text-left">{{ t.seatName(p.seatIndex + 1, p.nickname) }}</span>
         <span class="text-sm" :class="p.connected ? 'text-ready' : 'text-muted'">
-          {{ p.connected ? t.online : t.offline }}
+          {{ p.bot ? t.bot : p.connected ? t.online : t.offline }}
         </span>
       </button>
     </template>

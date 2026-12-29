@@ -12,6 +12,7 @@ import DataMenu from './DataMenu.vue';
 import DuelPanel from './DuelPanel.vue';
 import HandTab from './HandTab.vue';
 import HostControls from './HostControls.vue';
+import MuteButton from './MuteButton.vue';
 import HostTakeover from './HostTakeover.vue';
 import InfoTab from './InfoTab.vue';
 import SheetPanel from './SheetPanel.vue';
@@ -77,6 +78,7 @@ async function answer(requestId: string, accept: boolean) {
         <h1 class="text-xl break-words">{{ player.nickname }}</h1>
         <p class="text-gold text-sm">{{ subtitle }}</p>
       </div>
+      <MuteButton v-if="me.isHost" />
       <button class="btn" @click="openSettings">{{ t.menu }}</button>
     </div>
     <p v-if="net.conn !== 'connected'" role="status" class="text-warn text-sm">

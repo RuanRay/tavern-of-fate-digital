@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
+import MuteButton from './views/MuteButton.vue';
 import DecisionPanel from './views/DecisionPanel.vue';
 import EndCountdown from './views/EndCountdown.vue';
 import JoinRequests from './views/JoinRequests.vue';
@@ -82,6 +83,7 @@ async function goSober() {
       <span v-if="net.view?.lobby?.roomPin" data-testid="room-no">
         {{ t.roomNo(net.view.lobby.roomPin, net.me?.isHost ?? false) }}
       </span>
+      <MuteButton v-if="net.me?.isHost" class="ml-auto" />
     </header>
 
     <!-- 大螢幕離線時遊戲照常進行（規格書 §11.7）；開局前不顯示 -->

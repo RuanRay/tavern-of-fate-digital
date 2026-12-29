@@ -20,6 +20,8 @@ export const screenLayout = {
   logLines: 3,
   /** 事件紀錄顯示多久後淡出 */
   logMs: 8000,
+  /** 房主調整音量時右上角圖示顯示多久（§11.5） */
+  volumeMs: 1500,
 } as const;
 
 /** 大螢幕字級（px）：內文 ≥ 22、數值 ≥ 28、生命／醉意／晶石 ≥ 36（目前 44） */

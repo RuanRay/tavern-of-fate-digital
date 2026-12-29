@@ -10,6 +10,7 @@ import {
   screenStrings as S,
   strings,
 } from '@tavern/ui-tokens';
+import { drawAudio } from '../draw/audio.ts';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
@@ -22,7 +23,13 @@ import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
-import type { PublicGameView, PublicView, VisualAction } from '@tavern/protocol';
+import {
+  DEFAULT_AUDIO,
+  type AudioSettings,
+  type PublicGameView,
+  type PublicView,
+  type VisualAction,
+} from '@tavern/protocol';
 import type { ConnState, ViewMsg, ViewSource } from '../view-source.ts';
 
 declare global {
@@ -47,6 +54,10 @@ export class ScreenScene extends Phaser.Scene {
   private seenNotice: number | null = null;
   private banner: string[] = [];
   private bannerTimer: ReturnType<typeof setTimeout> | undefined;
+  private audio: AudioSettings = DEFAULT_AUDIO;
+  private audioSeen = false;
+  private volumeShown = false;
+  private volumeTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly source: ViewSource) {
     super('screen');
@@ -56,6 +67,7 @@ export class ScreenScene extends Phaser.Scene {
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
     this.listenScripts();
+    this.listenAudio();
     this.render();
     this.source.onView((msg) => {
       this.latest = msg;
@@ -83,6 +95,40 @@ export class ScreenScene extends Phaser.Scene {
       this.conn = s;
       if (!this.latest) this.render();
     });
+  }
+
+  /** 音量設定（§11.5）：伺服器是唯一來源，M 鍵只送出切換，收到回音才變 */
+  private listenAudio(): void {
+    this.source.onAudio((audio) => this.applyAudio(audio));
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'm' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      this.source.socket?.emit(
+        'C2S_HOST_SET_AUDIO',
+        { clientMsgId: crypto.randomUUID(), payload: { muted: !this.audio.muted } },
+        () => undefined,
+      );
+    });
+  }
+
+  private applyAudio(audio: AudioSettings): void {
+    const changed =
+      this.audioSeen &&
+      (['master', 'music', 'sfx', 'muted'] as const).some((k) => audio[k] !== this.audio[k]);
+    this.audio = audio;
+    this.audioSeen = true;
+    // ponytail: 還沒有音檔，只套總音量與靜音；音樂／音效分類音量與暫停降低等播放程式一起做
+    this.sound.volume = audio.master / 100;
+    this.sound.mute = audio.muted;
+    document.body.dataset['muted'] = audio.muted ? 'yes' : 'no';
+    if (changed) {
+      this.volumeShown = true;
+      clearTimeout(this.volumeTimer);
+      this.volumeTimer = setTimeout(() => {
+        this.volumeShown = false;
+        this.render();
+      }, L.volumeMs);
+    }
+    this.render();
   }
 
   private player!: ReturnType<typeof createScriptPlayer<VisualAction>>;
@@ -218,6 +264,7 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.game) this.drawTable(v, v.game);
     if (v.paused) drawPaused(this.layer);
     drawNotices(this.layer, this.banner);
+    if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);
     // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
     document.body.dataset['phase'] = v.phase;
     document.body.dataset['renderedVersion'] = String(msg.stateVersion);

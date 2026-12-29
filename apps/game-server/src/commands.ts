@@ -23,7 +23,7 @@ import type { Issued, Room } from './room.ts';
 import { listSaves, restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
 import type { Applicant, MidgameJoins } from './midgame.ts';
-import { locked, pinFailed } from './pin-lock.ts';
+import { locked, pinFailed, type PinState } from './pin-lock.ts';
 import { claimTakeover, setBot, startTakeover, verdict } from './takeover.ts';
 import { requestUndo, respondUndo } from './undo.ts';
 import { clearAllRecords, deleteMyRecords, getMyRecords } from './records.ts';
@@ -39,8 +39,8 @@ export interface ConnData {
   playerId: string | null;
   /** 最近的回條，依 clientMsgId 去重（Map 保留插入順序，超過上限丟最舊的） */
   results: Map<string, CommandResult>;
-  pinFails: number;
-  lockedUntil: number;
+  /** 同一來源 IP 的連線共用（pin-lock.ts） */
+  pin: PinState;
   /** 手機握手帶的玩家資料 ID（未入座時查戰績用） */
   profileId: string | null;
 }
@@ -390,7 +390,6 @@ function resume(ctx: CommandContext, saveId: string): CommandResult {
 
 function seatIn(ctx: CommandContext, issued: Issued): CommandResult {
   ctx.conn.playerId = issued.seat.playerId;
-  ctx.conn.pinFails = 0;
   ctx.welcome(issued);
   ctx.lobbyChanged();
   return OK;

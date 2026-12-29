@@ -9,7 +9,7 @@ import { samePin, type Issued, type Room } from './room.ts';
 /** 這裡用到的指令 context（commands.ts 的 CommandContext 符合此形狀；分開定義以免循環依賴） */
 export interface TakeoverContext {
   room: Room;
-  conn: { playerId: string | null; pinFails: number };
+  conn: { playerId: string | null };
   now: () => number;
   welcome: (issued: Issued) => void;
   revokeSeat: (playerId: string, reason: 'TAKEOVER' | 'KICKED') => void;
@@ -79,7 +79,6 @@ export function claimTakeover(
   seat.bot = false; // 有人接手，代行停止（§13.5）
   room.notice('SEAT_TAKEOVER', `座位 ${seatIndex + 1} ${seat.nickname} 已換機`, now);
   ctx.conn.playerId = seat.playerId;
-  ctx.conn.pinFails = 0;
   ctx.welcome(room.issue(seat));
   return OK;
 }

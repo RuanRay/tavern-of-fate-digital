@@ -93,6 +93,17 @@ describe('P2-01 房間、PIN、token、權限、回條、去重', () => {
     expect(server.room.seats).toHaveLength(1);
   });
 
+  it('A2 換新連線不能繞過鎖定；成功入座也不會把錯誤次數歸零', async () => {
+    await boot();
+    for (let i = 0; i < 4; i++) await join(await open(), '路人', '9999');
+    expect((await join(await open(), '阿明')).res).toMatchObject({ ok: true });
+    await join(await open(), '路人', '9999');
+    const { res } = await join(await open(), '路人');
+    expect(res.ok ? '' : res.message).toContain('60 秒');
+    clock += 61_000;
+    expect((await join(await open(), '路人')).res).toMatchObject({ ok: true });
+  });
+
   it('A3 帶 sessionToken 重連 → 回到原座位，不新增座位', async () => {
     await boot();
     const first = await open();

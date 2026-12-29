@@ -6,6 +6,11 @@ import { startGameServer, type GameServerOptions } from '../../game-server/src/s
 
 const dist = (app: string) => fileURLToPath(new URL(`../../${app}/dist/`, import.meta.url));
 
+export const webMounts = (screenDir: string, mobileDir: string) => [
+  { prefix: '/screen/', dir: screenDir },
+  { prefix: '/', dir: mobileDir },
+];
+
 export const WINDOW_OPTIONS = {
   fullscreen: true,
   autoHideMenuBar: true,
@@ -23,10 +28,7 @@ export async function startDesktopServer(
     dataDir: join(userData, 'data'),
     lanCandidates: lanCandidates(),
     strictLeaks: false,
-    staticMounts: [
-      { prefix: '/screen/', dir: dist('screen-client') },
-      { prefix: '/', dir: dist('mobile-controller') },
-    ],
+    staticMounts: webMounts(dist('screen-client'), dist('mobile-controller')),
     ...overrides,
   });
   return { server, screenUrl: `http://localhost:${server.port}/screen/?key=${server.screenKey}` };

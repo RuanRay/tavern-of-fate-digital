@@ -1,10 +1,20 @@
 /** Electron 主程序。不可在最上層 await whenReady：ready 要等主模組載入完才會發出 */
+import { join } from 'node:path';
 import { app, BrowserWindow, dialog } from 'electron';
-import { closeBeforeQuit, startDesktopServer, WINDOW_OPTIONS } from './app.ts';
+import { closeBeforeQuit, startDesktopServer, webMounts, WINDOW_OPTIONS } from './app.ts';
+
+/** 安裝版的前端放在 resources/web（electron-builder extraResources） */
+const packaged = () => {
+  const web = join(process.resourcesPath, 'web');
+  return { staticMounts: webMounts(join(web, 'screen'), join(web, 'mobile')) };
+};
 
 async function start(): Promise<void> {
   await app.whenReady();
-  const { server, screenUrl } = await startDesktopServer(app.getPath('userData'));
+  const { server, screenUrl } = await startDesktopServer(
+    app.getPath('userData'),
+    app.isPackaged ? packaged() : {},
+  );
   closeBeforeQuit(app, server.close);
   const window = new BrowserWindow(WINDOW_OPTIONS);
   // 只顯示自己的大螢幕頁面：不開新視窗、不跳到別的網址

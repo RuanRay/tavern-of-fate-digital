@@ -34,7 +34,7 @@ describe('P2-09 決策面板', () => {
     expect(html).toContain(t.decisionTitle(kind));
     expect(html).toContain(d.prompt);
     expect(d.options.length).toBeGreaterThan(0);
-    // 偷看的決策按住前不顯示牌名（P2-10），多一顆「按住看牌」與確認
+    // 偷看的決策點開前不顯示牌名（P2-10），多一顆「點一下看牌」與確認
     for (const o of d.options)
       if (d.peek) expect(html).not.toContain(o.label);
       else expect(html).toContain(o.label);

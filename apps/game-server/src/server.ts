@@ -27,6 +27,7 @@ import { BugReports } from './bug-report.ts';
 import { Recorder, findResumable, listSaves, pauseAfterRestore, type Restored } from './saves.ts';
 import { serveStatic, type StaticMount } from './static.ts';
 import { SELF_CHECK_PATH, lanCandidates, selfCheck } from './lan.ts';
+import type { PinState } from './pin-lock.ts';
 import { HOST_GRACE_MS, actingHostId } from './takeover.ts';
 
 export interface GameServerOptions {
@@ -94,14 +95,14 @@ const LOCALHOST = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const conn = (
   role: ConnData['role'],
   playerId: string | null,
-  profileId: string | null = null,
+  profileId: string | null,
+  pin: PinState,
 ): ConnData => ({
   role,
   playerId,
   profileId,
   results: new Map(),
-  pinFails: 0,
-  lockedUntil: 0,
+  pin,
 });
 
 export async function startGameServer(options: GameServerOptions): Promise<GameServer> {
@@ -147,6 +148,13 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
     ...(options.allowCors ? { cors: { origin: true } } : {}),
   });
 
+  // PIN 錯誤次數按來源 IP 累計：換連線猜 PIN 一樣會被鎖
+  const pins = new Map<string, PinState>();
+  const pinOf = (address: string) => {
+    const state = pins.get(address) ?? { fails: 0, lockedUntil: 0 };
+    pins.set(address, state);
+    return state;
+  };
   // 身分判定依連線，不信任訊息內容（規格書 §3.1）
   io.use((socket, next) => {
     const auth = socket.handshake.auth as Record<string, unknown>;
@@ -155,7 +163,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         next(new Error('FORBIDDEN'));
         return;
       }
-      socket.data = conn('SCREEN', null);
+      socket.data = conn('SCREEN', null, null, pinOf(socket.handshake.address));
     } else {
       // sessionToken 對得上座位就直接回到原座位；對不上視為尚未入座
       const token = auth['sessionToken'];
@@ -165,6 +173,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         'MOBILE',
         seat?.playerId ?? null,
         typeof profileId === 'string' && profileId.length <= 64 ? profileId : null,
+        pinOf(socket.handshake.address),
       );
     }
     next();

@@ -72,15 +72,15 @@ export class ScreenScene extends Phaser.Scene {
   /** 載入失敗的圖只試一次，畫面留色塊 */
   private readonly artFailed = new Set<string>();
 
-  /** 只載入公開牌的圖（黑市、翻開的牌）。都有了回 null，否則載完時 resolve */
-  private loadArt(paths: string[]): Promise<void> | null {
+  /** 只載入公開牌的圖（黑市、翻開的牌）。不用載回 null，否則載完時回報有沒有新圖 */
+  private loadArt(paths: string[]): Promise<boolean> | null {
     const need = paths.filter((p) => !this.textures.exists(p) && !this.artFailed.has(p));
     if (need.length === 0) return null;
     for (const p of need) this.load.image(p, `assets/${p}`);
     return new Promise((done) => {
       this.load.once('complete', () => {
         for (const p of need) if (!this.textures.exists(p)) this.artFailed.add(p);
-        done();
+        done(need.some((p) => this.textures.exists(p)));
       });
       this.load.start();
     });
@@ -298,7 +298,11 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
     else if (v.game) this.drawTable(v, v.game);
     const loading = this.loadArt(v.game?.blackMarket.map((m) => artPath(m.templateId)) ?? []);
-    void loading?.then(() => this.render());
+    void loading?.then((added) => {
+      // 一張都沒載到（沒有圖檔）就不必重畫
+      if (added) this.render();
+      else document.body.dataset['renderedVersion'] = String(msg.stateVersion);
+    });
     if (v.paused) drawPaused(this.layer);
     drawNotices(this.layer, this.banner);
     if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);

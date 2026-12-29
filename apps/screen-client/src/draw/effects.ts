@@ -70,9 +70,10 @@ function cardBack(card: Layer, w: number, h: number, path: string = ART_BACK.tar
   }
 }
 
-/** 牌面：牌名、牌圖（逆位倒過來）、效果 */
+/** 牌面：牌名、牌圖（逆位倒過來）、效果。沒有圖檔時只排文字，置中 */
 function cardFace(card: Layer, effect: Effect & { type: 'flip' }) {
-  const [w, h, artH] = [460, 760, 420];
+  const art = card.scene.textures.exists(effect.art);
+  const [w, h, artH] = art ? [460, 760, 420] : [420, 560, 0];
   panel(card, { x: -w / 2, y: -h / 2, w, h }, colors.parchment, colors.stainedGold, 6);
   const center = { color: colors.ink, wrap: w - PAD * 2, align: 'center' as const };
   const head = text(card, 0, -h / 2 + PAD / 2, effect.title, {
@@ -81,10 +82,15 @@ function cardFace(card: Layer, effect: Effect & { type: 'flip' }) {
     bold: true,
     origin: [0.5, 0],
   });
+  const body = text(card, 0, 0, effect.sub, { ...center, size: F.number, origin: [0.5, 0] });
+  if (!art) {
+    head.setY(-(head.height + PAD + body.height) / 2);
+    body.setY(head.y + head.height + PAD);
+    return;
+  }
   const top = head.y + head.height + PAD / 2;
   picture(card, effect.art, { x: -w / 2, y: top, w, h: artH })?.setAngle(effect.reversed ? 180 : 0);
-  const body = { ...center, size: F.number, origin: [0.5, 0] as [number, number] };
-  text(card, 0, top + artH + PAD / 2, effect.sub, body);
+  body.setY(top + artH + PAD / 2);
 }
 
 function playerCard(game: PublicGameView, playerId: string) {

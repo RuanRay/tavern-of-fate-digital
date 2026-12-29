@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { itemTemplate, MAJOR_BY_ID, MINOR_BY_ID, RELIC_BY_ID } from '@tavern/catalog';
 import type { DecisionOption, DecisionRequest } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
+import CardArt from './CardArt.vue';
 import HoldButton from './HoldButton.vue';
 import PeekButton from './PeekButton.vue';
 import type { Proxy } from './proxy.ts';
@@ -161,6 +162,11 @@ function describe(o: DecisionOption): string {
           @click="single ? !o.costly && send([o.id]) : toggle(o.id)"
           @confirm="send([o.id])"
         >
+          <CardArt
+            v-if="!masked && o.card"
+            :id="o.card.templateId"
+            :reversed="o.card.orientation === 'REVERSED'"
+          />
           <span class="block text-lg">{{ label(o, i) }}</span>
           <span v-if="!masked && !faces.length && describe(o)" class="text-muted block text-sm">
             {{ describe(o) }}

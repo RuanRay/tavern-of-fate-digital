@@ -52,6 +52,15 @@ export function text(layer: Layer, x: number, y: number, s: string, o: TextOpts)
   return t;
 }
 
+/** 卡牌圖：等比例縮進框內。還沒載入就不畫，留著底下的色塊 */
+export function picture(layer: Layer, path: string, r: Rect) {
+  if (!layer.scene.textures.exists(path)) return;
+  const img = layer.scene.add.image(r.x + r.w / 2, r.y + r.h / 2, path);
+  img.setScale(Math.min(r.w / img.width, r.h / img.height));
+  layer.add(img);
+  return img;
+}
+
 export function graphics(layer: Layer) {
   const g = layer.scene.add.graphics();
   layer.add(g);

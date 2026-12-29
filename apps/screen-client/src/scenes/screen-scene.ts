@@ -4,6 +4,8 @@
  */
 import Phaser from 'phaser';
 import {
+  ART_BACK,
+  artPath,
   colors,
   screenFontSize as F,
   screenLayout as L,
@@ -61,6 +63,27 @@ export class ScreenScene extends Phaser.Scene {
 
   constructor(private readonly source: ViewSource) {
     super('screen');
+  }
+
+  preload(): void {
+    for (const path of Object.values(ART_BACK)) this.load.image(path, `assets/${path}`);
+  }
+
+  /** 載入失敗的圖只試一次，畫面留色塊 */
+  private readonly artFailed = new Set<string>();
+
+  /** 只載入公開牌的圖（黑市、翻開的牌）。不用載回 null，否則載完時回報有沒有新圖 */
+  private loadArt(paths: string[]): Promise<boolean> | null {
+    const need = paths.filter((p) => !this.textures.exists(p) && !this.artFailed.has(p));
+    if (need.length === 0) return null;
+    for (const p of need) this.load.image(p, `assets/${p}`);
+    return new Promise((done) => {
+      this.load.once('complete', () => {
+        for (const p of need) if (!this.textures.exists(p)) this.artFailed.add(p);
+        done(need.some((p) => this.textures.exists(p)));
+      });
+      this.load.start();
+    });
   }
 
   create(): void {
@@ -172,6 +195,7 @@ export class ScreenScene extends Phaser.Scene {
       this.moved.set(effect.playerId, null);
       this.render();
     }
+    if (effect.type === 'flip') await this.loadArt([effect.art]);
     // 截圖時翻牌直接停在牌面
     for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
       const left = deadline - performance.now();
@@ -273,12 +297,19 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
     else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
     else if (v.game) this.drawTable(v, v.game);
+    const loading = this.loadArt(v.game?.blackMarket.map((m) => artPath(m.templateId)) ?? []);
+    void loading?.then((added) => {
+      // 一張都沒載到（沒有圖檔）就不必重畫
+      if (added) this.render();
+      else document.body.dataset['renderedVersion'] = String(msg.stateVersion);
+    });
     if (v.paused) drawPaused(this.layer);
     drawNotices(this.layer, this.banner);
     if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);
     // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
     document.body.dataset['phase'] = v.phase;
-    document.body.dataset['renderedVersion'] = String(msg.stateVersion);
+    // 圖載完重畫後才算畫好這一版
+    if (!loading) document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     window.__tavernTexts = [...drawnTexts];
     window.__tavernGlows = [...drawnGlows];
     this.pulse(this.layer);

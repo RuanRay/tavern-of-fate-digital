@@ -134,6 +134,15 @@ body {
   .card.usable {
     @apply border-focus text-parchment;
   }
+  .card-art {
+    @apply pointer-events-none mx-auto h-28 w-auto max-w-full object-contain select-none;
+  }
+  .sheet .card-art {
+    @apply h-56;
+  }
+  .choice .card-art {
+    @apply float-left mr-3 ml-0 h-20;
+  }
   /* 全螢幕決策面板 */
   .decision {
     @apply bg-stage text-parchment m-0 mx-auto h-dvh max-h-none w-full max-w-[430px] flex-col gap-4 overflow-y-auto p-4;

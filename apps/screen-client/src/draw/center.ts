@@ -1,9 +1,9 @@
 /** 中央內庭（§11.3）：上黑市 5 張、中星座與正負效果、下月相弧線與「月相 x／12」。 */
 import type { PublicGameView } from '@tavern/protocol';
-import { colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
+import { artPath, colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
 import { innerCourt as C, moonBox as box, moonDots } from '../layout.ts';
 import { constellationText, marketName } from '../present.ts';
-import { graphics, hex, panel, text, type Layer } from './kit.ts';
+import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
 const cx = C.x + C.w / 2;
 
@@ -24,13 +24,9 @@ function drawMarket(layer: Layer, g: PublicGameView): void {
   const left = cx - (5 * w + 4 * gap) / 2;
   g.blackMarket.forEach((m, i) => {
     const x = left + i * (w + gap);
-    // 卡面素材未到：佔位色塊
-    panel(
-      layer,
-      { x, y: C.y + 60, w, h: 140 },
-      m.kind === 'RELIC' ? colors.bronze : colors.panel,
-      colors.stainedGold,
-    );
+    const slot = { x, y: C.y + 60, w, h: 140 };
+    panel(layer, slot, m.kind === 'RELIC' ? colors.bronze : colors.panel, colors.stainedGold);
+    picture(layer, artPath(m.templateId), slot);
     text(layer, x + w / 2, C.y + 208, marketName(m), {
       size: F.body,
       color: colors.ink,

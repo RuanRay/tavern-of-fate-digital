@@ -162,7 +162,7 @@ body {
     color: #1e1610;
   }
   .peek {
-    @apply border-focus min-h-14 w-full touch-none border px-4 py-2 text-lg select-none;
+    @apply border-focus min-h-14 w-full border px-4 py-2 text-lg select-none;
   }
   /* 斷線階段 B：遮罩不攔點擊，手牌說明還看得到（規格書 §12.5） */
   .offline {

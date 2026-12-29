@@ -52,7 +52,7 @@ const proxied = (): DecisionRequest => ({
 });
 
 test.describe('P2-10 偷看與代理', () => {
-  test('A1 預設遮蔽，按住才顯示牌名與兩個朝向的效果，放開即遮', async ({ page }) => {
+  test('A1 預設遮蔽，點一下才顯示牌名與兩個朝向的效果，再點蓋回去', async ({ page }) => {
     await open(page, peek());
     const panel = page.getByRole('dialog');
     const secrets = [card?.upright.text ?? '', card?.reversed.text ?? '', '正位'];
@@ -61,11 +61,10 @@ test.describe('P2-10 偷看與代理', () => {
     };
     await hidden();
     await shot(page, 'peek-hidden');
-    await page.getByRole('button', { name: /按住看牌/ }).hover();
-    await page.mouse.down();
+    await page.getByRole('button', { name: /點一下看牌/ }).click();
     for (const s of secrets) await expect(panel).toContainText(s);
     await shot(page, 'peek-shown');
-    await page.mouse.up();
+    await page.getByRole('button', { name: /蓋回去/ }).click();
     await hidden();
     // 選了再按確認才送出
     await page.getByRole('button', { name: '轉 180 度' }).click();

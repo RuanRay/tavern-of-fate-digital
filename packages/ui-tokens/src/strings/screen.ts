@@ -89,6 +89,8 @@ export const screenStrings = {
   gameOver: '遊戲結束',
   winner: (names: string) => `${names} 獲勝`,
   noWinner: '無人獲勝',
+  muted: '靜音',
+  volume: (n: number) => `音量 ${n}`,
   victory: {
     RELIC_ESCORT: '聖物勝利',
     ELIMINATION: '淘汰勝利',

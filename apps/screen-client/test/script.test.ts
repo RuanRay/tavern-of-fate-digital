@@ -111,6 +111,7 @@ describe('P3-04 翻牌、私人牌、喝酒提示', () => {
       playerId: id,
       label: '道具 +1',
       sub: '牌庫剩 40 張',
+      back: 'backs/back_item.webp',
     });
   });
 

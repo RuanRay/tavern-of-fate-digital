@@ -4,6 +4,7 @@ import { itemTemplate, MAJOR_BY_ID } from '@tavern/catalog';
 import type { PlayerAction, PrivateView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
+import CardArt from './CardArt.vue';
 import HoldButton from './HoldButton.vue';
 import PrefPicker from './PrefPicker.vue';
 import SheetPanel from './SheetPanel.vue';
@@ -34,6 +35,8 @@ const items = computed(() =>
         label: value ? t.prefOption[value] : t.prefUnset,
       },
       id: instanceId,
+      art: templateId,
+      reversed: false,
       kind: 'USE_ITEM' as const,
       name: card.name,
       tag: card.timingText ?? t.itemCategory[card.category],
@@ -53,6 +56,8 @@ const majors = computed(() =>
       card && orientation ? card[orientation === 'UPRIGHT' ? 'upright' : 'reversed'] : null;
     return {
       id: instanceId,
+      art: templateId,
+      reversed: orientation === 'REVERSED',
       kind: 'PLAY_MAJOR' as const,
       name: card?.name ?? t.faceDown,
       tag: card ? t.revealed : '',
@@ -95,6 +100,7 @@ async function use(type: 'USE_ITEM' | 'PLAY_MAJOR', instanceId: string) {
       <ul v-else class="grid grid-cols-2 gap-2">
         <li v-for="c in group" :key="c.id">
           <button class="card" :class="{ usable: c.usable }" @click="show(c.id)">
+            <CardArt :id="c.art" :reversed="c.reversed" />
             <span class="text-lg">{{ c.name }}</span>
             <span v-if="c.tag" class="text-sm">{{ c.tag }}</span>
             <span class="text-sm">{{ c.usable ? t.usableNow : t.locked }}</span>
@@ -105,6 +111,7 @@ async function use(type: 'USE_ITEM' | 'PLAY_MAJOR', instanceId: string) {
     </template>
 
     <SheetPanel v-if="open" :key="open.id" :title="open.name" @close="openId = ''">
+      <CardArt :id="open.art" :reversed="open.reversed" />
       <p v-if="open.note" class="text-gold text-sm">{{ open.note }}</p>
       <p v-for="line in open.lines" :key="line" class="leading-7">{{ line }}</p>
       <p v-if="open.flavor" class="text-muted text-sm leading-6">{{ open.flavor }}</p>

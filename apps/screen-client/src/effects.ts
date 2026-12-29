@@ -8,7 +8,7 @@ import {
   tarotTemplate,
 } from '@tavern/catalog';
 import type { HouseRulesConfig, PublicGameView, VisualAction } from '@tavern/protocol';
-import { screenStrings as S } from '@tavern/ui-tokens';
+import { ART_BACK, artPath, screenStrings as S } from '@tavern/ui-tokens';
 
 export type Tone = 'INFO' | 'GOOD' | 'BAD';
 export type Effect =
@@ -17,9 +17,17 @@ export type Effect =
   /** ms 是每走一格的時間 */
   | { type: 'walk'; playerId: string; path: number[]; ms: number }
   /** 公開牌：中央翻面，翻完停 holdMs */
-  | { type: 'flip'; title: string; sub: string; flipMs: number; holdMs: number }
+  | {
+      type: 'flip';
+      title: string;
+      sub: string;
+      art: string;
+      reversed: boolean;
+      flipMs: number;
+      holdMs: number;
+    }
   /** 私人牌：不翻面飛向玩家卡，只帶牌庫種類與剩餘張數，沒有牌面 */
-  | { type: 'fly'; playerId: string; label: string; sub: string }
+  | { type: 'fly'; playerId: string; label: string; sub: string; back: string }
   | { type: 'none' };
 
 const SHORT = 700;
@@ -74,6 +82,8 @@ const EFFECTS: Table = {
       type: 'flip',
       title: `${card.name}（${side}）`,
       sub: `${name(a.drawerId)}・${face.text}`,
+      art: artPath(a.templateId),
+      reversed: !up,
       flipMs: FLIP_MS,
       holdMs: HOLD_MS,
     };
@@ -83,6 +93,7 @@ const EFFECTS: Table = {
     playerId: a.playerId,
     label: S.gotCard(S.deckName[a.deck] ?? ''),
     sub: S.deckRemaining(a.remaining),
+    back: a.deck === 'ITEM' ? ART_BACK.item : ART_BACK.tarot,
   }),
   DICE: (a, name) =>
     banner(

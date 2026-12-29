@@ -6,6 +6,10 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
   server: {
-    proxy: { '/socket.io': { target: 'http://localhost:3000', ws: true } },
+    // 卡牌圖放在大螢幕的 public 目錄
+    proxy: {
+      '/screen/assets': 'http://localhost:5173',
+      '/socket.io': { target: 'http://localhost:3000', ws: true },
+    },
   },
 });

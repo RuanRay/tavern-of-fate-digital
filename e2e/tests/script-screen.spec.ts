@@ -1,5 +1,6 @@
 /** 任務 P3-02：演出腳本播放（規格書 §11.4） */
-import type { VisualAction } from '../../packages/protocol/src/index.ts';
+import { readFileSync } from 'node:fs';
+import type { PublicView, VisualAction } from '../../packages/protocol/src/index.ts';
 import { expect, test, type Page } from '@playwright/test';
 
 // CI 上軟體繪圖一張 1920×1080 可能超過預設的 5 秒
@@ -57,8 +58,18 @@ test('A2 跳過演出旗標下不播放', async ({ page }) => {
 
 test('A1 私人牌全程沒有載入任何牌面圖', async ({ page }) => {
   const faces: string[] = [];
+  // 黑市的道具是公開的，畫面本來就會載入它們的圖
+  const market = (
+    JSON.parse(
+      readFileSync(
+        new URL('../../packages/protocol/fixtures/view-turn-start.json', import.meta.url),
+        'utf8',
+      ),
+    ) as PublicView
+  ).game?.blackMarket.map((m) => m.templateId);
   page.on('request', (r) => {
-    if (/\/assets\/(tarot|items)\//.test(r.url())) faces.push(r.url());
+    const id = /\/assets\/(?:tarot|items)\/(\w+)\.webp/.exec(r.url())?.[1];
+    if (id && !market?.includes(id)) faces.push(r.url());
   });
   await playFirst(page, '', [{ kind: 'DRAW_HIDDEN', deck: 'ITEM', playerId: 'p1', remaining: 40 }]);
   await expect

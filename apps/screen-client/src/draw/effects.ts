@@ -1,10 +1,10 @@
 /** 把一個演出畫在疊加層上：中央橫幅、玩家卡上的數值、沿路走的棋子 */
 import type { PublicGameView } from '@tavern/protocol';
-import { colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
+import { ART_BACK, colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
 import type { Effect, Tone } from '../effects.ts';
 import { cardRects, innerCourt, tileRect } from '../layout.ts';
 import { cardModels } from '../present.ts';
-import { graphics, hex, panel, text, type Layer } from './kit.ts';
+import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
 const TONE: Record<Tone, string> = {
   INFO: colors.stainedGold,
@@ -56,33 +56,35 @@ function cardAt(layer: Layer, x: number, y: number) {
   return card;
 }
 
-/** 牌背：命運之輪（佔位圖案） */
-function cardBack(card: Layer, w: number, h: number) {
-  panel(card, { x: -w / 2, y: -h / 2, w, h }, colors.panel, colors.stainedGold, 4);
+/** 牌背。圖還沒載入時畫命運之輪的簡圖 */
+function cardBack(card: Layer, w: number, h: number, path: string = ART_BACK.tarot) {
+  const r = { x: -w / 2, y: -h / 2, w, h };
+  panel(card, r, colors.panel, colors.stainedGold, 4);
+  if (picture(card, path, r)) return;
   const g = graphics(card).lineStyle(3, hex(colors.stainedGold), 1);
-  const r = w / 3;
-  g.strokeCircle(0, 0, r).strokeCircle(0, 0, r / 3);
+  const radius = w / 3;
+  g.strokeCircle(0, 0, radius).strokeCircle(0, 0, radius / 3);
   for (let i = 0; i < 8; i++) {
     const a = (Math.PI / 4) * i;
-    g.lineBetween(0, 0, Math.cos(a) * r, Math.sin(a) * r);
+    g.lineBetween(0, 0, Math.cos(a) * radius, Math.sin(a) * radius);
   }
 }
 
-function cardFace(card: Layer, title: string, sub: string) {
-  const w = 420;
-  const h = 560;
+/** 牌面：牌名、牌圖（逆位倒過來）、效果 */
+function cardFace(card: Layer, effect: Effect & { type: 'flip' }) {
+  const [w, h, artH] = [460, 760, 420];
   panel(card, { x: -w / 2, y: -h / 2, w, h }, colors.parchment, colors.stainedGold, 6);
   const center = { color: colors.ink, wrap: w - PAD * 2, align: 'center' as const };
-  const head = text(card, 0, -h / 2 + PAD, title, {
+  const head = text(card, 0, -h / 2 + PAD / 2, effect.title, {
     ...center,
     size: F.title,
     bold: true,
     origin: [0.5, 0],
   });
-  const body = text(card, 0, 0, sub, { ...center, size: F.number, origin: [0.5, 0] });
-  // 兩段字在牌面上垂直置中
-  head.setY(-(head.height + PAD + body.height) / 2);
-  body.setY(head.y + head.height + PAD);
+  const top = head.y + head.height + PAD / 2;
+  picture(card, effect.art, { x: -w / 2, y: top, w, h: artH })?.setAngle(effect.reversed ? 180 : 0);
+  const body = { ...center, size: F.number, origin: [0.5, 0] as [number, number] };
+  text(card, 0, top + artH + PAD / 2, effect.sub, body);
 }
 
 function playerCard(game: PublicGameView, playerId: string) {
@@ -119,14 +121,14 @@ export function drawEffect(
   if (effect.type === 'flip') {
     const card = cardAt(layer, court.x, court.y);
     if (step === 0) cardBack(card, 240, 340);
-    else cardFace(card, effect.title, effect.sub);
+    else cardFace(card, effect);
     return card;
   }
   if (effect.type === 'fly') {
     if (step === 0) {
       box(layer, court.x, court.y + 170, 320, 'INFO', [[effect.sub, F.number]]);
       const card = cardAt(layer, court.x, court.y);
-      cardBack(card, 140, 200);
+      cardBack(card, 140, 200, effect.back);
       return card;
     }
     const { r } = playerCard(game, effect.playerId);

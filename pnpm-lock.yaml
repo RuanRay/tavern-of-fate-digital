@@ -43,14 +43,10 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.3(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
   apps/desktop:
-    dependencies:
+    devDependencies:
       '@tavern/game-server':
         specifier: workspace:*
         version: link:../game-server
-      tsx:
-        specifier: 4.23.16
-        version: 4.23.16
-    devDependencies:
       electron:
         specifier: 45.8.2
         version: 45.8.2
@@ -63,6 +59,9 @@ importers:
       socket.io-client:
         specifier: 4.8.4
         version: 4.8.4
+      tsx:
+        specifier: 4.23.16
+        version: 4.23.16
 
   apps/game-server:
     dependencies:

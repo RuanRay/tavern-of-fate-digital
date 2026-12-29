@@ -19,7 +19,10 @@ export const DISTRICT_COLOR: Record<string, string> = {
 const BLESS = new Set(['TEMPLE', 'MONASTERY', 'START']);
 const DANGER = new Set(['TRIAL', 'DRUNK_ALLEY', 'GRAVEYARD']);
 
-export function drawBoard(layer: Layer, g: PublicGameView): void {
+/** 演出中移動過的棋子：格號是新位置，null 代表正在走（由演出層畫） */
+export type Moved = ReadonlyMap<string, number | null>;
+
+export function drawBoard(layer: Layer, g: PublicGameView, moved: Moved = new Map()): void {
   const b = L.board;
   panel(layer, { x: b.x, y: b.y, w: b.size, h: b.size }, colors.parchment, colors.bronze, 4);
   const seatOf = (id: string | null) => g.players.find((p) => p.id === id)?.seatIndex;
@@ -57,14 +60,16 @@ export function drawBoard(layer: Layer, g: PublicGameView): void {
 
   const owner = g.players.find((p) => p.id === g.turnOwnerId);
   if (owner && !g.result) glow(layer, tileRect(owner.tileId));
-  drawTokens(layer, g);
+  drawTokens(layer, g, moved);
 }
 
 /** 棋子：座號圓片；同格多人時排成兩列 */
-function drawTokens(layer: Layer, g: PublicGameView): void {
+function drawTokens(layer: Layer, g: PublicGameView, moved: Moved): void {
   const byTile = new Map<number, number[]>();
   for (const p of [...g.players].sort((a, b) => a.seatIndex - b.seatIndex)) {
-    byTile.set(p.tileId, [...(byTile.get(p.tileId) ?? []), p.seatIndex]);
+    const tile = moved.has(p.id) ? moved.get(p.id) : p.tileId;
+    if (tile !== null && tile !== undefined)
+      byTile.set(tile, [...(byTile.get(tile) ?? []), p.seatIndex]);
   }
   const gr = graphics(layer);
   for (const [tileId, seats] of byTile) {

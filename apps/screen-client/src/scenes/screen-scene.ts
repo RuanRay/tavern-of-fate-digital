@@ -132,6 +132,8 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   private player!: ReturnType<typeof createScriptPlayer<VisualAction>>;
+  /** 這段腳本裡走過的棋子；播完換成最新投影後清掉 */
+  private readonly moved = new Map<string, number | null>();
 
   private listenScripts(): void {
     const socket = this.source.socket;
@@ -145,6 +147,7 @@ export class ScreenScene extends Phaser.Scene {
           () => undefined,
         ),
       idle: () => {
+        this.moved.clear();
         this.shown = this.latest;
         this.render();
         document.body.dataset['playing'] = 'no';
@@ -165,6 +168,10 @@ export class ScreenScene extends Phaser.Scene {
     const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
     const freeze = this.params.has('freeze');
     const steps = stepsOf(effect);
+    if (effect.type === 'walk') {
+      this.moved.set(effect.playerId, null);
+      this.render();
+    }
     // 截圖時翻牌直接停在牌面
     for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
       const left = deadline - performance.now();
@@ -179,6 +186,10 @@ export class ScreenScene extends Phaser.Scene {
       });
     }
     this.fx.removeAll(true);
+    if (effect.type === 'walk') {
+      this.moved.set(effect.playerId, effect.path.at(-1) ?? null);
+      this.render();
+    }
   }
 
   /** 2D 翻面（橫向縮放）與私人牌飛向玩家卡 */
@@ -275,7 +286,7 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 對局中的主畫面：棋盤、玩家卡、紀錄與回合資訊 */
   private drawTable(v: PublicView, g: PublicGameView): void {
-    drawBoard(this.layer, g);
+    drawBoard(this.layer, g, this.moved);
     drawCenter(this.layer, g);
     const models = cardModels(g);
     const rects = cardRects(models.length);

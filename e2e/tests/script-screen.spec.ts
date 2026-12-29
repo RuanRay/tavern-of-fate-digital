@@ -66,3 +66,20 @@ test('A1 私人牌全程沒有載入任何牌面圖', async ({ page }) => {
     .toBe('no');
   expect(faces).toEqual([]);
 });
+
+test('走格演出中，起點不留這位玩家的靜態棋子', async ({ page }) => {
+  // p1 的棋子號碼是 4；畫面上其他的「4」在演出前後不變
+  const fours = () =>
+    page.evaluate(
+      () =>
+        ((window as Window & { __tavernTexts?: { text: string }[] }).__tavernTexts ?? []).filter(
+          (t) => t.text === '4',
+        ).length,
+    );
+  await page.goto('/screen/?fixture=view-turn-start');
+  await expect(page.locator('body')).toHaveAttribute('data-rendered-version', '1');
+  const before = await fours();
+  await playFirst(page, '&freeze', [{ kind: 'MOVE_TOKEN', playerId: 'p1', path: [3, 4, 5] }]);
+  await expect(page.locator('body')).toHaveAttribute('data-playing', 'MOVE_TOKEN');
+  expect(await fours()).toBe(before - 1);
+});

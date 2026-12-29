@@ -142,7 +142,8 @@ export function drawCountdown(
   now: () => number,
 ): () => void {
   const full = r.w - PAD * 2 - 44;
-  const y = r.y + r.h - 12;
+  // 畫在數值與資產列的分隔線上：卡片底部的資產列擠滿時不會相黏
+  const y = r.y + 203;
   const bar = graphics(layer);
   const secs = text(layer, r.x + r.w - PAD, y + 3, '0', { size: F.body, origin: [1, 0.5] });
   const update = () => {

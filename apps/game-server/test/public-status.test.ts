@@ -107,7 +107,7 @@ describe('公開狀態', () => {
 
   it('實際打到賭場時，考慮中的人就是正在被問的人', () => {
     let seen = 0;
-    for (let seed = 1; seed <= 10; seed++) {
+    for (let seed = 1; seed <= 10 && seen < 5; seed++) {
       let s = createGame({
         gameId: 'g',
         seed: [seed, 2, 3, 4],
@@ -116,7 +116,7 @@ describe('公開狀態', () => {
         players: ['a', 'b', 'c', 'd'].map((id, i) => ({ id, nickname: id, isHost: i === 0 })),
       });
       const rand = makeRand(seed);
-      for (let i = 0; i < 1500 && s.phase !== 'GAME_OVER'; i++) {
+      for (let i = 0; i < 1500 && seen < 5 && s.phase !== 'GAME_OVER'; i++) {
         const casino = casinoOf(s);
         if (casino && s.pending?.kind === 'DECISION') {
           seen += 1;

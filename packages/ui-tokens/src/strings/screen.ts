@@ -117,6 +117,7 @@ export const screenStrings = {
   readEnding: (name: string) => `由分數最低的 ${name} 朗讀結語`,
   readWish: (name: string) => `由 ${name} 唸出許願台詞`,
   paused: '暫停中',
+  unlockAudio: '按任意鍵開啟聲音',
   resumeWaiting: '等待玩家歸位',
   menu: {
     continue: '繼續上一局',

@@ -3,13 +3,8 @@
  * 每次收到 S2C_VIEW 就整個重畫；播放演出腳本時先保留舊畫面，播完再畫最新投影（§11.4）。只讀公開投影。
  */
 import Phaser from 'phaser';
-import {
-  colors,
-  screenFontSize as F,
-  screenLayout as L,
-  screenStrings as S,
-  strings,
-} from '@tavern/ui-tokens';
+import { screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
+import { createSound, type Sound } from '../audio/player.ts';
 import { drawAudio } from '../draw/audio.ts';
 import { drawnButtons } from '../draw/button.ts';
 import { drawBoard } from '../draw/board.ts';
@@ -17,9 +12,16 @@ import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawEffect, drawPeeking, flyTarget } from '../draw/effects.ts';
 import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from '../effects.ts';
-import { drawnGlows, drawnTexts, text, type Layer } from '../draw/kit.ts';
+import { drawnGlows, drawnTexts, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
-import { drawFooter, drawNotices, drawPaused, drawResume } from '../draw/overlays.ts';
+import {
+  drawFooter,
+  drawNotices,
+  drawPaused,
+  drawResume,
+  drawUnlockHint,
+  drawWaiting,
+} from '../draw/overlays.ts';
 import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels, publicArt } from '../present.ts';
@@ -70,6 +72,7 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   private menu!: ReturnType<typeof createMenu>;
+  private sfx!: Sound;
 
   /** 載入失敗的圖只試一次，畫面留色塊 */
   private readonly artFailed = new Set<string>();
@@ -92,6 +95,11 @@ export class ScreenScene extends Phaser.Scene {
   create(): void {
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
+    this.sfx = createSound({
+      settings: this.audio,
+      serverNow: this.source.serverNow,
+      onLock: () => this.render(),
+    });
     this.menu = createMenu({
       socket: this.source.socket,
       audio: () => this.audio,
@@ -125,6 +133,7 @@ export class ScreenScene extends Phaser.Scene {
     });
     this.source.onConn((s) => {
       this.conn = s;
+      if (s !== 'connected') this.sfx.reset();
       if (!this.latest) this.render();
     });
   }
@@ -148,9 +157,7 @@ export class ScreenScene extends Phaser.Scene {
       (['master', 'music', 'sfx', 'muted'] as const).some((k) => audio[k] !== this.audio[k]);
     this.audio = audio;
     this.audioSeen = true;
-    // ponytail: 還沒有音檔，只套總音量與靜音；音樂／音效分類音量與暫停降低等播放程式一起做
-    this.sound.volume = audio.master / 100;
-    this.sound.mute = audio.muted;
+    this.sfx.volume(audio);
     document.body.dataset['muted'] = audio.muted ? 'yes' : 'no';
     if (changed) {
       this.volumeShown = true;
@@ -200,6 +207,7 @@ export class ScreenScene extends Phaser.Scene {
     const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
     const freeze = this.params.has('freeze');
     const steps = stepsOf(effect);
+    this.sfx.action(action);
     if (effect.type === 'walk') {
       this.moved.set(effect.playerId, null);
       this.render();
@@ -210,6 +218,8 @@ export class ScreenScene extends Phaser.Scene {
     for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
       const left = deadline - performance.now();
       if (left <= 0) break;
+      if (action.kind === 'MOVE_TOKEN') this.sfx.play('step');
+      if (effect.type === 'flip' && step === 1) this.sfx.play('flip');
       this.fx.removeAll(true);
       const card = drawEffect(this.fx, effect, game, step);
       if (card && !freeze) this.animate(card, effect, step, pace, game);
@@ -221,7 +231,9 @@ export class ScreenScene extends Phaser.Scene {
     }
     this.fx.removeAll(true);
     if (effect.type === 'walk') {
-      this.moved.set(effect.playerId, effect.path.at(-1) ?? null);
+      const end = effect.path.at(-1);
+      if (action.kind === 'MOVE_TOKEN' && end !== undefined) this.sfx.landed(end);
+      this.moved.set(effect.playerId, end ?? null);
       this.render();
     }
   }
@@ -300,10 +312,11 @@ export class ScreenScene extends Phaser.Scene {
     drawnButtons.length = 0;
     const msg = this.shown;
     if (!msg) {
-      this.renderWaiting();
+      drawWaiting(this.layer, this.conn);
       return;
     }
     const v = msg.publicView;
+    this.sfx.view(v);
     const atHome = this.menu.home(this.layer, v);
     if (atHome) {
       // 首頁不畫大廳，但版本與 phase 照樣標記
@@ -320,6 +333,7 @@ export class ScreenScene extends Phaser.Scene {
     if (v.paused) drawPaused(this.layer);
     if (!atHome) this.menu.overlay(this.layer, v);
     drawNotices(this.layer, this.banner);
+    if (this.source.socket && this.sfx.locked) drawUnlockHint(this.layer);
     if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);
     // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
     document.body.dataset['phase'] = v.phase;
@@ -364,25 +378,5 @@ export class ScreenScene extends Phaser.Scene {
           this.tweens.add({ targets: child, alpha: 0.25, duration: 700, yoyo: true, repeat: -1 }),
         );
     }
-  }
-
-  /** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */
-  private renderWaiting(): void {
-    const status = {
-      connecting: strings.connecting,
-      connected: `${strings.connected}｜${strings.screenWaiting}`,
-      error: strings.disconnected,
-      disconnected: strings.disconnected,
-    }[this.conn];
-    text(this.layer, L.width / 2, L.height / 2 - 80, strings.gameTitle, {
-      size: F.pin,
-      color: colors.stainedGold,
-      origin: [0.5, 0.5],
-    });
-    text(this.layer, L.width / 2, L.height / 2 + 80, status, {
-      size: F.status,
-      color: colors.parchment,
-      origin: [0.5, 0.5],
-    });
   }
 }

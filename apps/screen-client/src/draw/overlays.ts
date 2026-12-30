@@ -5,7 +5,9 @@ import {
   screenFontSize as F,
   screenLayout as L,
   screenStrings as S,
+  strings,
 } from '@tavern/ui-tokens';
+import type { ConnState } from '../view-source.ts';
 import { drawJoinInfo } from './lobby.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
@@ -117,4 +119,33 @@ export function drawResume(layer: Layer, view: PublicView): void {
     });
   });
   if (view.lobby) drawJoinInfo(layer, view.lobby, 1120);
+}
+
+/** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */
+export function drawWaiting(layer: Layer, conn: ConnState): void {
+  const status = {
+    connecting: strings.connecting,
+    connected: `${strings.connected}｜${strings.screenWaiting}`,
+    error: strings.disconnected,
+    disconnected: strings.disconnected,
+  }[conn];
+  text(layer, L.width / 2, L.height / 2 - 80, strings.gameTitle, {
+    size: F.pin,
+    color: colors.stainedGold,
+    origin: [0.5, 0.5],
+  });
+  text(layer, L.width / 2, L.height / 2 + 80, status, {
+    size: F.status,
+    color: colors.parchment,
+    origin: [0.5, 0.5],
+  });
+}
+
+/** 瀏覽器要在這個頁面操作過才肯出聲 */
+export function drawUnlockHint(layer: Layer): void {
+  text(layer, L.width / 2, L.safe + 8, S.unlockAudio, {
+    size: F.label,
+    color: colors.focusGold,
+    origin: [0.5, 0],
+  });
 }

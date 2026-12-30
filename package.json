@@ -44,8 +44,9 @@
     "overrides": {
       "app-builder-lib>tar": "8.2.3",
       "node-gyp>tar": "8.2.3",
-      "app-builder-lib>minimatch": "11.0.13",
-      "@electron/universal>minimatch": "11.0.13",
+      "app-builder-lib>minimatch": "11.0.25",
+      "@electron/universal>minimatch": "11.0.25",
+      "minimatch@11": "11.0.25",
       "app-builder-lib>semver": "7.8.6"
     }
   }

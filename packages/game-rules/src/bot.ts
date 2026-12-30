@@ -2,8 +2,20 @@
  * 機器人：模擬器（規格書 §15.3）用隨機合法動作；全自動代行（§13.5）用保守策略。
  * 機器人的亂數由呼叫端提供（不使用 state.rng，以免改變對局結果）。
  */
-import type { EngineAction, GameState, PlayerId } from './state/types.ts';
+import type { DecisionData, EngineAction, GameState, PlayerId } from './state/types.ts';
 import { availableActions, defaultAnswer } from './engine.ts';
+import { tavernPrice } from './ops/market.ts';
+import { P, score } from './util.ts';
+
+/** 代行買酒館後至少要留下的晶石（§13.5） */
+const KEEP_CRYSTALS = 5;
+/** 對自己明顯有利、問到就用的反應道具，依優先順序 */
+const GOOD_REACTIONS = [
+  'ITEM_15_HANGOVER_HERB',
+  'ITEM_28_DRUNKARDS_BILL',
+  'ITEM_07_AMULET_DIE',
+  'ITEM_18_WOODEN_SHIELD',
+];
 
 export type Rand = (n: number) => number;
 
@@ -92,7 +104,52 @@ export function randomAction(s: GameState, rand: Rand): EngineAction | null {
   return choices[rand(choices.length)] ?? end;
 }
 
-/** 全自動代行（§13.5）：決策採預設、對決交給伺服器隨機、自由行動直接擲骰／結束回合 */
+/** 代行買酒館：付完還留得下保留額才買；有地契優先用（比較便宜） */
+function buyTavernAnswer(s: GameState, d: DecisionData): string | undefined {
+  const frame = s.pending?.kind === 'DECISION' ? s.pending.frame : undefined;
+  if (frame?.op !== 'BUY_TAVERN') return undefined;
+  const { tile, discount } = frame as typeof frame & { tile: number; discount: number };
+  const base = tavernPrice(s, tile, discount);
+  const prices: [string, number][] = [
+    ['DEED', Math.max(2, base - 2)],
+    ['BUY', base],
+  ];
+  const crystals = P(s, d.responderPlayerId).crystals;
+  return prices.find(
+    ([id, price]) => crystals - price >= KEEP_CRYSTALS && d.options.some((o) => o.id === id),
+  )?.[0];
+}
+
+/** 指定目標：綜合分數最高的對手優先 */
+function targets(s: GameState, d: DecisionData): string[] {
+  return d.options
+    .flatMap((o) => (o.playerId && o.playerId !== d.subjectPlayerId ? [o] : []))
+    .map((o) => ({ id: o.id, score: score(s, o.playerId ?? '') }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, Math.max(1, d.pick.min))
+    .map((o) => o.id);
+}
+
+/** 代行的決策（§13.5）；策略沒有明講的一律採預設 */
+function autoAnswer(s: GameState, d: DecisionData): string[] {
+  let chosen: string[] = [];
+  if (d.kind === 'BUY_TAVERN') {
+    const buy = buyTavernAnswer(s, d);
+    if (buy) chosen = [buy];
+  } else if (d.kind === 'BLACK_MARKET_BUY') {
+    // 聖物買得起就買（買不起的不會出現在選項裡）
+    const relic = d.options.find((o) => o.card?.kind === 'RELIC');
+    if (relic) chosen = [relic.id];
+  } else if (d.kind === 'CHOOSE_TARGET_PLAYER') {
+    chosen = targets(s, d);
+  } else if (d.kind === 'REACTION_ITEM_WINDOW') {
+    const use = GOOD_REACTIONS.flatMap((t) => d.options.filter((o) => o.card?.templateId === t))[0];
+    if (use) chosen = [use.id];
+  }
+  return chosen.length >= d.pick.min && chosen.length > 0 ? chosen : defaultAnswer(s);
+}
+
+/** 全自動代行（§13.5）：依簡單規則決定；自由行動先打大牌，再擲骰或結束回合 */
 export function autoAction(s: GameState, pid: PlayerId): EngineAction | null {
   const p = s.pending;
   if (!p) return null;
@@ -101,15 +158,18 @@ export function autoAction(s: GameState, pid: PlayerId): EngineAction | null {
       type: 'DECIDE',
       playerId: pid,
       decisionId: p.request.decisionId,
-      optionIds: defaultAnswer(s),
+      optionIds: autoAnswer(s, p.request),
     };
   }
   if (p.kind === 'FREE_ACTION' && p.playerId === pid) {
     const av = availableActions(s, pid);
+    const major = av?.canRoll ? av.majors.find((m) => m.usable) : undefined;
     return {
       type: 'PLAYER_ACTION',
       playerId: pid,
-      action: { type: av?.canRoll ? 'ROLL' : 'END_TURN' },
+      action: major
+        ? { type: 'PLAY_MAJOR', instanceId: major.instanceId }
+        : { type: av?.canRoll ? 'ROLL' : 'END_TURN' },
     };
   }
   return null;

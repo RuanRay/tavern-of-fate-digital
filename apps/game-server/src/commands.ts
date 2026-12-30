@@ -70,6 +70,8 @@ export interface CommandContext extends ProfileContext {
   }) => void;
   /** 目前代行房主職權的玩家（房主離線超過寬限時間時為暫代者，§13.3） */
   actingHostId: () => string;
+  /** 這個座位目前有沒有手機連著 */
+  online: (playerId: string) => boolean;
   /** 開局前（大廳或存檔集結）有變動：版本 +1，對所有連線重送投影；遊戲中不做事 */
   lobbyChanged: () => void;
   /** 房主換人後重新判斷房主是否在線（§13.3） */
@@ -148,12 +150,19 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
     case 'C2S_HOST_DISCARD_RESUME':
       if (!ctx.room.resumeSaveId) return invalid('沒有待接續的存檔');
       ctx.room.resumeSaveId = null;
+      // 從大螢幕開新局：沒回來的舊座位清掉，換一批人才坐得進來
+      if (ctx.conn.role === 'SCREEN') ctx.room.dropSeats((s) => !ctx.online(s.playerId));
       ctx.lobbyChanged();
       return OK;
     case 'C2S_PICK_ROLE':
       return pickRole(ctx, payload as C2SPayload<'C2S_PICK_ROLE'>);
-    case 'C2S_HOST_UPDATE_LOBBY':
-      return updateLobby(ctx, payload as C2SPayload<'C2S_HOST_UPDATE_LOBBY'>);
+    case 'C2S_HOST_UPDATE_LOBBY': {
+      const p = payload as C2SPayload<'C2S_HOST_UPDATE_LOBBY'>;
+      // 大螢幕只能改房規，請離與轉讓仍限房主
+      if (ctx.conn.role === 'SCREEN' && (p.kickPlayerId || p.transferHostTo))
+        return { ok: false, code: 'FORBIDDEN', message: '沒有權限執行這個指令' };
+      return updateLobby(ctx, p);
+    }
     case 'C2S_HOST_START_GAME':
       return startGame(ctx);
     case 'C2S_HOST_RETURN_LOBBY':

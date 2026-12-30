@@ -23,15 +23,7 @@ export function drawLobby(layer: Layer, view: PublicView): void {
     color: colors.stainedGold,
     origin: [0.5, 0],
   });
-  const url = lobby.joinUrls[0] ?? '';
-  drawQr(layer, url, x, 170, 300);
-  text(layer, x + 340, 200, S.scanHint, { size: F.label });
-  text(layer, x + 340, 250, (lobby.roomPin ?? '').split('').join(' '), {
-    size: F.pin,
-    number: true,
-    color: colors.focusGold,
-  });
-  text(layer, x + 340, 410, url, { size: F.body, color: colors.parchment, wrap: 400 });
+  drawJoinInfo(layer, lobby, x);
 
   const hr = view.houseRules;
   const rows: [string, string][] = [
@@ -65,6 +57,19 @@ export function drawLobby(layer: Layer, view: PublicView): void {
     size: F.body,
     color: colors.offline,
   });
+}
+
+/** QR Code、房間 PIN 與網址；大廳和存檔集結共用 */
+export function drawJoinInfo(layer: Layer, lobby: NonNullable<PublicView['lobby']>, x: number) {
+  const url = lobby.joinUrls[0] ?? '';
+  drawQr(layer, url, x, 170, 300);
+  text(layer, x + 340, 200, S.scanHint, { size: F.label });
+  text(layer, x + 340, 250, (lobby.roomPin ?? '').split('').join(' '), {
+    size: F.pin,
+    number: true,
+    color: colors.focusGold,
+  });
+  text(layer, x + 340, 410, url, { size: F.body, color: colors.parchment, wrap: 400 });
 }
 
 /** 六個座位排成一圈，1 號在上方，順時針 */

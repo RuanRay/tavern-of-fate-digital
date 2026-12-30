@@ -139,6 +139,13 @@ export class Room {
     this.pickedRoles.delete(seat.playerId);
   }
 
+  /** 清掉符合條件的座位；房主被清掉時由剩下的第一位接任 */
+  dropSeats(gone: (seat: Seat) => boolean): void {
+    for (const s of this.seats.filter(gone)) this.removeSeat(s);
+    const first = this.seats[0];
+    if (first && !this.host) first.isHost = true;
+  }
+
   /** 開局時依遊戲排定的座位順序重排（§6.1）；換機、找回座位、暫代房主與公告才會對到同一人 */
   reseat(turnOrder: readonly string[]): void {
     const codes = new Map(

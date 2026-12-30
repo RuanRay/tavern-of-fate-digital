@@ -221,13 +221,16 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       storageWarning: storage?.warning(),
       actingHostId: actingHostId(room, online),
       joinUrls: candidates.map((c) => `http://${c.address}:${mobilePort}/`),
-      saves: resume || !storage ? [] : listSaves(storage),
+      // 接續中只列待接續的那一局，大螢幕照著它送指令
+      saves: storage
+        ? listSaves(storage).filter((s) => !resume || s.saveId === room.resumeSaveId)
+        : [],
     };
     for (const sock of socks) {
       const { role, playerId } = sock.data;
-      const view = resume
-        ? { publicView: resume }
-        : lobbyView(room, playerId, role === 'SCREEN' || playerId !== null, deps);
+      const base = lobbyView(room, playerId, role === 'SCREEN' || playerId !== null, deps);
+      // 接續中也帶大廳資訊：大螢幕要顯示 QR Code 讓玩家回來
+      const view = resume ? { publicView: { ...resume, lobby: base.publicView.lobby } } : base;
       sock.emit('S2C_VIEW', { stateVersion, ...view });
     }
   };
@@ -467,6 +470,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendProfileList: (p) => socket.emit('S2C_PROFILE_LIST', p),
           sendProfileLinked: (p) => socket.emit('S2C_PROFILE_LINKED', p),
           sendFullLog: (p) => socket.emit('S2C_FULL_LOG', p),
+          online,
           actingHostId: () => actingHostId(room, online),
         },
         event,

@@ -6,6 +6,7 @@ import {
   screenLayout as L,
   screenStrings as S,
 } from '@tavern/ui-tokens';
+import { drawJoinInfo } from './lobby.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 
@@ -94,7 +95,9 @@ export function drawPaused(layer: Layer): void {
 
 /** 存檔恢復集結（§13.1）：各座位連線燈號 */
 export function drawResume(layer: Layer, view: PublicView): void {
-  text(layer, L.width / 2, 160, S.resumeWaiting, {
+  // 有大廳資訊時右側放 QR Code，名單移到左側
+  const cx = view.lobby ? 560 : L.width / 2;
+  text(layer, cx, 160, S.resumeWaiting, {
     size: F.title,
     color: colors.stainedGold,
     origin: [0.5, 0],
@@ -103,14 +106,15 @@ export function drawResume(layer: Layer, view: PublicView): void {
     const y = 280 + i * 100;
     graphics(layer)
       .fillStyle(hex(s.connected ? colors.online : colors.offline), 1)
-      .fillCircle(L.width / 2 - 260, y + 22, 14);
-    text(layer, L.width / 2 - 220, y, `${S.seatNo(s.seatIndex + 1)}  ${s.nickname}`, {
+      .fillCircle(cx - 260, y + 22, 14);
+    text(layer, cx - 220, y, `${S.seatNo(s.seatIndex + 1)}  ${s.nickname}`, {
       size: F.name,
     });
-    text(layer, L.width / 2 + 260, y + 6, s.connected ? S.connectedMark : S.offlineMark, {
+    text(layer, cx + 260, y + 6, s.connected ? S.connectedMark : S.offlineMark, {
       size: F.label,
       color: s.connected ? colors.online : colors.offline,
       origin: [1, 0],
     });
   });
+  if (view.lobby) drawJoinInfo(layer, view.lobby, 1120);
 }

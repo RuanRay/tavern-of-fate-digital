@@ -11,6 +11,7 @@ import JoinView from './views/JoinView.vue';
 import LobbyView from './views/LobbyView.vue';
 import MainView from './views/MainView.vue';
 import PauseMask from './views/PauseMask.vue';
+import ResumeSeats from './views/ResumeSeats.vue';
 import RoleView from './views/RoleView.vue';
 
 /** 剛斷線先轉黃（§12.5 階段 A），超過 3 秒才轉灰 */
@@ -108,7 +109,7 @@ async function goSober() {
       />
       <template v-if="!net.me">
         <JoinView v-if="phase !== 'RESUME_LOBBY'" :running="phase !== 'LOBBY'" />
-        <p v-else class="m-auto">{{ t.resumeWaiting }}</p>
+        <ResumeSeats v-else :seats="net.view.resumeWaiting ?? []" />
       </template>
 
       <main v-else-if="needAge" class="page items-center text-center">
@@ -126,6 +127,7 @@ async function goSober() {
         <button class="btn-gem mt-auto" @click="confirmAdult">{{ t.ageConfirm }}</button>
       </main>
 
+      <p v-else-if="phase === 'RESUME_LOBBY'" class="m-auto">{{ t.resumeWaiting }}</p>
       <LobbyView v-else-if="net.view.lobby" :lobby="net.view.lobby" :me="net.me" />
       <MainView
         v-else-if="inMain && net.view.game && player"

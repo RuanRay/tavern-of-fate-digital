@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "sfx": [
+    {
+      "id": "p_turn",
+      "name": "輪到你",
+      "trigger": "自己成為 PublicView.game.turnOwnerId 時",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["p_turn_1.m4a"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）"
+    },
+    {
+      "id": "p_duel",
+      "name": "你被指定對決",
+      "trigger": "自己成為 PublicView.game.duel.defenderId 時",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["p_duel_1.m4a"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）"
+    },
+    {
+      "id": "p_tap",
+      "name": "按下確認",
+      "trigger": "按下公開操作的一般按鈕",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["p_tap_1.m4a"],
+      "license": "CC0",
+      "source": "Kenney Casino Audio"
+    },
+    {
+      "id": "p_deny",
+      "name": "現在不能按",
+      "trigger": "按到停用中的公開操作按鈕",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["p_deny_1.m4a"],
+      "license": "CC0",
+      "source": "100 CC0 SFX"
+    },
+    {
+      "id": "p_hold",
+      "name": "長按完成",
+      "trigger": "公開操作的長按確認完成時",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["p_hold_1.m4a"],
+      "license": "CC0",
+      "source": "80 CC0 RPG SFX、豎琴"
+    }
+  ]
+}

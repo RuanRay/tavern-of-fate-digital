@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "music": [
+    {
+      "id": "music_lobby",
+      "name": "大廳",
+      "trigger": "phase 為 LOBBY、RESUME_LOBBY、GAME_OVER",
+      "file": "music_lobby.ogg",
+      "loop": true,
+      "loopStart": 0,
+      "loopEnd": 74.21503,
+      "lufs": -27,
+      "license": "CC0 取樣",
+      "source": "VCSL、VSCO 2 CE"
+    },
+    {
+      "id": "music_game",
+      "name": "遊戲中",
+      "trigger": "phase 為 IN_GAME，且不符合 music_relic 條件",
+      "file": "music_game.ogg",
+      "loop": true,
+      "loopStart": 0,
+      "loopEnd": 238.39188,
+      "lufs": -26,
+      "license": "CC0 取樣",
+      "source": "VCSL、VSCO 2 CE"
+    },
+    {
+      "id": "music_relic",
+      "name": "聖物爭奪",
+      "trigger": "phase 為 IN_GAME，且任一 players[].relic 不是 null，或 isFinalRound 為 true",
+      "file": "music_relic.ogg",
+      "loop": true,
+      "loopStart": 0,
+      "loopEnd": 95.72435,
+      "lufs": -25.5,
+      "license": "CC0 取樣",
+      "source": "VCSL、VSCO 2 CE"
+    }
+  ],
+  "sfx": [
+    {
+      "id": "turn",
+      "name": "換人",
+      "trigger": "VisualAction TURN_START",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["turn_1.ogg", "turn_2.ogg"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）"
+    },
+    {
+      "id": "dice",
+      "name": "擲骰",
+      "trigger": "VisualAction DICE（動畫開始時）",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["dice_1.ogg", "dice_2.ogg", "dice_3.ogg", "dice_4.ogg"],
+      "license": "CC0",
+      "source": "Kenney Casino Audio"
+    },
+    {
+      "id": "step",
+      "name": "棋子走一格",
+      "trigger": "VisualAction MOVE_TOKEN，棋子每走一格播一次",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["step_1.ogg", "step_2.ogg", "step_3.ogg", "step_4.ogg"],
+      "license": "CC0",
+      "source": "100 CC0 SFX"
+    },
+    {
+      "id": "good",
+      "name": "停在祝福格",
+      "trigger": "MOVE_TOKEN 走完最後一格後，停留格 type 為 START、MONASTERY、GUILD、TEMPLE",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["good_1.ogg", "good_2.ogg"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）、鐵琴"
+    },
+    {
+      "id": "bad",
+      "name": "停在危險格",
+      "trigger": "MOVE_TOKEN 走完最後一格後，停留格 type 為 GRAVEYARD、DRUNK_ALLEY、TRIAL、CASINO",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["bad_1.ogg", "bad_2.ogg"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）、手鼓"
+    },
+    {
+      "id": "draw",
+      "name": "抽牌",
+      "trigger": "VisualAction REVEAL_TAROT 開頭、DRAW_HIDDEN（不分牌庫與稀有度，一律同一組）",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["draw_1.ogg", "draw_2.ogg", "draw_3.ogg", "draw_4.ogg"],
+      "license": "CC0",
+      "source": "Kenney Casino Audio"
+    },
+    {
+      "id": "flip",
+      "name": "翻牌揭曉",
+      "trigger": "VisualAction REVEAL_TAROT 翻到正面的瞬間",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["flip_1.ogg", "flip_2.ogg", "flip_3.ogg"],
+      "license": "CC0",
+      "source": "Kenney Casino Audio、豎琴"
+    },
+    {
+      "id": "fate",
+      "name": "命運流轉中",
+      "trigger": "VisualAction FATE_FLOWING 開始時播一次；延長等待時不重播、不加聲音",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["fate_1.ogg"],
+      "license": "CC0",
+      "source": "手鐘（VCSL）"
+    },
+    {
+      "id": "season",
+      "name": "換星座",
+      "trigger": "VisualAction CONSTELLATION_SWITCH",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["season_1.ogg"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）、手鐘"
+    },
+    {
+      "id": "gem_up",
+      "name": "得到晶石",
+      "trigger": "STAT_CHANGE，stat=CRYSTALS 且 to > from",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["gem_up_1.ogg", "gem_up_2.ogg", "gem_up_3.ogg"],
+      "license": "CC0",
+      "source": "80 CC0 RPG SFX、鐵琴"
+    },
+    {
+      "id": "gem_down",
+      "name": "失去晶石",
+      "trigger": "STAT_CHANGE，stat=CRYSTALS 且 to < from",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["gem_down_1.ogg", "gem_down_2.ogg", "gem_down_3.ogg"],
+      "license": "CC0",
+      "source": "80 CC0 RPG SFX、豎琴"
+    },
+    {
+      "id": "drink",
+      "name": "喝酒",
+      "trigger": "VisualAction DRINK",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["drink_1.ogg", "drink_2.ogg", "drink_3.ogg", "drink_4.ogg"],
+      "license": "CC0",
+      "source": "100 CC0 SFX"
+    },
+    {
+      "id": "hurt",
+      "name": "受傷",
+      "trigger": "STAT_CHANGE，stat=HP 且 to < from",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["hurt_1.ogg", "hurt_2.ogg"],
+      "license": "CC0",
+      "source": "100 CC0 SFX、手鼓"
+    },
+    {
+      "id": "heal",
+      "name": "回復生命",
+      "trigger": "STAT_CHANGE，stat=HP 且 to > from",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["heal_1.ogg", "heal_2.ogg"],
+      "license": "CC0",
+      "source": "豎琴（VCSL）、手鐘"
+    },
+    {
+      "id": "buy",
+      "name": "黑市購買與補牌",
+      "trigger": "VisualAction MARKET_REFILL",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["buy_1.ogg", "buy_2.ogg"],
+      "license": "CC0",
+      "source": "80 CC0 RPG SFX、Kenney"
+    },
+    {
+      "id": "tavern",
+      "name": "買下酒館",
+      "trigger": "TAVERN_OWNER 且 ownerId 不是 null",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["tavern_1.ogg"],
+      "license": "CC0",
+      "source": "Kenney RPG、豎琴"
+    },
+    {
+      "id": "item",
+      "name": "使用道具",
+      "trigger": "VisualAction ITEM_USED",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["item_1.ogg", "item_2.ogg"],
+      "license": "CC0",
+      "source": "Kenney RPG、豎琴"
+    },
+    {
+      "id": "bet",
+      "name": "賭場下注",
+      "trigger": "目前協定沒有對應的公開步驟，先不要接，只保留檔案",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["bet_1.ogg", "bet_2.ogg", "bet_3.ogg"],
+      "license": "CC0",
+      "source": "Kenney Casino Audio"
+    },
+    {
+      "id": "duel",
+      "name": "對決開始",
+      "trigger": "VisualAction DUEL_BANNER",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["duel_1.ogg"],
+      "license": "CC0",
+      "source": "手鼓、Kenney RPG、豎琴"
+    },
+    {
+      "id": "duel_win",
+      "name": "對決分出勝負",
+      "trigger": "PublicView.game.duel.winnerId 由 null 變成有值",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["duel_win_1.ogg"],
+      "license": "CC0",
+      "source": "手鼓、豎琴、小提琴"
+    },
+    {
+      "id": "relic_show",
+      "name": "聖物出現在黑市",
+      "trigger": "PublicView.game.blackMarket 新出現 kind=RELIC 的格子",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["relic_show_1.ogg"],
+      "license": "CC0",
+      "source": "手鐘"
+    },
+    {
+      "id": "relic_take",
+      "name": "取得聖物",
+      "trigger": "RELIC，change=BOUGHT 或 PICKED_UP",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["relic_take_1.ogg"],
+      "license": "CC0",
+      "source": "豎琴、手鐘、手鼓"
+    },
+    {
+      "id": "relic_drop",
+      "name": "聖物掉落",
+      "trigger": "RELIC，change=DROPPED",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["relic_drop_1.ogg"],
+      "license": "CC0",
+      "source": "Kenney RPG、豎琴、管鐘"
+    },
+    {
+      "id": "death",
+      "name": "死亡",
+      "trigger": "VisualAction PLAYER_DIED",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["death_1.ogg"],
+      "license": "CC0",
+      "source": "管鐘、豎琴"
+    },
+    {
+      "id": "revive",
+      "name": "復活",
+      "trigger": "VisualAction PLAYER_REVIVED",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["revive_1.ogg"],
+      "license": "CC0",
+      "source": "管鐘、豎琴、手鐘"
+    },
+    {
+      "id": "blackout",
+      "name": "斷片",
+      "trigger": "VisualAction BLACKOUT",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["blackout_1.ogg"],
+      "license": "CC0",
+      "source": "100 CC0 SFX、豎琴、手鼓"
+    },
+    {
+      "id": "last_round",
+      "name": "最後一輪",
+      "trigger": "PublicView.game.isFinalRound 由 false 變 true",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["last_round_1.ogg"],
+      "license": "CC0",
+      "source": "管鐘、豎琴"
+    },
+    {
+      "id": "win",
+      "name": "勝利",
+      "trigger": "VisualAction GAME_OVER（不要再用 S2C_GAME_OVER 播第二次）",
+      "weight": "heavy",
+      "duckMusic": true,
+      "files": ["win_1.ogg"],
+      "license": "CC0",
+      "source": "小提琴、木笛、豎琴、手鼓"
+    },
+    {
+      "id": "join",
+      "name": "玩家入座",
+      "trigger": "PublicView.lobby.seats 增加一人",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["join_1.ogg", "join_2.ogg", "join_3.ogg"],
+      "license": "CC0",
+      "source": "Kenney RPG、豎琴"
+    },
+    {
+      "id": "tick",
+      "name": "倒數最後 5 秒",
+      "trigger": "PublicView.endCountdown 剩最後 5 秒，每秒一次",
+      "weight": "light",
+      "duckMusic": false,
+      "files": ["tick_1.ogg"],
+      "license": "CC0",
+      "source": "木魚（VCSL）"
+    },
+    {
+      "id": "notify",
+      "name": "系統通知",
+      "trigger": "玩家 connected 由 true 變 false；endCountdown 由 null 變成有值",
+      "weight": "medium",
+      "duckMusic": false,
+      "files": ["notify_1.ogg"],
+      "license": "CC0",
+      "source": "100 CC0 SFX、豎琴"
+    }
+  ]
+}

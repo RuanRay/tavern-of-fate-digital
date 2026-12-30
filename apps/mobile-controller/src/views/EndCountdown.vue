@@ -22,7 +22,7 @@ async function cancel() {
 <template>
   <dialog v-if="isHost" ref="dialog" class="sheet" :aria-label="t.endGame" @cancel.prevent>
     <p role="status" class="text-warn text-center text-xl">{{ t.endingSoon(left) }}</p>
-    <button class="btn" @click="cancel">{{ t.cancelEnd }}</button>
+    <button class="btn-out self-center" @click="cancel">{{ t.cancelEnd }}</button>
     <p v-if="error" role="alert" class="text-danger text-center">{{ error }}</p>
   </dialog>
   <p v-else role="status" class="summary text-warn">{{ t.endingSoon(left) }}</p>

@@ -4,8 +4,9 @@ import { ROLE_BY_ID, ROLES } from '@tavern/catalog';
 import type { LobbySeat, RoleId } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { send } from '../connection.ts';
-import { initial, roleFrame } from '../placeholders.ts';
-import RoleAvatar from './RoleAvatar.vue';
+import AppIcon from './AppIcon.vue';
+import RolePortrait from './RolePortrait.vue';
+import StepBars from './StepBars.vue';
 
 const props = defineProps<{ seats: LobbySeat[]; myId: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -29,6 +30,7 @@ async function pick() {
 <template>
   <main class="page">
     <h2 class="title">{{ t.pickTitle }}</h2>
+    <StepBars :at="2" :of="3" />
     <p class="text-muted text-center text-sm">{{ t.pickNote }}</p>
     <div class="grid grid-cols-3 gap-2">
       <button
@@ -39,21 +41,30 @@ async function pick() {
         :disabled="takenBy(r.id) !== undefined"
         @click="focus = r.id"
       >
-        <span class="avatar size-14 text-2xl" :style="roleFrame(r.id)" aria-hidden="true">
-          {{ initial(r.name) }}
-          <RoleAvatar :role-id="r.id" />
-        </span>
+        <RolePortrait :role-id="r.id" class="size-14.5 border-3 text-2xl" />
         <span class="text-base">{{ r.name }}</span>
         <span v-if="takenBy(r.id)" class="break-all">{{ t.taken(takenBy(r.id) ?? '') }}</span>
-        <template v-else>
-          <span class="text-soft">{{ t.hp(r.hp) }}</span>
-          <span class="text-soft">{{ t.crystals(r.crystalAdjust) }}</span>
-        </template>
+        <span v-else class="text-muted flex items-center gap-2">
+          <span class="flex items-center gap-0.5">
+            <AppIcon name="heart" :size="15" class="text-gold" />
+            <span class="sr-only">{{ t.statHp }}</span>{{ r.hp }}
+          </span>
+          <span class="flex items-center gap-0.5">
+            <AppIcon name="gem" :size="15" class="text-crystal" />
+            <span class="sr-only">{{ t.statCrystal }}</span>{{ t.signed(r.crystalAdjust) }}
+          </span>
+        </span>
       </button>
     </div>
     <template v-if="role">
-      <p class="note">{{ t.named(role.talent.name, role.talent.text) }}</p>
-      <p class="note">{{ t.named(role.skill.name, role.skill.text) }}</p>
+      <p class="note leading-6">
+        <span class="text-gold block text-sm">{{ t.talentName }}</span>
+        {{ t.named(role.talent.name, role.talent.text) }}
+      </p>
+      <p class="note border-focus leading-6">
+        <span class="text-focus block text-sm">{{ t.skillPerLap }}</span>
+        {{ t.named(role.skill.name, role.skill.text) }}
+      </p>
     </template>
     <div class="actions">
       <button class="btn-gem" :disabled="!focus || takenBy(focus) !== undefined" @click="pick">
@@ -62,7 +73,7 @@ async function pick() {
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
       <p v-else-if="focus && takenBy(focus)" class="text-warn">{{ t.justTaken }}</p>
       <p v-else class="text-muted">{{ focus ? t.pickHint : t.needRole }}</p>
-      <button class="btn" @click="emit('close')">{{ t.backToLobby }}</button>
+      <button class="link" @click="emit('close')">{{ t.backToLobby }}</button>
     </div>
   </main>
 </template>

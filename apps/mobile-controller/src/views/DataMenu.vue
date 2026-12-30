@@ -11,8 +11,8 @@ const open = ref<'records' | 'saves' | null>(null);
 </script>
 
 <template>
-  <button class="btn" @click="open = 'records'">{{ t.myRecords }}</button>
-  <button v-if="isHost" class="btn" @click="open = 'saves'">{{ t.saves }}</button>
+  <button class="menu-row" @click="open = 'records'">{{ t.myRecords }}</button>
+  <button v-if="isHost" class="menu-row" @click="open = 'saves'">{{ t.saves }}</button>
   <SheetPanel v-if="open" :title="open === 'records' ? t.myRecords : t.saves" @close="open = null">
     <RecordsPanel v-if="open === 'records'" :is-host="isHost" />
     <SavesPanel v-else />

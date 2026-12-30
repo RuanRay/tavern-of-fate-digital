@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CONSTELLATION_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
+import { CONSTELLATION_BY_ID, RELIC_BY_ID } from '@tavern/catalog';
 import type { LogEntry, PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
-import { initial, roleFrame } from '../placeholders.ts';
-import RoleAvatar from './RoleAvatar.vue';
+import AppIcon from './AppIcon.vue';
 import CodexMenu from './CodexMenu.vue';
 import LogList from './LogList.vue';
+import PlayerStats from './PlayerStats.vue';
+import RolePortrait from './RolePortrait.vue';
 
 const props = defineProps<{
   game: PublicGameView;
@@ -16,12 +17,11 @@ const props = defineProps<{
 }>();
 const others = computed(() => props.game.players.filter((p) => p.id !== props.me.id));
 const star = computed(() => CONSTELLATION_BY_ID[props.game.constellation.active]);
-const role = computed(() => (props.me.roleId ? ROLE_BY_ID[props.me.roleId] : null));
-/** 角色、聖物與伺服器給的狀態標籤 */
+const latest = computed(() => props.publicLog.at(-1)?.text ?? '');
+/** 聖物與伺服器給的狀態標籤 */
 const tags = (p: PlayerPublic) =>
   [
-    p.roleId ? ROLE_BY_ID[p.roleId].name : '',
-    p.isGhost ? t.ghost : '',
+    p.isGhost ? t.ghostFire(p.soulFire) : '',
     p.relic ? RELIC_BY_ID[p.relic.relicId].name : '',
     ...p.statuses.map((s) => s.label),
     p.bot ? t.bot : '',
@@ -32,54 +32,61 @@ const tags = (p: PlayerPublic) =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 py-4">
+  <div class="flex flex-col gap-2 py-4">
     <h2 class="title title-sm">{{ t.otherPlayers }}</h2>
     <ul>
       <li v-for="p in others" :key="p.id" class="row">
-        <span
-          v-if="p.roleId"
-          class="avatar size-10"
-          :style="roleFrame(p.roleId)"
-          aria-hidden="true"
-        >
-          {{ initial(ROLE_BY_ID[p.roleId].name) }}
-          <RoleAvatar :role-id="p.roleId" />
-        </span>
-        <span class="min-w-0 flex-1 break-words">
+        <RolePortrait v-if="p.roleId" :role-id="p.roleId" class="size-9" />
+        <span class="min-w-0 flex-1 leading-5 font-bold break-words">
           {{ t.seatName(p.seatIndex + 1, p.nickname) }}
-          <span class="text-muted block text-sm">{{ tags(p) }}</span>
+          <span
+            v-if="tags(p)"
+            class="block text-sm font-normal"
+            :class="p.isGhost ? 'text-ghost' : 'text-soft'"
+          >
+            {{ tags(p) }}
+          </span>
         </span>
-        <span class="text-soft flex-none text-right text-sm">
-          <template v-if="p.isGhost">{{ t.stat(t.soulFire, p.soulFire) }}</template>
-          <template v-else>
-            {{ t.stat(t.statHp, p.hp) }}・{{ t.stat(t.statDrunk, p.drunk) }}
-          </template>
-          <span class="block">{{ t.stat(t.statCrystal, p.crystals) }}</span>
-        </span>
+        <PlayerStats :player="p" drunk />
       </li>
     </ul>
 
-    <h2 class="title title-sm">{{ t.constellation(star.name) }}</h2>
-    <p class="note">{{ t.positive }}{{ star.positive.text }}</p>
-    <p class="note">{{ t.negative }}{{ star.negative.text }}</p>
-
-    <template v-if="role">
-      <h2 class="title title-sm">{{ t.myRole }}</h2>
-      <p class="note">{{ t.named(role.talent.name, role.talent.text) }}</p>
-      <p class="note">
-        {{ t.named(role.skill.name, role.skill.text) }}
-        <span class="text-muted block text-sm">
-          {{ me.skillUsedThisLap ? t.skillUsed : t.skillReady }}
+    <h2 class="title title-sm mt-3">{{ t.lookupTitle }}</h2>
+    <div>
+      <CodexMenu />
+      <p class="row justify-between">
+        {{ t.decksLeft }}
+        <span class="text-soft text-sm">
+          {{ t.decks(game.deckCounts.item, game.deckCounts.minor, game.deckCounts.major) }}
         </span>
       </p>
-    </template>
-    <CodexMenu />
-
-    <h2 class="title title-sm">{{ t.log }}</h2>
-    <LogList :public-log="publicLog" :private-log="privateLog" />
-
-    <p class="text-muted text-center text-sm">
-      {{ t.decks(game.deckCounts.item, game.deckCounts.minor, game.deckCounts.major) }}
-    </p>
+      <details class="fold">
+        <summary class="row cursor-pointer justify-between">
+          {{ t.constellation }}
+          <span class="text-soft flex items-center gap-1.5 text-sm">
+            {{ star.name }}<AppIcon name="next" :size="18" />
+          </span>
+        </summary>
+        <p class="note my-2">{{ t.positive }}{{ star.positive.text }}</p>
+        <p class="note my-2">{{ t.negative }}{{ star.negative.text }}</p>
+      </details>
+      <!-- 紀錄預設展開：最常看的就是剛才發生了什麼 -->
+      <details class="fold" open>
+        <summary class="row cursor-pointer justify-between">
+          <span class="flex-none">{{ t.log }}</span>
+          <span class="text-soft flex min-w-0 items-center gap-1.5 text-sm">
+            <span v-if="latest" class="truncate">{{ t.latest(latest) }}</span>
+            <AppIcon name="next" :size="18" />
+          </span>
+        </summary>
+        <LogList :public-log="publicLog" :private-log="privateLog" />
+      </details>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.fold[open] > summary svg {
+  rotate: 90deg;
+}
+</style>

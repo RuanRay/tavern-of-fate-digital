@@ -19,10 +19,10 @@ async function resume() {
 
 <template>
   <dialog ref="dialog" class="sheet" :aria-label="t.paused" @cancel.prevent @close="open">
-    <h2 class="text-warn text-center text-2xl font-bold">{{ t.paused }}</h2>
+    <h2 class="title">{{ t.paused }}</h2>
     <p class="text-muted text-center">{{ t.pausedHint }}</p>
     <template v-if="isHost">
-      <button class="btn-gem" @click="resume">{{ t.resume }}</button>
+      <button class="btn-gem self-center" @click="resume">{{ t.resume }}</button>
       <p v-if="error" role="alert" class="text-danger text-center">{{ error }}</p>
       <HostTakeover :players="players" :my-id="myId" />
     </template>

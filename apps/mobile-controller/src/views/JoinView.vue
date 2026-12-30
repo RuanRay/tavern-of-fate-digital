@@ -6,6 +6,8 @@ import { mobileStrings as t } from '@tavern/ui-tokens';
 import { cancelJoin, net, profile, requestJoin, send } from '../connection.ts';
 import LinkProfile from './LinkProfile.vue';
 import RecordsPanel from './RecordsPanel.vue';
+import AppIcon from './AppIcon.vue';
+import StepBars from './StepBars.vue';
 import SheetPanel from './SheetPanel.vue';
 
 const PIN = 4;
@@ -107,6 +109,7 @@ async function submit() {
     <h2 class="title">
       {{ takeover ? t.takeoverTitle : running ? t.midgameTitle : t.joinTitle }}
     </h2>
+    <StepBars v-if="!takeover && !running" :at="1" :of="2" />
     <p v-if="net.notice" class="text-warn text-center">{{ net.notice }}</p>
     <section v-if="ask" class="bg-stage/60 flex flex-col gap-2 p-4 text-center">
       <p>{{ t.linkAsk }}</p>
@@ -130,7 +133,7 @@ async function submit() {
           <span
             v-for="i in f.len"
             :key="i"
-            class="field text-2xl"
+            class="field text-[28px] font-bold"
             :class="{ 'field-next': i === form[f.key].length + 1 }"
           >
             <span v-if="f.key === 'seatPin' && form.seatPin[i - 1]" class="pin-dot" />
@@ -161,7 +164,9 @@ async function submit() {
         {{ takeover ? t.takeoverSubmit : running ? t.midgameSubmit : t.join }}
       </button>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
-      <p v-else-if="missing" class="text-warn">{{ missing }}</p>
+      <p v-else-if="missing" class="text-warn flex items-center gap-1.5">
+        <AppIcon name="lock" :size="16" />{{ missing }}
+      </p>
       <button v-if="net.hasProfile" type="button" class="btn" @click="records = true">
         {{ t.myRecords }}
       </button>

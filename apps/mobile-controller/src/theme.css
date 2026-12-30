@@ -1,0 +1,19 @@
+@theme {
+  /* 與 @tavern/ui-tokens 的 colors 同步（規格書 §11.6） */
+  --color-stage: #06090d;
+  --color-panel: #262f38;
+  --color-parchment: #f3ebd6;
+  --color-gold: #c8a252;
+  --color-focus: #f2d279;
+  --color-ready: #7fa07a;
+  --color-crystal: #86aecf;
+  --color-danger: #db7e73;
+  /* 手機示意圖的次要文字、提醒與分隔線 */
+  --color-muted: #a3adb8;
+  --color-soft: #c9d1d9;
+  --color-warn: #e8c07a;
+  --color-line: #3a4652;
+  --color-rule: #1f2830;
+  --color-ghost: #7fbfae;
+  --color-proxy: #a98bc4;
+}

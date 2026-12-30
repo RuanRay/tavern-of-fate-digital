@@ -100,4 +100,5 @@ export const strings = {
 export { screenLayout, screenFontSize } from './layout.ts';
 export { screenStrings } from './strings/screen.ts';
 export { mobileStrings } from './strings/mobile.ts';
+export { TILE_TEXTS } from './strings/tiles.ts';
 export * from './art.ts';

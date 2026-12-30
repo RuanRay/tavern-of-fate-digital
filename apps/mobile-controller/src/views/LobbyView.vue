@@ -9,6 +9,7 @@ import AudioMenu from './AudioMenu.vue';
 import DataMenu from './DataMenu.vue';
 import HostSettings from './HostSettings.vue';
 import PickRole from './PickRole.vue';
+import StepBars from './StepBars.vue';
 
 const MAX_SEATS = 6;
 const props = defineProps<{ lobby: NonNullable<PublicView['lobby']>; me: PrivateView }>();
@@ -57,6 +58,7 @@ async function start() {
   />
   <main v-else class="page">
     <h2 class="title">{{ t.lobbyTitle }}</h2>
+    <StepBars :at="picking ? 3 : 2" :of="picking ? 3 : 2" />
     <div v-if="mine" class="flex flex-col items-center gap-2 text-center">
       <span class="avatar size-20 text-4xl" aria-hidden="true">{{ initial(mine.nickname) }}</span>
       <strong class="text-xl">{{ mine.nickname }}</strong>
@@ -86,7 +88,9 @@ async function start() {
     <p class="text-soft text-sm leading-6">{{ summary }}</p>
     <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
 
-    <button v-if="me.isHost" class="btn" @click="panel = 'settings'">{{ t.settings }}</button>
+    <button v-if="me.isHost" class="btn-out self-center" @click="panel = 'settings'">
+      {{ t.settings }}
+    </button>
     <p v-if="me.isHost && net.view?.storageWarning" class="text-warn" role="status">
       {{ t.storageWarning[net.view.storageWarning] }}
     </p>

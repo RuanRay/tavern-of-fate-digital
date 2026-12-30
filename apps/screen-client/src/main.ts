@@ -18,6 +18,14 @@ await Promise.all(
   ]),
 ).catch(() => undefined);
 
+// 圖檔不進版控：讀不到清單就代表沒有圖，一張都不嘗試載入
+const hasArt = await fetch('assets/manifest.json')
+  .then((r) => r.json())
+  .then(
+    () => true,
+    () => false,
+  );
+
 // 以 1920×1080 設計，依螢幕等比縮放（規格書 §11.3）
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -26,5 +34,5 @@ new Phaser.Game({
   height: screenLayout.height,
   backgroundColor: colors.stage,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [new ScreenScene(source)],
+  scene: [new ScreenScene(source, hasArt)],
 });

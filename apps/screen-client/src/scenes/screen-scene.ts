@@ -74,13 +74,11 @@ export class ScreenScene extends Phaser.Scene {
   private volumeShown = false;
   private volumeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly source: ViewSource) {
+  constructor(
+    private readonly source: ViewSource,
+    private readonly hasArt: boolean,
+  ) {
     super('screen');
-  }
-
-  /** 圖檔不進版控：清單不在就代表沒有圖，一張都不嘗試載入 */
-  preload(): void {
-    this.load.json('art', 'assets/manifest.json');
   }
 
   /** 載入失敗的圖只試一次，畫面留色塊 */
@@ -88,7 +86,7 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 只載入公開牌的圖（黑市、翻開的牌）。不用載回 null，否則載完時回報有沒有新圖 */
   private loadArt(paths: string[]): Promise<boolean> | null {
-    if (!this.cache.json.exists('art')) return null;
+    if (!this.hasArt) return null;
     const need = paths.filter((p) => !this.textures.exists(p) && !this.artFailed.has(p));
     if (need.length === 0) return null;
     for (const p of need) this.load.image(p, `assets/${p}`);

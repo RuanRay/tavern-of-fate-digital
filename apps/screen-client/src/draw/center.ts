@@ -1,12 +1,6 @@
 /** 中央內庭（§11.3、docs/UI示意 Main）：上黑市 5 張、中星座與正負效果、下月相弧帶。 */
 import type { PublicGameView } from '@tavern/protocol';
-import {
-  artPath,
-  colors,
-  CONSTELLATION_BACK,
-  screenFontSize as F,
-  screenStrings as S,
-} from '@tavern/ui-tokens';
+import { artPath, colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
 import {
   constellationCard,
   courtFrame,
@@ -18,8 +12,9 @@ import {
   type Rect,
 } from '../layout.ts';
 import { constellationText, marketName } from '../present.ts';
+import { drawConstellationCard } from './constellation.ts';
 import { icon } from './icons.ts';
-import { panel, picture, text, type Layer } from './kit.ts';
+import { picture, text, type Layer } from './kit.ts';
 import { baked, fade, frame, gold, trace, type Ctx } from './ornament.ts';
 
 const cx = courtFrame.x + courtFrame.w / 2;
@@ -138,13 +133,7 @@ function drawConstellation(layer: Layer, g: PublicGameView): void {
   const r = constellationCard;
   cardSlot(layer, r);
   const inner = { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 };
-  panel(layer, inner, colors.cardBottom);
-  picture(layer, CONSTELLATION_BACK, inner);
-  text(layer, r.x + r.w / 2, r.y + 116, now.name, {
-    size: F.body,
-    color: colors.focusGold,
-    origin: [0.5, 0.5],
-  });
+  drawConstellationCard(layer, inner, now.name);
   const right = r.x - 20;
   const mid = r.y + r.h / 2;
   text(layer, right, mid - 34, S.constellation, {

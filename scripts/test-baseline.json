@@ -1,14 +1,16 @@
 {
   "說明": "各套件測試數下限。只能往上調；往下調需人類核准（本檔受保護）。新增測試後請把數字調高。",
   "minimum": {
-    "apps/game-server": 119,
-    "apps/mobile-controller": 10,
-    "apps/screen-client": 6,
-    "e2e/tests": 78,
+    "apps/desktop": 5,
+    "apps/game-server": 132,
+    "apps/mobile-controller": 13,
+    "apps/screen-client": 16,
+    "e2e/tests": 103,
     "packages/catalog": 13,
     "packages/game-rules": 65,
     "packages/protocol": 5,
     "packages/ui-tokens": 6,
+    "tools/asset-pipeline": 3,
     "tools/catalog-import": 1,
     "tools/fixtures-gen": 4,
     "tools/simulator": 4

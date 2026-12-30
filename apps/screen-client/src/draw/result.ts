@@ -18,13 +18,13 @@ const TABLE = { x: 96, right: 1226, head: 354, top: 379, row: 77, winRow: 97 };
 const COL = [96, 190, 645, 795, 945, 1095, 1225];
 const RECORD = { x: 1320, right: 1820, title: 347, top: 377, row: 57 };
 
-export function drawResult(layer: Layer, g: PublicGameView, theme: Theme): void {
+export function drawResult(layer: Layer, g: PublicGameView, theme: Theme, saved: boolean): void {
   const r = g.result;
   if (!r) return;
   backdrop(layer);
   drawWinner(layer, g, r);
   drawScores(layer, g, r);
-  drawRecord(layer, g, r, theme);
+  drawRecord(layer, g, r, theme, saved);
 }
 
 const nickname = (g: PublicGameView, id: string) =>
@@ -188,7 +188,13 @@ function closing(g: PublicGameView, r: GameResult): string {
   return lowest ? S.readEnding(lowest.nickname) : '';
 }
 
-function drawRecord(layer: Layer, g: PublicGameView, r: GameResult, theme: Theme): void {
+function drawRecord(
+  layer: Layer,
+  g: PublicGameView,
+  r: GameResult,
+  theme: Theme,
+  saved: boolean,
+): void {
   heading(layer, (RECORD.x + RECORD.right) / 2, RECORD.title, S.recordTitle, F.label);
   const values = recordValues(g, r, theme);
   values.forEach((value, i) => {
@@ -209,7 +215,11 @@ function drawRecord(layer: Layer, g: PublicGameView, r: GameResult, theme: Theme
       .lineBetween(RECORD.x, bottom, RECORD.right, bottom);
   });
   let y = RECORD.top + values.length * RECORD.row + 28;
-  for (const note of [closing(g, r), r.stats.partial ? S.recordPartial : '']) {
+  for (const note of [
+    closing(g, r),
+    saved ? S.recordsSaved : '',
+    r.stats.partial ? S.recordPartial : '',
+  ]) {
     if (!note) continue;
     text(layer, RECORD.x, y, note, { size: F.body, color: colors.goldMuted });
     y += 36;

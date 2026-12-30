@@ -170,6 +170,7 @@ export function turnInfo(g: PublicGameView): { title: string; sub: string } {
   else if (w.kind === 'DUEL') sub = S.waitDuel;
   else sub = S.waitNone;
   if (g.isFinalRound) sub = `${S.finalRound}・${sub}`;
+  if (g.round) sub = `${S.round(g.round)}・${sub}`;
   return { title: S.turnOf(name(g.turnOwnerId)), sub };
 }
 

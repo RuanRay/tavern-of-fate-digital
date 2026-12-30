@@ -202,15 +202,11 @@ export function createMenu(deps: Deps) {
         });
       }
       if (v.game?.result) {
-        const leave = () => send('C2S_HOST_RETURN_LOBBY', {});
         button(
           layer,
           { x: 542, y: 932, w: 340, h: 84 },
           M.again,
-          () => {
-            home = false;
-            leave();
-          },
+          () => send('C2S_HOST_START_GAME', {}),
           {
             kind: 'gem',
             size: F.number,
@@ -218,7 +214,7 @@ export function createMenu(deps: Deps) {
         );
         button(layer, { x: 910, y: 942, w: 280, h: 64 }, M.toTitle, () => {
           home = true;
-          leave();
+          send('C2S_HOST_RETURN_LOBBY', {});
         });
         text(layer, 1218, 974, M.hostChooses, {
           size: F.body,

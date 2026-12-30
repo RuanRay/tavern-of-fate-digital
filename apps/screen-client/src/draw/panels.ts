@@ -26,12 +26,19 @@ const PAD = 56;
 const ART = { w: 150, h: 212 };
 
 /** 置中的面板；高度取 20 的倍數，底圖才不會每次都重畫 */
-function center(w: number, h: number): Rect {
+export function center(w: number, h: number): Rect {
   const tall = Math.ceil(h / 20) * 20;
   return { x: CX - w / 2, y: CY - tall / 2, w, h: tall };
 }
 
-function face(layer: Layer, p: PlayerPublic, x: number, y: number, size: number, ring?: string) {
+export function face(
+  layer: Layer,
+  p: PlayerPublic,
+  x: number,
+  y: number,
+  size: number,
+  ring?: string,
+) {
   const role = roleColor(p.roleId);
   const img = avatar(layer, p.roleId ? avatarArt(p.roleId) : null, {
     x,
@@ -110,7 +117,7 @@ export function drawBanner(
   effect: Effect & { type: 'banner' },
   game: PublicGameView,
 ): void {
-  if (effect.duel) return drawDuel(layer, game, effect.duel);
+  if (effect.duel) return void drawDuel(layer, game, effect.duel);
   const who = game.players.find((p) => p.id === effect.who);
   const art = effect.art && layer.scene.textures.exists(effect.art) ? effect.art : null;
   const showGem = effect.gem !== undefined;
@@ -180,14 +187,26 @@ type DuelInfo = Pick<DuelPublicState, 'attackerId' | 'defenderId'> & {
   state?: DuelPublicState;
 };
 
+/** 經過的時間，例如 04:32 */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+
 /** 對決：雙方頭像、小遊戲卡、各自的回報狀態；有人斷線時改成等待重連 */
-export function drawDuel(layer: Layer, game: PublicGameView, d: DuelInfo): void {
+export function drawDuel(
+  layer: Layer,
+  game: PublicGameView,
+  d: DuelInfo,
+  now?: () => number,
+): (() => void) | undefined {
   const find = (id: string) => game.players.find((p) => p.id === id);
   const [a, b] = [find(d.attackerId), find(d.defenderId)];
-  if (!a || !b) return;
+  if (!a || !b) return undefined;
   scrim(layer, 0.45);
   const lost = d.state && [a, b].find((p) => !p.connected && !p.bot);
-  if (lost) return drawWaitingBack(layer, lost);
+  if (lost) return drawWaitingBack(layer, lost, now);
 
   const r = center(1200, 560);
   plaque(layer, r);
@@ -222,6 +241,7 @@ export function drawDuel(layer: Layer, game: PublicGameView, d: DuelInfo): void 
     color: colors.goldMuted,
     origin: [0.5, 0.5],
   });
+  return undefined;
 }
 
 /** 回報狀態：兩端尖的細框 */
@@ -269,7 +289,11 @@ function minigameCard(layer: Layer, cy: number, d: DuelInfo): void {
 }
 
 /** 對決當事人斷線（§10.4：斷線不判負） */
-function drawWaitingBack(layer: Layer, p: PlayerPublic): void {
+function drawWaitingBack(
+  layer: Layer,
+  p: PlayerPublic,
+  now?: () => number,
+): (() => void) | undefined {
   const r = center(800, 420);
   plaque(layer, r);
   heading(layer, CX, r.y + 76, S.duelReconnect, F.name);
@@ -283,6 +307,12 @@ function drawWaitingBack(layer: Layer, p: PlayerPublic): void {
     color: colors.goldMuted,
     origin: [0.5, 0.5],
   });
+  const since = p.offlineSince;
+  if (since === undefined || !now) return undefined;
+  const waited = say(r.y + 262, '', F.body, colors.focusGold);
+  const update = () => void waited.setText(S.waited(clock(now() - since)));
+  update();
+  return update;
 }
 
 /** 房主提前結束的 10 秒倒數（§13.8）。回傳更新函式，由場景定時呼叫 */

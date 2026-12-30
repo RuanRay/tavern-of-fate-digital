@@ -13,6 +13,7 @@ import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 import { tag } from './button.ts';
 import { baked, bracket, fade, heading, pips, plaque, scrim, shards } from './ornament.ts';
+import { clock } from './panels.ts';
 import { paintWheel, wheel } from './wheel.ts';
 import type { Rect } from '../layout.ts';
 
@@ -138,7 +139,12 @@ export function drawNotices(layer: Layer, lines: string[]): void {
 }
 
 /** 暫停覆蓋層，回傳更新時長的函式；「繼續遊戲」按鈕由 menu 畫在面板下半部 */
-export function drawPaused(layer: Layer, since: number | null, now: () => number): () => void {
+export function drawPaused(
+  layer: Layer,
+  since: number | null,
+  by: string | undefined,
+  now: () => number,
+): () => void {
   scrim(layer, 0.7);
   const box = L.pausePanel;
   const cx = L.width / 2;
@@ -150,19 +156,17 @@ export function drawPaused(layer: Layer, since: number | null, now: () => number
       color: colors.goldMuted,
       origin: [0.5, 0.5],
     });
-  const clock = text(layer, cx, box.y + 176, '', {
+  if (by) say(136, S.pausedBy(by));
+  const time = text(layer, cx, box.y + 186, '', {
     size: 64,
     number: true,
     color: colors.focusGold,
     origin: [0.5, 0.5],
   });
-  if (since !== null) say(232, S.pausedFor);
-  say(278, S.pausedNote);
+  if (since !== null) say(240, S.pausedFor);
+  say(282, S.pausedNote);
   const update = () => {
-    if (since === null) return;
-    const seconds = Math.max(0, Math.floor((now() - since) / 1000));
-    const two = (n: number) => String(n).padStart(2, '0');
-    clock.setText(`${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`);
+    if (since !== null) time.setText(clock(now() - since));
   };
   update();
   return update;

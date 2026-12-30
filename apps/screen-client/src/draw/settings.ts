@@ -6,7 +6,7 @@ import {
   screenStrings as S,
 } from '@tavern/ui-tokens';
 import type { Rect } from '../layout.ts';
-import { button } from './button.ts';
+import { button, trapKeys } from './button.ts';
 import { graphics, hex, text, type Layer } from './kit.ts';
 import { heading, pips, plaque, scrim } from './ornament.ts';
 
@@ -37,6 +37,7 @@ export interface SettingsPanel {
 export function drawSettingsPanel(layer: Layer, p: SettingsPanel): void {
   scrim(layer, 0.78);
   // 擋住底下的按鈕
+  trapKeys();
   layer.add(layer.scene.add.zone(0, 0, L.width, L.height).setOrigin(0, 0).setInteractive());
   const body = (p.rows.length + 1) * ROW + (p.note ? 72 : 0);
   const h = 136 + body + 152;

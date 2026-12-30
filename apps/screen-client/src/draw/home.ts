@@ -12,7 +12,7 @@ import { bracket, flourish, gold, rule } from './ornament.ts';
 import { orbits, wheel } from './wheel.ts';
 
 /** 首頁右欄：左緣、文字選單與寶石按鈕的起點 */
-export const HOME = { x: 1140, menuY: 484, gemY: 672 } as const;
+export const HOME = { x: 1140, menuY: 426, step: 74 } as const;
 
 /** 左邊命運之輪，右邊書名與細線 */
 export function drawTitle(layer: Layer): void {
@@ -20,21 +20,22 @@ export function drawTitle(layer: Layer): void {
   orbits(layer, cx, cy);
   wheel(layer, cx, cy, 640);
   const { x } = HOME;
-  text(layer, x + 4, 226, S.menu.tagline, { size: F.label, color: colors.muted }).setLetterSpacing(
+  text(layer, x + 4, 210, S.menu.tagline, { size: F.label, color: colors.muted }).setLetterSpacing(
     12,
   );
-  const title = text(layer, x, 272, strings.gameTitle, { size: F.pin, bold: true });
+  const title = text(layer, x, 236, strings.gameTitle, { size: F.pin, bold: true });
   title.setLetterSpacing(14);
   title.setFill(gold(title.context, 0, 0, title.width, title.height));
-  rule(layer, x, 446, 600);
+  rule(layer, x, 391, 600);
 }
 
 type Save = NonNullable<PublicView['lobby']>['resumable'][number];
 /** 寶石按鈕下方的存檔時間與玩家 */
 export function drawSaveInfo(layer: Layer, save: Save, y: number): void {
   const time = new Intl.DateTimeFormat('zh-TW', {
-    month: 'numeric',
-    day: 'numeric',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -46,6 +47,26 @@ export function drawSaveInfo(layer: Layer, save: Save, y: number): void {
     size: F.body,
     color: colors.muted,
     wrap: 640,
+  });
+}
+
+/** 首頁左下角的按鍵說明 */
+export function drawKeyHints(layer: Layer): void {
+  let x = L.safe + 24;
+  for (const [key, use] of S.menu.keys) {
+    const y = L.height - L.safe - 40;
+    const k = text(layer, x, y, key, { size: F.body });
+    const u = text(layer, x + k.width + 10, y, use, { size: F.body, color: colors.muted });
+    x += k.width + u.width + 42;
+  }
+}
+
+/** 右下角的曲名 */
+export function drawTrack(layer: Layer, name: string): void {
+  text(layer, L.width - L.safe - 24, L.height - L.safe - 40, S.menu.track(name), {
+    size: F.body,
+    color: colors.muted,
+    origin: [1, 0],
   });
 }
 

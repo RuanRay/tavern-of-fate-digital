@@ -3,11 +3,13 @@ import qrcode from 'qrcode-generator';
 import { ROLE_BY_ID } from '@tavern/catalog';
 import type { LobbySeat, PublicView } from '@tavern/protocol';
 import {
+  avatarArt,
   colors,
   screenFontSize as F,
   screenLayout as L,
   screenStrings as S,
 } from '@tavern/ui-tokens';
+import { avatar, roleColor } from './icons.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 
 const MAX_SEATS = 6;
@@ -28,28 +30,33 @@ export function drawLobby(layer: Layer, view: PublicView): void {
   const hr = view.houseRules;
   const rows: [string, string][] = [
     [S.rowPlayers, S.playerCount(lobby.seats.length, MAX_SEATS)],
+    [S.rowRules, S.rules(hr.roleMode === 'PICK', hr.decisionTimeoutSec)],
     [S.rowDrink, S.penaltyTheme[hr.penaltyTheme] ?? ''],
-    [S.rowRoleMode, hr.roleMode === 'PICK' ? S.roleModePick : S.roleModeRandom],
-    [S.rowTimeout, S.timeoutSec(hr.decisionTimeoutSec)],
+    [S.rowMinigame, S.minigameHow],
   ];
   rows.forEach(([k, v], i) => {
-    const y = 520 + i * 64;
+    const y = 500 + i * 53;
     text(layer, x, y, k, { size: F.label, color: colors.stainedGold });
     text(layer, x + 140, y, v, { size: F.label });
     graphics(layer)
       .lineStyle(1, hex(colors.bronze), 1)
-      .lineBetween(x, y + 48, L.width - L.safe - 24, y + 48);
+      .lineBetween(x, y + 45, L.width - L.safe - 24, y + 45);
   });
-  text(layer, x, 800, lobby.canStart ? S.startHint : (lobby.startBlockReason ?? ''), {
-    size: F.label,
-    color: lobby.canStart ? colors.focusGold : colors.parchment,
-    wrap: 700,
+  text(layer, x + 404, 791, lobby.canStart ? S.startHint : (lobby.startBlockReason ?? ''), {
+    size: F.body,
+    color: lobby.canStart ? colors.muted : colors.parchment,
+    origin: [0, 0.5],
+    wrap: 310,
   });
   if (lobby.resumable.length > 0)
-    text(layer, x, 860, S.resumeBanner, { size: F.label, color: colors.reviving, wrap: 700 });
+    text(layer, x + 284, 890, S.resumeBanner, {
+      size: F.body,
+      color: colors.reviving,
+      wrap: 420,
+    });
   if (view.storageWarning)
-    text(layer, x, 920, S.storageWarning[view.storageWarning], {
-      size: F.label,
+    text(layer, x, 956, S.storageWarning[view.storageWarning], {
+      size: F.body,
       color: colors.dyingText,
       wrap: 700,
     });
@@ -89,33 +96,42 @@ function drawSeats(layer: Layer, seats: LobbySeat[]): void {
     const x = ox + Math.cos(a) * radius;
     const y = oy + Math.sin(a) * radius;
     const seat = seats.find((s) => s.seatIndex === i);
-    gr.fillStyle(hex(seat ? colors.panel : colors.stage), 1).fillCircle(x, y - 20, 52);
-    gr.lineStyle(seat ? 3 : 1, hex(seat ? colors.stainedGold : colors.offline), 1).strokeCircle(
-      x,
-      y - 20,
-      52,
-    );
-    text(layer, x, y - 20, String(i + 1), {
-      size: F.name,
-      number: true,
-      color: seat ? colors.parchment : colors.offline,
-      origin: [0.5, 0.5],
-    });
+    const role = seat?.pickedRole ?? null;
+    if (seat)
+      avatar(layer, role && avatarArt(role), {
+        x,
+        y: y - 20,
+        size: 120,
+        ring: role ? roleColor(role).fill : colors.stainedGold,
+        fill: role ? roleColor(role).fill : colors.panel,
+      });
+    else {
+      gr.fillStyle(hex(colors.stage), 1).fillCircle(x, y - 20, 60);
+      gr.lineStyle(1, hex(colors.offline), 1).strokeCircle(x, y - 20, 60);
+    }
+    // 還沒選角色（隨機分配時整個大廳都是）就寫座號
+    if (!role)
+      text(layer, x, y - 20, String(i + 1), {
+        size: F.name,
+        number: true,
+        color: seat ? colors.parchment : colors.offline,
+        origin: [0.5, 0.5],
+      });
     if (!seat) {
-      text(layer, x, y + 40, S.waitingSeat, {
+      text(layer, x, y + 48, S.waitingSeat, {
         size: F.body,
         color: colors.offline,
         origin: [0.5, 0],
       });
       continue;
     }
-    text(layer, x, y + 36, seat.nickname, { size: F.label, bold: true, origin: [0.5, 0] });
+    text(layer, x, y + 44, seat.nickname, { size: F.label, bold: true, origin: [0.5, 0] });
     const sub = [
       S.seatNo(i + 1),
       ...(seat.pickedRole ? [ROLE_BY_ID[seat.pickedRole].name] : []),
       ...(seat.isHost ? [S.host] : []),
     ].join('・');
-    text(layer, x, y + 72, sub, {
+    text(layer, x, y + 80, sub, {
       size: F.body,
       color: seat.connected ? colors.stainedGold : colors.offline,
       origin: [0.5, 0],
@@ -123,9 +139,9 @@ function drawSeats(layer: Layer, seats: LobbySeat[]): void {
   }
 }
 
-/** QR Code：白底黑格，邊緣留 4 格靜區 */
+/** QR Code：羊皮紙底黑格，邊緣留 4 格靜區 */
 function drawQr(layer: Layer, url: string, x: number, y: number, size: number): void {
-  panel(layer, { x, y, w: size, h: size }, colors.white);
+  panel(layer, { x, y, w: size, h: size }, colors.parchment);
   if (!url) return;
   const qr = qrcode(0, 'M');
   qr.addData(url);

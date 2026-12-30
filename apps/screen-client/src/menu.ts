@@ -17,8 +17,17 @@ import {
   screenStrings as S,
 } from '@tavern/ui-tokens';
 import type { CameraPrefs } from './camera/prefs.ts';
-import { button } from './draw/button.ts';
-import { drawLobbyDecor, drawSaveInfo, drawTitle, HOME } from './draw/home.ts';
+import manifest from './assets/audio/audio-manifest.json';
+import { musicFor } from './audio/cues.ts';
+import { button, pressKey } from './draw/button.ts';
+import {
+  drawKeyHints,
+  drawLobbyDecor,
+  drawSaveInfo,
+  drawTitle,
+  drawTrack,
+  HOME,
+} from './draw/home.ts';
 import { text, type Layer } from './draw/kit.ts';
 import { backdrop } from './draw/ornament.ts';
 import { drawSettingsPanel, type SettingRow } from './draw/settings.ts';
@@ -29,6 +38,8 @@ const RULES = HouseRulesConfigSchema.shape;
 const TIMEOUTS = [20, 30, 45] as const;
 
 const next = <T>(all: readonly T[], now: T): T => all[(all.indexOf(now) + 1) % all.length] ?? now;
+/** 現在這個階段播的曲名 */
+const trackName = (v: PublicView) => manifest.music.find((m) => m.id === musicFor(v))?.name ?? '';
 const pregame = (v: PublicView) => v.phase === 'LOBBY' || v.phase === 'RESUME_LOBBY';
 
 interface Deps {
@@ -57,13 +68,18 @@ export function createMenu(deps: Deps) {
     change();
     deps.rerender();
   };
+  const quit = () => {
+    window.close();
+    // 桌面版會直接關掉；瀏覽器不讓網頁關閉使用者自己開的分頁，還在就請人動手
+    setTimeout(() => deps.warn(M.quitByHand), 300);
+  };
   const openSettings = go(() => (settings = true));
 
   function drawHome(layer: Layer, v: PublicView): void {
     drawTitle(layer);
     const saved = v.phase === 'RESUME_LOBBY';
-    const { x, menuY, gemY } = HOME;
-    const row = (i: number) => ({ x, y: menuY + i * 76, w: 560, h: 68 });
+    const { x, menuY, step } = HOME;
+    const row = (i: number) => ({ x, y: menuY + i * step, w: 560, h: 68 });
     const newGame = go(() => {
       // 有未完成的存檔時要按兩次
       if (saved && !confirmNew) return void (confirmNew = true);
@@ -72,7 +88,14 @@ export function createMenu(deps: Deps) {
       confirmNew = false;
     });
     // 寶石按鈕固定在最下面：有存檔是接續，沒有就是開新局
-    const gem = { x, y: saved ? gemY : gemY - 76, w: 440, h: 104 };
+    const first = saved ? 1 : 0;
+    const gem = { x, y: menuY + (first + 2) * step + 36, w: 440, h: 104 };
+    if (saved) {
+      const label = confirmNew ? M.confirmNew : M.newGame;
+      button(layer, row(0), label, newGame, { kind: 'text', lit: confirmNew });
+    }
+    button(layer, row(first), M.settings, openSettings, { kind: 'text' });
+    button(layer, row(first + 1), M.quit, quit, { kind: 'text' });
     if (saved) {
       const save = v.lobby?.resumable[0];
       button(
@@ -83,16 +106,16 @@ export function createMenu(deps: Deps) {
         { kind: 'gem', size: F.name, ...(save && { sub: M.savePlayers(save.nicknames.length) }) },
       );
       if (save) drawSaveInfo(layer, save, gem.y + gem.h + 36);
-      const label = confirmNew ? M.confirmNew : M.newGame;
-      button(layer, row(0), label, newGame, { kind: 'text', lit: confirmNew });
     } else button(layer, gem, M.newGame, newGame, { kind: 'gem', size: F.name });
-    button(layer, row(saved ? 1 : 0), M.settings, openSettings, { kind: 'text' });
+    drawKeyHints(layer);
+    drawTrack(layer, trackName(v));
   }
 
   /** 大廳與集結畫面右下角的「返回首頁」與主要動作 */
   function drawActions(layer: Layer, v: PublicView): void {
-    const back = { x: 1120, y: 958, w: 260, h: 72 };
-    const act = { x: 1412, y: 958, w: 408, h: 72 };
+    const lobby = v.phase === 'LOBBY';
+    const back = lobby ? { x: 1120, y: 872, w: 260, h: 60 } : { x: 1120, y: 958, w: 260, h: 72 };
+    const act = lobby ? { x: 1120, y: 743, w: 380, h: 96 } : { x: 1412, y: 958, w: 408, h: 72 };
     button(
       layer,
       back,
@@ -182,12 +205,23 @@ export function createMenu(deps: Deps) {
       if (!deps.socket || !pregame(v)) return false;
       backdrop(layer);
       if (!home) {
-        if (v.phase === 'LOBBY') drawLobbyDecor(layer);
+        if (v.phase === 'LOBBY') {
+          drawLobbyDecor(layer);
+          drawTrack(layer, trackName(v));
+        }
         return false;
       }
       drawHome(layer, v);
       if (settings) drawSettings(layer, v);
       return true;
+    },
+    /** ↑↓ 選、Enter 按、Esc 退一步：關設定、取消確認、從大廳回首頁 */
+    key(key: string): void {
+      if (key !== 'Escape') return pressKey(key);
+      if (settings) settings = false;
+      else if (confirmNew) confirmNew = false;
+      else home = true;
+      deps.rerender();
     },
     /** 蓋在其他畫面上的按鈕與設定面板。fixture 模式沒有伺服器，不畫 */
     overlay(layer: Layer, v: PublicView): void {

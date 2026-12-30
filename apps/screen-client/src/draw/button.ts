@@ -12,6 +12,35 @@ export const drawnButtons: (Rect & { label: string })[] = [];
  * line：六角細線框的次要按鈕；text：標題選單的文字鈕；gear：只有齒輪的小按鈕
  */
 export type ButtonKind = 'gem' | 'blocked' | 'line' | 'text' | 'gear';
+/** 可用鍵盤選的按鈕，順序和畫的順序相同 */
+const keys: { press: () => void; show: (on: boolean) => void }[] = [];
+/** 目前選到第幾個；-1 是還沒用過鍵盤 */
+let at = -1;
+let shown = 0;
+
+/** 重畫前清空 */
+export function resetButtons(): void {
+  drawnButtons.length = 0;
+  keys.length = 0;
+}
+/** 面板蓋上來：鍵盤只選得到之後畫的按鈕 */
+export const trapKeys = () => void (keys.length = 0);
+/** 畫完後亮起原本選到的那顆；按鈕數量變了代表換了畫面，選取歸零 */
+export function restoreFocus(): void {
+  if (keys.length !== shown) at = -1;
+  shown = keys.length;
+  keys[at]?.show(true);
+}
+/** ↑↓ 移動、Enter 按下。大螢幕是 canvas，瀏覽器的 Tab 順序用不上 */
+export function pressKey(key: string): void {
+  const step = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+  if (key === 'Enter') keys[at]?.press();
+  if (!step || keys.length === 0) return;
+  keys[at]?.show(false);
+  at = at < 0 && step < 0 ? keys.length - 1 : (at + step + keys.length) % keys.length;
+  keys[at]?.show(true);
+}
+
 interface ButtonOpts {
   kind?: ButtonKind;
   size?: number;
@@ -174,4 +203,5 @@ export function button(
     .on('pointerout', () => highlight(false));
   layer.add(zone);
   drawnButtons.push({ ...r, label });
+  keys.push({ press: onClick, show: highlight });
 }

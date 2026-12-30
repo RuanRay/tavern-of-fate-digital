@@ -18,7 +18,7 @@ export const screenLayout = {
   /** 公告橫幅：畫面上方置中，出現一段時間後收起 */
   notice: { width: 860, y: 60, ms: 8000, max: 3, reportMs: 2000 },
   /** 暫停面板 */
-  pausePanel: { x: 610, y: 340, w: 700, h: 360 },
+  pausePanel: { x: 610, y: 290, w: 700, h: 440 },
   /** 事件紀錄顯示筆數 */
   logLines: 3,
   /** 事件紀錄顯示多久後淡出 */

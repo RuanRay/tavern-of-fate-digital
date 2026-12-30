@@ -137,17 +137,35 @@ export function drawNotices(layer: Layer, lines: string[]): void {
     .strokeRect(x, y, w, bottom + 8 - y);
 }
 
-/** 暫停覆蓋層；「繼續遊戲」按鈕由 menu 畫在面板下半部 */
-export function drawPaused(layer: Layer): void {
+/** 暫停覆蓋層，回傳更新時長的函式；「繼續遊戲」按鈕由 menu 畫在面板下半部 */
+export function drawPaused(layer: Layer, since: number | null, now: () => number): () => void {
   scrim(layer, 0.7);
   const box = L.pausePanel;
+  const cx = L.width / 2;
   plaque(layer, box);
-  heading(layer, L.width / 2, box.y + 100, S.paused, F.status);
-  text(layer, L.width / 2, box.y + 166, S.pausedNote, {
-    size: F.label,
-    color: colors.muted,
+  heading(layer, cx, box.y + 84, S.paused, F.title);
+  const say = (y: number, value: string) =>
+    text(layer, cx, box.y + y, value, {
+      size: F.body,
+      color: colors.goldMuted,
+      origin: [0.5, 0.5],
+    });
+  const clock = text(layer, cx, box.y + 176, '', {
+    size: 64,
+    number: true,
+    color: colors.focusGold,
     origin: [0.5, 0.5],
   });
+  if (since !== null) say(232, S.pausedFor);
+  say(278, S.pausedNote);
+  const update = () => {
+    if (since === null) return;
+    const seconds = Math.max(0, Math.floor((now() - since) / 1000));
+    const two = (n: number) => String(n).padStart(2, '0');
+    clock.setText(`${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`);
+  };
+  update();
+  return update;
 }
 
 /** 存檔恢復集結（§13.1）：各座位連線燈號；有大廳資訊時右側放 QR Code */

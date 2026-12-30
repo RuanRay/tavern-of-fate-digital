@@ -4,7 +4,8 @@ import { ART_BACK, colors, screenFontSize as F, screenStrings as S } from '@tave
 import type { Effect, Tone } from '../effects.ts';
 import { cardRects, innerCourt, tileCenter } from '../layout.ts';
 import { cardModels } from '../present.ts';
-import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
+import { panel, picture, text, type Layer } from './kit.ts';
+import { baked } from './ornament.ts';
 import { drawBanner } from './panels.ts';
 import { drawToken } from './token.ts';
 
@@ -63,13 +64,23 @@ function cardBack(card: Layer, w: number, h: number, path: string = ART_BACK.tar
   const r = { x: -w / 2, y: -h / 2, w, h };
   panel(card, r, colors.panel, colors.stainedGold, 4);
   if (picture(card, path, r)) return;
-  const g = graphics(card).lineStyle(3, hex(colors.stainedGold), 1);
   const radius = w / 3;
-  g.strokeCircle(0, 0, radius).strokeCircle(0, 0, radius / 3);
-  for (let i = 0; i < 8; i++) {
-    const a = (Math.PI / 4) * i;
-    g.lineBetween(0, 0, Math.cos(a) * radius, Math.sin(a) * radius);
-  }
+  baked(card, `card-back-${w}x${h}`, r, (c) => {
+    c.translate(w / 2, h / 2);
+    c.beginPath();
+    for (const size of [radius, radius / 3]) {
+      c.moveTo(size, 0);
+      c.arc(0, 0, size, 0, Math.PI * 2);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      c.moveTo(0, 0);
+      c.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    }
+    c.strokeStyle = colors.stainedGold;
+    c.lineWidth = 3;
+    c.stroke();
+  });
 }
 
 /** 牌面：牌名、牌圖（逆位倒過來）、效果。沒有圖檔時只排文字，置中 */

@@ -3,7 +3,8 @@ import type { PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { avatarArt, colors, screenFontSize as F } from '@tavern/ui-tokens';
 import { tileRect } from '../layout.ts';
 import { avatar, icon, roleColor } from './icons.ts';
-import { graphics, hex, text, type Layer } from './kit.ts';
+import { text, type Layer } from './kit.ts';
+import { dot } from './ornament.ts';
 
 /** 演出中移動過的棋子：格號是新位置，null 代表正在走（由演出層畫） */
 export type Moved = ReadonlyMap<string, number | null>;
@@ -24,11 +25,11 @@ export function drawToken(
   // 擠在同一格時座號會蓋掉臉：有頭像就只靠臉與角色色外框辨認
   if (o.crowded && p.roleId && layer.scene.textures.exists(avatarArt(p.roleId))) return;
   const [bx, by] = [o.x + o.size / 2 - 9, o.y + o.size / 2 - 9];
-  graphics(layer)
-    .fillStyle(hex(p.isGhost ? colors.ghost : role.fill), 1)
-    .fillCircle(bx, by, 15)
-    .lineStyle(2, hex(colors.stainedGold), 1)
-    .strokeCircle(bx, by, 15);
+  dot(layer, bx, by, 15, {
+    fill: p.isGhost ? colors.ghost : role.fill,
+    line: colors.stainedGold,
+    width: 2,
+  });
   text(layer, bx, by, String(p.seatIndex + 1), {
     size: F.number,
     number: true,
@@ -38,11 +39,7 @@ export function drawToken(
   });
   if (!p.relic) return;
   const [kx, ky] = [o.x - o.size / 2 + 6, o.y - o.size / 2 + 7];
-  graphics(layer)
-    .fillStyle(hex(colors.ink), 1)
-    .fillCircle(kx, ky, 12)
-    .lineStyle(1, hex(colors.focusGold), 1)
-    .strokeCircle(kx, ky, 12);
+  dot(layer, kx, ky, 12, { fill: colors.ink, line: colors.focusGold });
   icon(layer, 'crown', { x: kx - 8, y: ky - 8, size: 16, color: colors.focusGold });
 }
 

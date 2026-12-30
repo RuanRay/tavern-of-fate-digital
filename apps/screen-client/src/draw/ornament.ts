@@ -281,19 +281,42 @@ export function heading(
   flourish(layer, cx, cy, t.width / 2);
 }
 
+/** 圓點或菱形，(x, y) 是中心。畫布沒有多重取樣，曲線與斜線都要走貼圖才不會有鋸齒 */
+export function dot(
+  layer: Layer,
+  x: number,
+  y: number,
+  r: number,
+  o: { fill?: string; line?: string; width?: number; diamond?: boolean },
+) {
+  const { fill = '', line = '', width = 1, diamond: square = false } = o;
+  const m = Math.ceil(r + width);
+  const box = { x: x - m, y: y - m, w: m * 2, h: m * 2 };
+  return baked(layer, `dot-${r}-${fill}-${line}-${width}-${square}`, box, (c) => {
+    if (square) trace(c, diamond(m, m, r));
+    else {
+      c.beginPath();
+      c.arc(m, m, r, 0, Math.PI * 2);
+    }
+    c.fillStyle = fill;
+    if (fill) c.fill();
+    c.strokeStyle = line;
+    c.lineWidth = width;
+    if (line) c.stroke();
+  });
+}
+
 /** 一排小菱形，lit 決定哪幾顆亮（音量格、目前選項的位置） */
 export function pips(
   layer: Layer,
   p: { x: number; y: number; gap: number; size: number; count: number },
   lit: (i: number) => boolean,
 ): void {
-  const g = graphics(layer);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.x + i * p.gap;
-    g.fillStyle(hex(lit(i) ? colors.focusGold : colors.goldLine), lit(i) ? 1 : 0.4)
-      .fillTriangle(x - p.size, p.y, x, p.y - p.size, x + p.size, p.y)
-      .fillTriangle(x - p.size, p.y, x, p.y + p.size, x + p.size, p.y);
-  }
+  for (let i = 0; i < p.count; i++)
+    dot(layer, p.x + i * p.gap, p.y, p.size, {
+      fill: lit(i) ? colors.focusGold : fade(colors.goldLine, 0.4),
+      diamond: true,
+    });
 }
 
 /** 由左往右淡出的細線 */

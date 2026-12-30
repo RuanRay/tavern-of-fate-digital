@@ -2,7 +2,7 @@
 import { colors, screenFontSize as F } from '@tavern/ui-tokens';
 import type { Rect } from '../layout.ts';
 import { graphics, hex, text, type Layer } from './kit.ts';
-import { baked, fade, gold, trace, type Ctx } from './ornament.ts';
+import { baked, dot, fade, gold, trace, type Ctx } from './ornament.ts';
 
 /** 本次繪製的按鈕（端對端測試依此點擊；Phaser 畫在 canvas 上，查不到元素） */
 export const drawnButtons: (Rect & { label: string })[] = [];
@@ -169,16 +169,19 @@ export const tag = (layer: Layer, r: Rect) =>
 
 /** 標題選單的文字鈕：◆—— 文字，滑鼠移上時線變長、字轉亮金 */
 function entry(layer: Layer, r: Rect, label: string, o: ButtonOpts) {
-  const mark = graphics(layer);
+  const line = graphics(layer);
   const cy = r.y + r.h / 2;
+  const [idle, over] = [colors.stainedGold, colors.focusGold].map((fill) =>
+    dot(layer, r.x + 6, cy, 6, { fill, diamond: true }),
+  );
   const t = text(layer, r.x, cy, label, { size: o.size ?? F.name, origin: [0, 0.5] });
   const show = (on: boolean) => {
     const dash = on ? 44 : 26;
-    mark
+    idle?.setVisible(!on);
+    over?.setVisible(on);
+    line
       .clear()
       .fillStyle(hex(on ? colors.focusGold : colors.stainedGold), 1)
-      .fillTriangle(r.x, cy, r.x + 6, cy - 6, r.x + 12, cy)
-      .fillTriangle(r.x, cy, r.x + 6, cy + 6, r.x + 12, cy)
       .fillRect(r.x + 28, cy - 1, dash, 2);
     t.setX(r.x + 28 + dash + 18).setColor(on ? colors.focusGold : colors.parchment);
   };

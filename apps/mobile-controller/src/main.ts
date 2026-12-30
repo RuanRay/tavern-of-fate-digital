@@ -5,6 +5,8 @@ import '@fontsource/cinzel/400.css';
 import '@fontsource/cinzel/700.css';
 import { createApp } from 'vue';
 import App from './App.vue';
+import { installSound } from './sound.ts';
 import './style.css';
 
+installSound();
 createApp(App).mount('#app');

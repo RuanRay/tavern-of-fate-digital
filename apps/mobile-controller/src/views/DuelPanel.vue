@@ -51,7 +51,7 @@ async function act<E extends C2SEventName>(event: E, payload: C2SPayload<E>) {
 </script>
 
 <template>
-  <section v-if="duel && (side || verdict)" class="note mt-2 flex flex-col gap-3">
+  <section v-if="duel && (side || verdict)" class="note mt-2 flex flex-col gap-3" data-sound>
     <template v-if="side">
       <h2 class="text-focus text-xl font-bold">{{ duel.minigameTitle || t.duelPicking }}</h2>
       <p v-if="duel.minigameRules" class="leading-7">{{ duel.minigameRules }}</p>

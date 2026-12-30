@@ -6,6 +6,7 @@ import { mobileStrings as t } from '@tavern/ui-tokens';
 import CardArt from './CardArt.vue';
 import HoldButton from './HoldButton.vue';
 import PeekButton from './PeekButton.vue';
+import { audible } from '../sound-cues.ts';
 import type { Proxy } from './proxy.ts';
 
 const props = defineProps<{
@@ -122,6 +123,7 @@ function describe(o: DecisionOption): string {
   <dialog
     ref="dialog"
     class="decision"
+    :data-sound="audible(decision, !!proxy) || undefined"
     :class="{ 'is-proxy': proxy }"
     :aria-label="t.decisionTitle(decision.kind)"
     @cancel.prevent

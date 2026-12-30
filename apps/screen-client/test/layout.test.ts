@@ -9,9 +9,8 @@ import {
   moonBox,
   moonDots,
   overlaps,
-  paintedMarket,
-  paintedMoonBox,
-  constellationPlate,
+  constellationCard,
+  marketSlots,
   tileCell,
   tileRect,
 } from '../src/layout.ts';
@@ -112,6 +111,17 @@ describe('P2-14 大螢幕版面', () => {
     expect(tagsFor(player({ hp: 3 }), false)).toEqual([]);
   });
 
+  it('結盟標籤寫出對象座號；魂火滿 7 寫即將復活', () => {
+    const g = structuredClone(base);
+    const [a, b] = g.players;
+    if (!a || !b) throw new Error('fixture 玩家不足');
+    a.statuses = [{ id: 'ALLY', label: '結盟', sourcePlayerId: b.id }];
+    Object.assign(b, { isGhost: true, soulFire: 7 });
+    const tags = (id: string) => cardModels(g).find((m) => m.id === id)?.tags;
+    expect(tags(a.id)).toContain(`結盟 ${b.seatIndex + 1} 號`);
+    expect(tags(b.id)).toEqual(expect.arrayContaining(['亡魂', '即將復活']));
+  });
+
   it('玩家卡依座位順序，只有行動者標為行動中', () => {
     const models = cardModels(base);
     expect(models.map((m) => m.seatNo)).toEqual([...models.map((m) => m.seatNo)].sort());
@@ -119,17 +129,17 @@ describe('P2-14 大螢幕版面', () => {
   });
 });
 
-describe('有棋盤底圖時的中央內庭', () => {
-  it('黑市、星座底板、月相由上而下排列，互不重疊', () => {
-    const dots = moonDots(12, true);
-    const all = [...paintedMarket, constellationPlate, paintedMoonBox, ...dots];
+describe('中央內庭', () => {
+  it('黑市、星座牌、月相由上而下排列，互不重疊', () => {
+    const dots = moonDots(12);
+    const all = [...marketSlots, constellationCard, moonBox, ...dots];
     for (const r of all) {
       expect(r.x).toBeGreaterThanOrEqual(innerCourt.x);
       expect(r.x + r.w).toBeLessThanOrEqual(innerCourt.x + innerCourt.w);
       expect(r.y + r.h).toBeLessThanOrEqual(innerCourt.y + innerCourt.h);
     }
-    for (const r of [...paintedMarket, paintedMoonBox, ...dots])
-      expect(overlaps(r, constellationPlate)).toBe(false);
-    for (const d of dots) expect(overlaps(d, paintedMoonBox)).toBe(false);
+    for (const r of [...marketSlots, moonBox, ...dots])
+      expect(overlaps(r, constellationCard)).toBe(false);
+    for (const d of dots) expect(overlaps(d, moonBox)).toBe(false);
   });
 });

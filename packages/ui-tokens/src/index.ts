@@ -48,6 +48,24 @@ export const colors = {
   goldDeep: '#8a5a12',
   goldLine: '#8a6a2a',
   muted: '#a3adb8',
+  /** 主畫面（docs/UI示意 Main）：卡片底、次要金字、羊皮紙上的綠字、藍字與一般格名 */
+  cardTop: '#1e2730',
+  cardBottom: '#12181f',
+  goldMuted: '#b3a17c',
+  parchmentDeep: '#e6d3a8',
+  uprightText: '#3f6b3c',
+  priceText: '#2f4f6f',
+  plainText: '#5e4c36',
+} as const;
+
+/** 角色代表色（UI 規範第 2 節）：座號、頭像框、擁有者標記；text 是底上用字 */
+export const roleColors = {
+  TEMPLAR: { fill: '#9fb2c6', text: colors.ink },
+  RANGER: { fill: '#8fa14b', text: colors.ink },
+  PRIEST: { fill: '#ede6d6', text: colors.ink },
+  BARD: { fill: '#e07b39', text: colors.ink },
+  MERCHANT: { fill: '#8a5a44', text: colors.white },
+  GAMBLER: { fill: '#4a6fb5', text: colors.white },
 } as const;
 
 /** 命運之輪的彩繪玻璃：四街區色的深淺各一 */

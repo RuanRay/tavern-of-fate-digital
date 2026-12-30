@@ -1,5 +1,5 @@
-/** 環狀棋盤：28 格、酒館擁有者、陷阱、棋子與行動者所在格（§11.3）。素材未到前以色塊佔位。 */
-import { BOARD_INDEX } from '@tavern/catalog';
+/** 環狀棋盤：28 格、酒館價格或擁有者、陷阱、行動者所在格與棋子（§11.3、docs/UI示意 Main）。 */
+import { BOARD_INDEX, type Tile } from '@tavern/catalog';
 import type { PublicGameView } from '@tavern/protocol';
 import {
   BOARD_ART,
@@ -9,8 +9,10 @@ import {
   screenStrings as S,
   tileArt,
 } from '@tavern/ui-tokens';
-import { boardArtRect, innerCourt, tileRect } from '../layout.ts';
+import { boardArtRect, tileRect, type Rect } from '../layout.ts';
+import { icon, roleColor } from './icons.ts';
 import { glow, graphics, hex, panel, picture, text, type Layer } from './kit.ts';
+import { drawTokens, type Moved } from './token.ts';
 
 export const DISTRICT_COLOR: Record<string, string> = {
   CUPS_ST: colors.streetCups,
@@ -18,101 +20,79 @@ export const DISTRICT_COLOR: Record<string, string> = {
   PENTACLES_ST: colors.streetCoins,
   WANDS_ST: colors.streetWands,
 };
-const BLESS = new Set(['TEMPLE', 'MONASTERY', 'START']);
-const DANGER = new Set(['TRIAL', 'DRUNK_ALLEY', 'GRAVEYARD']);
-
-/** 演出中移動過的棋子：格號是新位置，null 代表正在走（由演出層畫） */
-export type Moved = ReadonlyMap<string, number | null>;
+const NAME_COLOR: Partial<Record<Tile['type'], string>> = {
+  START: colors.blessText,
+  TEMPLE: colors.blessText,
+  MONASTERY: colors.blessText,
+  GUILD: colors.blessText,
+  TRIAL: colors.dangerText,
+  DRUNK_ALLEY: colors.dangerText,
+  GRAVEYARD: colors.dangerText,
+  CASINO: colors.dangerText,
+  BLACK_MARKET: colors.ink,
+};
 
 export function drawBoard(layer: Layer, g: PublicGameView, moved: Moved = new Map()): void {
   const b = L.board;
-  panel(layer, { x: b.x, y: b.y, w: b.size, h: b.size }, colors.parchment, colors.bronze, 4);
-  const painted = drawBackground(layer);
-  const seatOf = (id: string | null) => g.players.find((p) => p.id === id)?.seatIndex;
+  const painted = !!picture(layer, BOARD_ART, boardArtRect);
+  if (!painted)
+    panel(layer, { x: b.x, y: b.y, w: b.size, h: b.size }, colors.parchment, colors.bronze, 4);
 
   for (const tile of BOARD_INDEX.tiles) {
     const r = tileRect(tile.id);
     // 有底圖時格框畫在底圖上，不再另外鋪色
     if (!painted) panel(layer, r, colors.parchment, colors.bronze, 2);
-    picture(layer, tileArt(tile.type, tile.name), {
-      x: r.x + 12,
-      y: r.y + 38,
-      w: r.w - 24,
-      h: r.h - 44,
-    });
-    if (tile.type === 'TAVERN') {
-      const band = { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: 36 };
-      panel(layer, band, DISTRICT_COLOR[tile.district] ?? colors.panel);
-      text(layer, r.x + r.w / 2, band.y + 4, tile.name, {
-        size: F.body,
-        color: colors.white,
-        origin: [0.5, 0],
+    picture(layer, tileArt(tile.type, tile.name), { x: r.x + 11, y: r.y + 6, w: 90, h: 75 });
+    if (tile.type === 'TAVERN') drawTavern(layer, g, tile, r);
+    else
+      text(layer, r.x + r.w / 2, r.y + 91, tile.name, {
+        // 五個字的格名縮一級才放得下
+        size: tile.name.length > 4 ? F.body : F.label,
+        bold: true,
+        color: NAME_COLOR[tile.type] ?? colors.plainText,
+        origin: [0.5, 0.5],
       });
-      const owner = seatOf(g.taverns.find((t) => t.tileId === tile.id)?.ownerId ?? null);
-      if (owner !== undefined) {
-        // 插圖上的字墊一塊底，才看得清楚
-        if (painted)
-          panel(layer, { x: r.x + 8, y: r.y + 40, w: r.w - 16, h: 36 }, colors.parchment);
-        text(layer, r.x + r.w / 2, r.y + 42, S.owner(owner + 1), {
-          size: F.number,
-          number: true,
-          color: colors.ink,
-          origin: [0.5, 0],
-        });
-      }
-    } else {
-      const color = BLESS.has(tile.type)
-        ? colors.blessText
-        : DANGER.has(tile.type)
-          ? colors.dangerText
-          : colors.ink;
-      text(layer, r.x + r.w / 2, r.y + 8, tile.name, { size: F.body, color, origin: [0.5, 0] });
-    }
     if (g.traps.includes(tile.id))
-      text(layer, r.x + 8, r.y + r.h - 32, S.trap, { size: F.body, color: colors.dangerText });
+      text(layer, r.x + 8, r.y + 4, S.trap, { size: F.body, color: colors.dangerText });
   }
 
   const owner = g.players.find((p) => p.id === g.turnOwnerId);
-  if (owner && !g.result) glow(layer, tileRect(owner.tileId));
+  if (owner && !g.result) {
+    const r = tileRect(owner.tileId);
+    glow(layer, { x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8 });
+  }
   drawTokens(layer, g, moved);
 }
 
-/**
- * 棋盤底圖。圖上的格圈在原圖 700 單位中佔 25～678，放大到剛好對齊 8×8 的格子；
- * 中央內庭蓋一層半透明底色，讓圖上的裝飾框不干擾黑市與月相
- */
-function drawBackground(layer: Layer): boolean {
-  if (!picture(layer, BOARD_ART, boardArtRect)) return false;
-  graphics(layer)
-    .fillStyle(hex(colors.parchment), 0.82)
-    .fillRect(innerCourt.x, innerCourt.y, innerCourt.w, innerCourt.h);
-  return true;
-}
-
-/** 棋子：座號圓片；同格多人時排成兩列 */
-function drawTokens(layer: Layer, g: PublicGameView, moved: Moved): void {
-  const byTile = new Map<number, number[]>();
-  for (const p of [...g.players].sort((a, b) => a.seatIndex - b.seatIndex)) {
-    const tile = moved.has(p.id) ? moved.get(p.id) : p.tileId;
-    if (tile !== null && tile !== undefined)
-      byTile.set(tile, [...(byTile.get(tile) ?? []), p.seatIndex]);
-  }
-  const gr = graphics(layer);
-  for (const [tileId, seats] of byTile) {
-    const r = tileRect(tileId);
-    seats.forEach((seat, i) => {
-      const cx = r.x + 20 + (i % 3) * 40;
-      const cy = r.y + r.h - 24 - Math.floor(i / 3) * 40;
-      const p = g.players.find((x) => x.seatIndex === seat);
-      gr.fillStyle(hex(p?.isGhost ? colors.ghost : colors.panel), 1).fillCircle(cx, cy, 19);
-      gr.lineStyle(2, hex(colors.stainedGold), 1).strokeCircle(cx, cy, 19);
-      text(layer, cx, cy, String(seat + 1), {
-        size: F.number,
-        number: true,
-        bold: true,
-        color: p?.isGhost ? colors.ink : colors.white,
-        origin: [0.5, 0.5],
-      });
+/** 無主的酒館寫價格（街區色），有主的寫座號與擁有者顏色 */
+function drawTavern(
+  layer: Layer,
+  g: PublicGameView,
+  tile: Extract<Tile, { type: 'TAVERN' }>,
+  r: Rect,
+): void {
+  const ownerId = g.taverns.find((t) => t.tileId === tile.id)?.ownerId;
+  const owner = g.players.find((p) => p.id === ownerId);
+  const [cx, y] = [r.x + r.w / 2, r.y + 91];
+  const t = text(layer, cx + 12, y, owner ? S.owner(owner.seatIndex + 1) : String(tile.price), {
+    size: F.number,
+    number: true,
+    bold: true,
+    color: owner ? colors.ink : (DISTRICT_COLOR[tile.district] ?? colors.ink),
+    origin: [0.5, 0.5],
+  });
+  const left = cx - t.width / 2 - 6;
+  if (owner)
+    graphics(layer)
+      .fillStyle(hex(colors.ink), 1)
+      .fillCircle(left, y, 9)
+      .fillStyle(hex(roleColor(owner.roleId).fill), 1)
+      .fillCircle(left, y, 7);
+  else
+    icon(layer, 'crystal', {
+      x: left - 12,
+      y: y - 10,
+      size: 20,
+      color: DISTRICT_COLOR[tile.district] ?? colors.ink,
     });
-  }
 }

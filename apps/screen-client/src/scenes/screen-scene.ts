@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
 import { createSound, type Sound } from '../audio/player.ts';
+import { VIEWPORT } from '../camera/framing.ts';
 import { createOperator } from '../camera/operator.ts';
 import { drawAudio } from '../draw/audio.ts';
 import { drawnButtons } from '../draw/button.ts';
@@ -16,6 +17,7 @@ import { drawnGlows, drawnTexts, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import {
   drawFooter,
+  drawTableBack,
   drawNotices,
   drawPaused,
   drawResume,
@@ -326,6 +328,10 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 對局中的主畫面：棋盤、玩家卡、紀錄與回合資訊 */
   private drawTable(v: PublicView, g: PublicGameView): void {
+    // 背景鋪兩份：棋盤底下一份跟著鏡頭走，兩側玩家卡底下一份不動
+    drawTableBack(this.board);
+    drawTableBack(this.layer, { x: 0, w: VIEWPORT.x });
+    drawTableBack(this.layer, { x: VIEWPORT.x + VIEWPORT.w, w: VIEWPORT.x });
     drawBoard(this.board, g, this.moved);
     drawCenter(this.board, g);
     const models = cardModels(g);

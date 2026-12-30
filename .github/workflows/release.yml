@@ -1,0 +1,42 @@
+# 打包 Windows 與 macOS 安裝檔（任務 P4-02）。目前不簽章；卡牌美術不進版控，CI 產出的安裝檔顯示色塊
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 建置兩個前端
+        run: pnpm build
+      - name: 打包安裝檔
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm --filter @tavern/desktop dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.os }}
+          path: |
+            apps/desktop/dist/installer/*.exe
+            apps/desktop/dist/installer/*.dmg
+          if-no-files-found: error
+          retention-days: 14

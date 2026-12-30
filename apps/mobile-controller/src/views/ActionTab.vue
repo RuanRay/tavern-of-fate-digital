@@ -160,7 +160,7 @@ async function act(action: PlayerAction) {
 
     <button
       v-if="usableItems[0]"
-      class="note thumb border-focus relative flex w-full items-center gap-3 text-left"
+      class="note thumb border-focus relative flex min-h-11 w-full items-center gap-3 text-left"
       :aria-label="t.usableItems(usableNames)"
       @click="emit('hand')"
     >

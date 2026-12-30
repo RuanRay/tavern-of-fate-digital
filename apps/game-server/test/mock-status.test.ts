@@ -97,11 +97,15 @@ describe('與引擎一致', () => {
       if (req?.kind !== 'BLACK_MARKET_BUY') return;
       const { blackMarket } = toPublicGameView(prev, { seats: {}, hostId: 'a', now: 0 });
       const hand = toPrivateGamePart(prev, pid).items.length;
-      const buy = withPrices(prev, req, blackMarket, hand).options.find(
-        (o) => o.id === action.optionIds[0],
-      )?.buy;
+      const shown = withPrices(prev, req, blackMarket, hand);
+      for (const x of shown.excluded ?? []) {
+        expect(blackMarket.map((m) => m.id)).toContain(x.id);
+        expect(req.options.map((o) => o.id)).not.toContain(x.id);
+      }
+      const buy = shown.options.find((o) => o.id === action.optionIds[0])?.buy;
       if (!buy) return expect(action.optionIds[0]).toBe('NONE');
       expect(buy.price + buy.crystalsLeft).toBe(prev.players[pid]?.crystals);
+      if (buy.basePrice !== undefined) expect(buy.basePrice).toBeGreaterThan(buy.price);
       if (buy.price > 0)
         expect(events).toContainEqual(
           expect.objectContaining({ t: 'STAT', stat: 'CRYSTALS', to: buy.crystalsLeft }),

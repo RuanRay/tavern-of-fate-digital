@@ -100,42 +100,54 @@ export function duelStakes(s: GameState): string | null {
 
 const HAND_LIMIT = 4;
 
-/** 黑市的每個選項補上售價、定價、買後剩餘。售價以引擎試買一次取得，不另外寫一份價格規則 */
+/** 黑市的每個選項補上售價、買後剩餘，買不了的列出原因。售價以引擎試買一次取得，不另外寫一份價格規則 */
 export function withPrices(
   s: GameState,
   req: DecisionRequest,
   market: MarketSlot[],
   hand: number,
 ): DecisionRequest {
-  const free = s.pending?.kind === 'DECISION' && String(s.pending.frame['mode']).startsWith('FREE');
-  if (req.kind !== 'BLACK_MARKET_BUY') return req;
+  if (req.kind !== 'BLACK_MARKET_BUY' || s.pending?.kind !== 'DECISION') return req;
   const pid = req.responderPlayerId;
   const now = s.players[pid]?.crystals ?? 0;
-  return {
-    ...req,
-    options: req.options.map((o) => {
-      const slot = market.find((m) => m.id === o.id);
-      if (!slot) return o;
-      const events = free
-        ? []
-        : applyAction(s, {
-            type: 'DECIDE',
-            playerId: pid,
-            decisionId: req.decisionId,
-            optionIds: [o.id],
-          }).events;
-      // 第一筆晶石變動就是付款，之後的可能是接著走到別格的效果
-      const paid = events.find(
-        (e) => e.t === 'STAT' && e.playerId === pid && e.stat === 'CRYSTALS',
-      );
-      const crystalsLeft = paid?.t === 'STAT' ? paid.to : now;
-      const discard = slot.kind === 'ITEM' ? Math.max(0, hand + 1 - HAND_LIMIT) : 0;
-      return {
-        ...o,
-        buy: { price: now - crystalsLeft, basePrice: slot.price, crystalsLeft, discard },
-      };
-    }),
+  // 免費拿的模式沒有付款，也不列出拿不了的
+  const free = String(s.pending.frame['mode']).startsWith('FREE');
+  const buyOf = (slot: MarketSlot) => {
+    const events = free
+      ? []
+      : applyAction(s, {
+          type: 'DECIDE',
+          playerId: pid,
+          decisionId: req.decisionId,
+          optionIds: [slot.id],
+        }).events;
+    // 第一筆晶石變動就是付款，之後的可能是接著走到別格的效果
+    const paid = events.find((e) => e.t === 'STAT' && e.playerId === pid && e.stat === 'CRYSTALS');
+    const crystalsLeft = paid?.t === 'STAT' ? paid.to : now;
+    const price = now - crystalsLeft;
+    return {
+      price,
+      ...(price < slot.price ? { basePrice: slot.price } : {}),
+      crystalsLeft,
+      discard: slot.kind === 'ITEM' ? Math.max(0, hand + 1 - HAND_LIMIT) : 0,
+    };
   };
+  const options = req.options.map((o) => {
+    const slot = market.find((m) => m.id === o.id);
+    return slot ? { ...o, buy: buyOf(slot) } : o;
+  });
+  const hasRelic = Object.values(s.zones).some(
+    (z) => z.zone === 'RELIC_HELD' && z.playerId === pid,
+  );
+  const excluded = free
+    ? []
+    : market
+        .filter((m) => !req.options.some((o) => o.id === m.id))
+        .map((m) => ({
+          id: m.id,
+          reason: m.kind === 'RELIC' && hasRelic ? '已持有聖物' : '晶石不足',
+        }));
+  return { ...req, options, ...(excluded.length > 0 ? { excluded } : {}) };
 }
 
 const setups = new Map<number, NonNullable<NonNullable<PublicView['lobby']>['setup']>>();

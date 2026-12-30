@@ -8,7 +8,7 @@ import {
 import type { Rect } from '../layout.ts';
 import { DRUNK_MAX, SOUL_REVIVE, type CardModel } from '../present.ts';
 import { DISTRICT_COLOR } from './board.ts';
-import { glow, graphics, hex, panel, text, type Layer } from './kit.ts';
+import { glow, graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
 const PAD = L.card.padding;
 
@@ -56,6 +56,9 @@ export function drawCard(layer: Layer, c: CardModel, r: Rect): void {
       color: colors.offline,
       origin: [1, 0],
     });
+
+  // 頭像放在右側空位；狀態標籤疊在它上面
+  if (c.avatar) picture(card, c.avatar, { x: r.x + r.w - PAD - 80, y: r.y + 56, w: 80, h: 80 });
 
   // 狀態標籤帶（最多 3 個＋N）
   let tx = r.x + PAD;

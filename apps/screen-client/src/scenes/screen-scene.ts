@@ -3,9 +3,13 @@
  * 每次收到 S2C_VIEW 就整個重畫；播放演出腳本時先保留舊畫面，播完再畫最新投影（§11.4）。只讀公開投影。
  */
 import Phaser from 'phaser';
+import { BOARD_INDEX } from '@tavern/catalog';
 import {
   ART_BACK,
   artPath,
+  avatarArt,
+  BOARD_ART,
+  tileArt,
   colors,
   screenFontSize as F,
   screenLayout as L,
@@ -42,6 +46,15 @@ declare global {
   }
 }
 
+/** 主畫面用得到的圖，全部是公開資訊 */
+const publicArt = (g: PublicGameView): string[] => [
+  ...Object.values(ART_BACK),
+  BOARD_ART,
+  ...BOARD_INDEX.tiles.map((t) => tileArt(t.type, t.name)),
+  ...g.players.flatMap((p) => (p.roleId ? [avatarArt(p.roleId)] : [])),
+  ...g.blackMarket.map((m) => artPath(m.templateId)),
+];
+
 export class ScreenScene extends Phaser.Scene {
   private layer!: Layer;
   private fx!: Layer;
@@ -61,12 +74,11 @@ export class ScreenScene extends Phaser.Scene {
   private volumeShown = false;
   private volumeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly source: ViewSource) {
+  constructor(
+    private readonly source: ViewSource,
+    private readonly hasArt: boolean,
+  ) {
     super('screen');
-  }
-
-  preload(): void {
-    for (const path of Object.values(ART_BACK)) this.load.image(path, `assets/${path}`);
   }
 
   /** 載入失敗的圖只試一次，畫面留色塊 */
@@ -74,6 +86,7 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 只載入公開牌的圖（黑市、翻開的牌）。不用載回 null，否則載完時回報有沒有新圖 */
   private loadArt(paths: string[]): Promise<boolean> | null {
+    if (!this.hasArt) return null;
     const need = paths.filter((p) => !this.textures.exists(p) && !this.artFailed.has(p));
     if (need.length === 0) return null;
     for (const p of need) this.load.image(p, `assets/${p}`);
@@ -195,7 +208,8 @@ export class ScreenScene extends Phaser.Scene {
       this.moved.set(effect.playerId, null);
       this.render();
     }
-    if (effect.type === 'flip') await this.loadArt([effect.art]);
+    if (effect.type === 'flip' || effect.type === 'banner')
+      await this.loadArt(effect.art ? [effect.art] : []);
     // 截圖時翻牌直接停在牌面
     for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
       const left = deadline - performance.now();
@@ -297,7 +311,7 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
     else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
     else if (v.game) this.drawTable(v, v.game);
-    const loading = this.loadArt(v.game?.blackMarket.map((m) => artPath(m.templateId)) ?? []);
+    const loading = this.loadArt(v.game ? publicArt(v.game) : []);
     void loading?.then((added) => {
       // 一張都沒載到（沒有圖檔）就不必重畫
       if (added) this.render();

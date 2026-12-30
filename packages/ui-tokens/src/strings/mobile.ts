@@ -91,7 +91,10 @@ export const mobileStrings = {
   botStop: '回來了：取消代行',
   mute: '靜音',
   unmute: '取消靜音',
-  resumeWaiting: '有上次未完成的遊戲，等房主決定是否接續',
+  resumeWaiting: '有上次未完成的遊戲，等大螢幕按下接續',
+  reclaimTitle: '找回你的座位',
+  reclaimSeat: (n: number, name: string) => `${n} 號・${name}`,
+  reclaimSubmit: '回到座位',
   gameRunning: '遊戲已經開始，請看大螢幕',
   screenOffline: '大螢幕離線',
   storageWarning: {

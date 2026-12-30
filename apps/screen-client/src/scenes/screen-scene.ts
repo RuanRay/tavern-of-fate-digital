@@ -3,13 +3,7 @@
  * 每次收到 S2C_VIEW 就整個重畫；播放演出腳本時先保留舊畫面，播完再畫最新投影（§11.4）。只讀公開投影。
  */
 import Phaser from 'phaser';
-import { BOARD_INDEX } from '@tavern/catalog';
 import {
-  ART_BACK,
-  artPath,
-  avatarArt,
-  BOARD_ART,
-  tileArt,
   colors,
   screenFontSize as F,
   screenLayout as L,
@@ -17,6 +11,7 @@ import {
   strings,
 } from '@tavern/ui-tokens';
 import { drawAudio } from '../draw/audio.ts';
+import { drawnButtons } from '../draw/button.ts';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
@@ -27,8 +22,9 @@ import { drawLobby } from '../draw/lobby.ts';
 import { drawFooter, drawNotices, drawPaused, drawResume } from '../draw/overlays.ts';
 import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
-import { cardModels } from '../present.ts';
+import { cardModels, publicArt } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
+import { createMenu } from '../menu.ts';
 import {
   DEFAULT_AUDIO,
   type AudioSettings,
@@ -43,17 +39,9 @@ declare global {
     /** fixture 模式：最近一次繪製的文字清單（A2 字級斷言） */
     __tavernTexts?: typeof drawnTexts;
     __tavernGlows?: typeof drawnGlows;
+    __tavernButtons?: typeof drawnButtons;
   }
 }
-
-/** 主畫面用得到的圖，全部是公開資訊 */
-const publicArt = (g: PublicGameView): string[] => [
-  ...Object.values(ART_BACK),
-  BOARD_ART,
-  ...BOARD_INDEX.tiles.map((t) => tileArt(t.type, t.name)),
-  ...g.players.flatMap((p) => (p.roleId ? [avatarArt(p.roleId)] : [])),
-  ...g.blackMarket.map((m) => artPath(m.templateId)),
-];
 
 export class ScreenScene extends Phaser.Scene {
   private layer!: Layer;
@@ -81,6 +69,8 @@ export class ScreenScene extends Phaser.Scene {
     super('screen');
   }
 
+  private menu!: ReturnType<typeof createMenu>;
+
   /** 載入失敗的圖只試一次，畫面留色塊 */
   private readonly artFailed = new Set<string>();
 
@@ -102,6 +92,12 @@ export class ScreenScene extends Phaser.Scene {
   create(): void {
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
+    this.menu = createMenu({
+      socket: this.source.socket,
+      audio: () => this.audio,
+      rerender: () => this.render(),
+      warn: (message) => this.showBanner([message], L.notice.ms),
+    });
     this.listenScripts();
     this.listenAudio();
     this.render();
@@ -301,13 +297,17 @@ export class ScreenScene extends Phaser.Scene {
     this.layer.removeAll(true);
     drawnTexts.length = 0;
     drawnGlows.length = 0;
+    drawnButtons.length = 0;
     const msg = this.shown;
     if (!msg) {
       this.renderWaiting();
       return;
     }
     const v = msg.publicView;
-    if (v.phase === 'LOBBY') drawLobby(this.layer, v);
+    const atHome = this.menu.home(this.layer, v);
+    if (atHome) {
+      // 首頁不畫大廳，但版本與 phase 照樣標記
+    } else if (v.phase === 'LOBBY') drawLobby(this.layer, v);
     else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
     else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
     else if (v.game) this.drawTable(v, v.game);
@@ -318,6 +318,7 @@ export class ScreenScene extends Phaser.Scene {
       else document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     });
     if (v.paused) drawPaused(this.layer);
+    if (!atHome) this.menu.overlay(this.layer, v);
     drawNotices(this.layer, this.banner);
     if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);
     // 供端對端測試判斷畫面已更新到哪一版（Phaser 畫在 canvas 上，無法讀文字）
@@ -326,6 +327,7 @@ export class ScreenScene extends Phaser.Scene {
     if (!loading) document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     window.__tavernTexts = [...drawnTexts];
     window.__tavernGlows = [...drawnGlows];
+    window.__tavernButtons = [...drawnButtons];
     this.pulse(this.layer);
   }
 

@@ -3,6 +3,7 @@
  * 純函式，不依賴 Phaser。
  */
 import {
+  BOARD_INDEX,
   CONSTELLATION_BY_ID,
   ITEM_BY_ID,
   MAJOR_BY_ID,
@@ -10,7 +11,15 @@ import {
   ROLE_BY_ID,
 } from '@tavern/catalog';
 import type { MarketSlot, PlayerPublic, PublicGameView } from '@tavern/protocol';
-import { avatarArt, screenLayout, screenStrings as S } from '@tavern/ui-tokens';
+import {
+  ART_BACK,
+  artPath,
+  avatarArt,
+  BOARD_ART,
+  screenLayout,
+  screenStrings as S,
+  tileArt,
+} from '@tavern/ui-tokens';
 
 /** 顯示門檻（§11.3）：活人生命 ≤ 2 紅色；亡魂魂火 ≥ 7 即將復活；醉意 5 脈衝 */
 export const HP_LOW = 2;
@@ -133,3 +142,12 @@ export function turnInfo(g: PublicGameView): { title: string; sub: string } {
   if (g.isFinalRound) sub = `${S.finalRound}・${sub}`;
   return { title: S.turnOf(name(g.turnOwnerId)), sub };
 }
+
+/** 主畫面用得到的圖，全部是公開資訊 */
+export const publicArt = (g: PublicGameView): string[] => [
+  ...Object.values(ART_BACK),
+  BOARD_ART,
+  ...BOARD_INDEX.tiles.map((t) => tileArt(t.type, t.name)),
+  ...g.players.flatMap((p) => (p.roleId ? [avatarArt(p.roleId)] : [])),
+  ...g.blackMarket.map((m) => artPath(m.templateId)),
+];

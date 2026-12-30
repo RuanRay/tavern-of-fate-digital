@@ -12,3 +12,6 @@ e2e/playwright-report/
 
 # Claude Code 個人設定
 .claude/settings.local.json
+
+# 本機執行產生的存檔與戰績
+apps/*/data/

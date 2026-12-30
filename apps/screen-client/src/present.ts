@@ -10,7 +10,7 @@ import {
   ROLE_BY_ID,
 } from '@tavern/catalog';
 import type { MarketSlot, PlayerPublic, PublicGameView } from '@tavern/protocol';
-import { screenLayout, screenStrings as S } from '@tavern/ui-tokens';
+import { avatarArt, screenLayout, screenStrings as S } from '@tavern/ui-tokens';
 
 /** 顯示門檻（§11.3）：活人生命 ≤ 2 紅色；亡魂魂火 ≥ 7 即將復活；醉意 5 脈衝 */
 export const HP_LOW = 2;
@@ -22,6 +22,8 @@ export interface CardModel {
   seatNo: number;
   nickname: string;
   roleName: string;
+  /** 頭像圖的路徑；還沒分配角色時為 null */
+  avatar: string | null;
   active: boolean;
   offline: boolean;
   bot: boolean;
@@ -73,6 +75,7 @@ export function cardModel(p: PlayerPublic, g: PublicGameView): CardModel {
     seatNo: p.seatIndex + 1,
     nickname: p.nickname,
     roleName: p.roleId ? ROLE_BY_ID[p.roleId].name : '',
+    avatar: p.roleId ? avatarArt(p.roleId) : null,
     active,
     offline: !p.connected,
     bot: p.bot,

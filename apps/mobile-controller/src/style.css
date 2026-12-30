@@ -65,7 +65,7 @@ body {
     @apply bg-parchment size-6 rounded-full;
   }
   .avatar {
-    @apply border-gold text-focus flex flex-none items-center justify-center rounded-full border-2;
+    @apply border-gold text-focus relative flex flex-none items-center justify-center rounded-full border-2;
   }
   .row {
     @apply border-panel flex min-h-14 items-center gap-3 border-b py-2;

@@ -12,7 +12,8 @@ import { ART_BACK, artPath, screenStrings as S } from '@tavern/ui-tokens';
 
 export type Tone = 'INFO' | 'GOOD' | 'BAD';
 export type Effect =
-  | { type: 'banner'; title: string; sub: string; tone: Tone; ms: number }
+  /** art：要一起秀出來的公開牌圖 */
+  | { type: 'banner'; title: string; sub: string; tone: Tone; ms: number; art?: string }
   | { type: 'float'; playerId: string; text: string; tone: Tone; ms: number }
   /** ms 是每走一格的時間 */
   | { type: 'walk'; playerId: string; path: number[]; ms: number }
@@ -116,7 +117,8 @@ const EFFECTS: Table = {
     ),
   ITEM_USED: (a, name) => {
     const item = ITEM_BY_ID[a.templateId];
-    return banner(S.itemUsed(name(a.playerId), item?.name ?? ''), item?.text ?? '', 'INFO', LONG);
+    const title = S.itemUsed(name(a.playerId), item?.name ?? '');
+    return { ...banner(title, item?.text ?? '', 'INFO', LONG), art: artPath(a.templateId) };
   },
   TAVERN_OWNER: (a, name) =>
     banner(

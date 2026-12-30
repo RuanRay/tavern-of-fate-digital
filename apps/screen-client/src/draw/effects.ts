@@ -144,7 +144,9 @@ export function drawEffect(
   if (effect.type === 'banner') {
     const lines: [string, number][] = [[effect.title, F.status]];
     if (effect.sub) lines.push([effect.sub, F.number]);
-    box(layer, court.x, court.y, innerCourt.w - PAD, effect.tone, lines);
+    const shown = effect.art && layer.scene.textures.exists(effect.art) ? effect.art : null;
+    if (shown) picture(layer, shown, { x: court.x - 150, y: innerCourt.y, w: 300, h: 420 });
+    box(layer, court.x, court.y + (shown ? 190 : 0), innerCourt.w - PAD, effect.tone, lines);
     return;
   }
   const { r: seat, seatNo } = playerCard(game, effect.playerId);

@@ -5,6 +5,7 @@ import type { LobbySeat, RoleId } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { send } from '../connection.ts';
 import { initial, roleFrame } from '../placeholders.ts';
+import RoleAvatar from './RoleAvatar.vue';
 
 const props = defineProps<{ seats: LobbySeat[]; myId: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -40,6 +41,7 @@ async function pick() {
       >
         <span class="avatar size-14 text-2xl" :style="roleFrame(r.id)" aria-hidden="true">
           {{ initial(r.name) }}
+          <RoleAvatar :role-id="r.id" />
         </span>
         <span class="text-base">{{ r.name }}</span>
         <span v-if="takenBy(r.id)" class="break-all">{{ t.taken(takenBy(r.id) ?? '') }}</span>

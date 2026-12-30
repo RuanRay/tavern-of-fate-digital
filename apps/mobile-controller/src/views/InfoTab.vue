@@ -4,6 +4,7 @@ import { CONSTELLATION_BY_ID, RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import type { LogEntry, PlayerPublic, PublicGameView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { initial, roleFrame } from '../placeholders.ts';
+import RoleAvatar from './RoleAvatar.vue';
 import CodexMenu from './CodexMenu.vue';
 import LogList from './LogList.vue';
 
@@ -42,6 +43,7 @@ const tags = (p: PlayerPublic) =>
           aria-hidden="true"
         >
           {{ initial(ROLE_BY_ID[p.roleId].name) }}
+          <RoleAvatar :role-id="p.roleId" />
         </span>
         <span class="min-w-0 flex-1 break-words">
           {{ t.seatName(p.seatIndex + 1, p.nickname) }}

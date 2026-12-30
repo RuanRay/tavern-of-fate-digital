@@ -5,6 +5,7 @@ import type { PlayerPublic, PrivateView, PublicGameView, PublicView } from '@tav
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial, roleFrame } from '../placeholders.ts';
+import RoleAvatar from './RoleAvatar.vue';
 import ActionTab from './ActionTab.vue';
 import BugReport from './BugReport.vue';
 import AudioMenu from './AudioMenu.vue';
@@ -73,6 +74,7 @@ async function answer(requestId: string, accept: boolean) {
         aria-hidden="true"
       >
         {{ initial(ROLE_BY_ID[player.roleId].name) }}
+        <RoleAvatar :role-id="player.roleId" />
       </span>
       <div class="min-w-0 flex-1">
         <h1 class="text-xl break-words">{{ player.nickname }}</h1>

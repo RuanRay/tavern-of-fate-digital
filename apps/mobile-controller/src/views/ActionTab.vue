@@ -5,6 +5,7 @@ import type { PlayerAction, PrivateView, PublicGameView, PublicView } from '@tav
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
 import { initial, roleFrame } from '../placeholders.ts';
+import RoleAvatar from './RoleAvatar.vue';
 import HoldButton from './HoldButton.vue';
 
 const props = defineProps<{ view: PublicView; game: PublicGameView; me: PrivateView }>();
@@ -79,6 +80,7 @@ async function act(action: PlayerAction) {
       aria-hidden="true"
     >
       {{ initial(ROLE_BY_ID[owner.roleId].name) }}
+      <RoleAvatar :role-id="owner.roleId" />
     </span>
     <p v-if="game.isFinalRound && !over" class="text-warn text-sm">{{ t.finalRound }}</p>
     <h2 class="text-focus text-3xl font-bold break-words">{{ title }}</h2>

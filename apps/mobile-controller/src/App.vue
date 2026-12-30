@@ -67,6 +67,11 @@ const answer = (decisionId: string, optionIds: string[]) =>
   send('C2S_DECISION_RESPONSE', { decisionId, choice: { optionIds } });
 
 const error = ref('');
+const told = ref(false);
+async function noAlcohol() {
+  error.value = (await send('C2S_NO_ALCOHOL', {})) ?? '';
+  told.value = !error.value;
+}
 async function goSober() {
   if (!net.view) return;
   const houseRules = { ...net.view.houseRules, penaltyTheme: 'NON_ALCOHOL_PARTY' as const };
@@ -134,6 +139,10 @@ async function goSober() {
         <button v-if="net.me.isHost" class="link" @click="goSober">{{ t.ageSober }}</button>
         <p v-if="error" role="alert" class="text-danger text-sm">{{ error }}</p>
         <button class="btn-gem mt-auto" @click="confirmAdult">{{ t.ageConfirm }}</button>
+        <template v-if="!net.me.isHost && phase === 'LOBBY'">
+          <p v-if="told" role="status" class="text-focus text-sm">{{ t.noAlcoholSent }}</p>
+          <button v-else class="link" @click="noAlcohol">{{ t.noAlcohol }}</button>
+        </template>
       </main>
 
       <p v-else-if="phase === 'RESUME_LOBBY'" class="m-auto">{{ t.resumeWaiting }}</p>
@@ -177,6 +186,7 @@ async function goSober() {
         :paused="net.view.paused"
         :online="net.conn === 'connected'"
         :players="net.view.game?.players ?? []"
+        :stock="net.view.game?.blackMarket ?? []"
         :proxy="proxy"
         :submit="(ids: string[]) => answer(decision?.decisionId ?? '', ids)"
       />

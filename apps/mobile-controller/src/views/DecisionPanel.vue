@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { itemTemplate, MAJOR_BY_ID, MINOR_BY_ID, RELIC_BY_ID } from '@tavern/catalog';
-import type { DecisionOption, DecisionRequest, PlayerPublic } from '@tavern/protocol';
+import type { DecisionOption, DecisionRequest, MarketSlot, PlayerPublic } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import CardArt from './CardArt.vue';
 import HoldButton from './HoldButton.vue';
@@ -21,6 +21,8 @@ const props = defineProps<{
   online: boolean;
   /** 場上玩家的公開資料：選玩家時附頭像與數值 */
   players?: PlayerPublic[];
+  /** 黑市陳列：買不了的商品要從這裡找牌面 */
+  stock?: MarketSlot[];
   /** 替別人決定時是對方的稱呼；替自己決定（含晨星聖杯持有者斷片）時為 null */
   proxy: Proxy | null;
   /** 成功回 null，失敗回原因 */
@@ -131,6 +133,19 @@ const rows = computed(() =>
   list.value.map((o) => ({ o, p: props.players?.find((p) => p.id === o.playerId) })),
 );
 const chosen = computed(() => goods.value.find((o) => picked.value.includes(o.id)));
+/** 買不了的商品變灰，附上伺服器給的原因 */
+const soldOut = computed(() =>
+  market.value
+    ? (props.stock ?? []).flatMap((slot) => {
+        const reason = props.decision.excluded?.find((x) => x.id === slot.id)?.reason;
+        const { name } =
+          slot.kind === 'RELIC'
+            ? RELIC_BY_ID[slot.templateId as keyof typeof RELIC_BY_ID]
+            : itemTemplate(slot.templateId);
+        return reason ? [{ slot, reason, name }] : [];
+      })
+    : [],
+);
 /** 伺服器的選項文字是「牌名（價格）」，拆成兩行 */
 const split = (o: DecisionOption) => o.label.split(/[\uff08\uff09]/);
 
@@ -222,7 +237,25 @@ function describe(o: DecisionOption): string {
           >
             <span class="card-slot mb-1 block"><CardArt :id="o.card?.templateId ?? null" /></span>
             <span class="text-base font-bold">{{ split(o)[0] }}</span>
-            <span class="text-crystal">{{ split(o)[1] }}</span>
+            <span v-if="o.buy" class="text-crystal flex items-center justify-center gap-1">
+              <AppIcon name="gem" :size="14" />{{ o.buy.price }}
+              <s v-if="o.buy.basePrice" class="text-muted ml-1">{{ o.buy.basePrice }}</s>
+            </span>
+            <span v-else class="text-crystal">{{ split(o)[1] }}</span>
+          </button>
+        </li>
+        <li v-for="x in soldOut" :key="x.slot.id">
+          <button
+            class="card opacity-45 grayscale"
+            disabled
+            :aria-label="t.named(x.name, x.reason)"
+          >
+            <span class="card-slot mb-1 block"><CardArt :id="x.slot.templateId" /></span>
+            <span class="text-base font-bold">{{ x.name }}</span>
+            <span class="flex items-center justify-center gap-1">
+              <AppIcon name="gem" :size="14" />{{ x.slot.price }}
+            </span>
+            <span class="text-danger text-sm">{{ x.reason }}</span>
           </button>
         </li>
       </ul>
@@ -230,6 +263,9 @@ function describe(o: DecisionOption): string {
         <b class="text-focus">{{ split(chosen)[0] }}</b><br />{{ describe(chosen) }}
       </p>
       <p v-else class="text-muted text-center text-sm">{{ t.marketHint }}</p>
+      <p v-if="chosen?.buy" class="text-soft">
+        {{ t.buyAfter(chosen.buy.crystalsLeft, chosen.buy.discard) }}
+      </p>
     </template>
 
     <ul v-if="!peekCard && !market" class="flex flex-col gap-2">
@@ -258,7 +294,7 @@ function describe(o: DecisionOption): string {
       </li>
     </ul>
 
-    <template v-if="decision.excluded?.length">
+    <template v-if="decision.excluded?.length && !soldOut.length">
       <h3 class="text-muted text-sm">{{ t.excluded }}</h3>
       <ul class="text-muted text-sm leading-7">
         <li v-for="x in decision.excluded" :key="x.id">{{ x.reason }}</li>
@@ -299,6 +335,9 @@ function describe(o: DecisionOption): string {
         @confirm="send(picked)"
       >
         {{ t.buyHold }}
+        <span v-if="chosen.buy" class="text-sm font-normal">
+          {{ t.buyLine(split(chosen)[0] ?? '', chosen.buy.price) }}
+        </span>
       </HoldButton>
       <template v-else-if="!peekCard && (!single || !decision.options.length)">
         <HoldButton

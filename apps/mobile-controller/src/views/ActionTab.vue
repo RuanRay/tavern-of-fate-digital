@@ -107,6 +107,7 @@ async function act(action: PlayerAction) {
       </h2>
       <p v-if="duel" class="text-soft">{{ duel }}</p>
       <p class="text-soft">{{ waiting }}</p>
+      <p v-if="game.nextPlayerId === me.playerId && !over" class="text-focus">{{ t.youAreNext }}</p>
     </div>
 
     <ReactionList v-if="!me.available && !over" :me="me" :disabled="!!view.paused" />

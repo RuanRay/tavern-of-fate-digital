@@ -27,6 +27,8 @@ export interface PlayerPublic {
   roleId: RoleId | null;
   isHost: boolean;
   connected: boolean;
+  /** 離線時才有：斷線當下的伺服器時間，畫面用來顯示已等多久 */
+  offlineSince?: number;
   /** 全自動代行中（規格書 §13.5） */
   bot: boolean;
   tileId: number;
@@ -135,10 +137,24 @@ export interface GameResult {
   stats: GameStatsSummary;
 }
 
+/** 賭場開局後逐一詢問跟注的公開狀況（§7.5）；問完就沒有 */
+export interface CasinoPublic {
+  hostId: string;
+  bet: number;
+  /** 開局者以外的人，依詢問順序，亡魂排最後 */
+  others: { playerId: string; status: CasinoStatus }[];
+}
+/** CANNOT＝晶石不夠跟；GHOST＝亡魂不參加；WAITING＝還沒輪到 */
+export type CasinoStatus = 'JOINED' | 'DECLINED' | 'CANNOT' | 'ASKING' | 'WAITING' | 'GHOST';
+
 export interface PublicGameView {
   turnOwnerId: string;
   turnStep: string;
   actionCount: number;
+  /** 目前是第幾輪（從 1 起）；由伺服器填 */
+  round?: number;
+  /** 正在詢問跟注時才有；由伺服器填 */
+  casino?: CasinoPublic;
   isFinalRound: boolean;
   startingPlayerId: string;
   moon: { position: number; max: number };
@@ -188,6 +204,12 @@ export interface PublicView {
    * 客戶端以 S2C_SERVER_INFO.serverTime 校正時差。
    */
   pausedSince?: number | null;
+  /** 按下暫停的玩家；從大螢幕按的，或接續存檔後的暫停則省略 */
+  pausedBy?: string;
+  /** 等房主回覆的中途加入申請（§13.11）；沒有時省略 */
+  joinRequests?: { nickname: string; expiresAt: number }[];
+  /** 這一局的戰績已寫入資料庫（§13.7） */
+  recordsSaved?: boolean;
   screenOnline: boolean;
   houseRules: HouseRulesConfig;
   lobby: {

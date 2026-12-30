@@ -27,6 +27,7 @@ import type {
 } from '@tavern/protocol';
 import { botAction } from './bot-driver.ts';
 import { Countdown } from './countdown.ts';
+import { casinoOf, roundOf } from './public-status.ts';
 import { GameLog } from './game-log.ts';
 import { buildScript } from './scripts/build-script.ts';
 import { UndoHistory } from './undo-history.ts';
@@ -79,6 +80,8 @@ export interface SessionOptions {
   /** 單方回報後等多久交給裁決者（預設 60 秒） */
   reportWaitMs?: number;
   /** 等房主回覆的中途加入申請（房主面板用） */
+  /** 目前離線的玩家與斷線時間 */
+  offlineSince?: (playerId: string) => number | undefined;
   joinRequests?: () => { requestId: string; nickname: string; expiresAt: number }[];
   /** 存檔狀況（§13.7） */
   storageWarning?: () => PublicView['storageWarning'];
@@ -140,6 +143,9 @@ export class GameSession {
   /** 暫停累計時間與這次暫停的開始時間（本局時間扣除，§13.12） */
   private pausedMs = 0;
   private pausedAt: number | null = null;
+  private pausedBy: string | null = null;
+  /** 戰績已寫入（§13.7）；由寫入的人設定 */
+  recordsSaved = false;
   /** 進入 GAME_OVER 時的本局時鐘，之後結算時間不再增加 */
   private endedClock: number | null = null;
   readonly history: UndoHistory;
@@ -254,10 +260,11 @@ export class GameSession {
   }
 
   /** 暫停或繼續（§13.8）：凍結所有倒數；繼續時每個倒數至少補回 10 秒 */
-  setPaused(paused: boolean): void {
+  setPaused(paused: boolean, by: string | null = null): void {
     if (paused === this.paused) return;
     const now = this.opts.now();
     this.paused = paused;
+    this.pausedBy = paused ? by : null;
     const timers = [this.decisionTimer, this.undoTimer, this.endTimer, this.reportTimer];
     if (paused) {
       this.pausedAt = now;
@@ -412,6 +419,18 @@ export class GameSession {
     return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
   }
 
+  /** 伺服器才知道的公開資料：第幾輪、賭場跟注狀況、斷線時間 */
+  private withServerInfo(game: PublicGameView): PublicGameView {
+    game.round = roundOf(this.state);
+    const casino = casinoOf(this.state);
+    if (casino) game.casino = casino;
+    for (const p of game.players) {
+      const since = p.connected ? undefined : this.opts.offlineSince?.(p.id);
+      if (since !== undefined) p.offlineSince = since;
+    }
+    return this.withDecisionInfo(game);
+  }
+
   /** 公開決策才有倒數與偷看標記：私下決策在投影裡是 FATE_FLOWING，不會走到這裡 */
   private withDecisionInfo(game: PublicGameView): PublicGameView {
     if (game.waiting.kind !== 'DECISION') return game;
@@ -428,15 +447,24 @@ export class GameSession {
     const s = this.state;
     const seats = this.opts.seats();
     const hostId = this.hostId();
+    const joinRequests = this.opts.joinRequests?.() ?? [];
     const publicView: PublicView = {
       phase: s.phase === 'GAME_OVER' ? 'GAME_OVER' : 'IN_GAME',
       paused: this.paused,
       pausedSince: this.pausedAt,
+      ...(this.pausedBy === null ? {} : { pausedBy: this.pausedBy }),
+      // 申請編號只給房主
+      ...(joinRequests.length === 0
+        ? {}
+        : {
+            joinRequests: joinRequests.map(({ nickname, expiresAt }) => ({ nickname, expiresAt })),
+          }),
+      ...(this.recordsSaved ? { recordsSaved: true } : {}),
       screenOnline: this.opts.viewers().some((v) => v.screen),
       ...warningField(this.opts.storageWarning?.()),
       houseRules: s.houseRules,
       lobby: null,
-      game: this.withDecisionInfo(
+      game: this.withServerInfo(
         toPublicGameView(s, { seats, hostId, now: this.endedClock ?? this.gameClock() }),
       ),
       log: this.log.publicLog(),
@@ -471,7 +499,7 @@ export class GameSession {
       host:
         viewer === hostId
           ? {
-              joinRequests: this.opts.joinRequests?.() ?? [],
+              joinRequests,
               duelVerdict: verdict,
               seatStatus: s.turnOrder.map((id) => ({
                 seatIndex: s.players[id]?.seatIndex ?? 0,

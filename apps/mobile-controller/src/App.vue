@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
+import { play } from './sound.ts';
+import { alertCues } from './sound-cues.ts';
 import MuteButton from './views/MuteButton.vue';
 import DecisionPanel from './views/DecisionPanel.vue';
 import EndCountdown from './views/EndCountdown.vue';
@@ -26,6 +28,10 @@ const statLabel = {
   soulFire: t.soulFire,
 };
 const phase = computed(() => net.view?.phase);
+watch(
+  () => net.view,
+  (next, prev) => alertCues(prev ?? null, next ?? null, net.me?.playerId ?? '').forEach(play),
+);
 /** 喝酒模式才需要；無酒精模式不擋，由大廳說明（規格書 §19.2） */
 const needAge = computed(
   () => net.view?.houseRules.penaltyTheme === 'ALCOHOL_STANDARD' && !net.adult,

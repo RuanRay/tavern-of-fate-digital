@@ -72,7 +72,7 @@ async function act(action: PlayerAction) {
 </script>
 
 <template>
-  <div class="m-auto flex w-full flex-col items-center gap-4 py-4 text-center">
+  <div class="m-auto flex w-full flex-col items-center gap-4 py-4 text-center" data-sound>
     <span
       v-if="owner?.roleId && !me.available && !over"
       class="avatar size-20 text-4xl"

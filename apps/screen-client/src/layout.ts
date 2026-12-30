@@ -28,6 +28,11 @@ export function tileRect(id: number): Rect {
   return { x: L.board.x + col * t, y: L.board.y + row * t, w: t, h: t };
 }
 
+export function tileCenter(id: number): { x: number; y: number } {
+  const r = tileRect(id);
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+}
+
 /** 中央內庭（棋盤內圍） */
 export const innerCourt: Rect = {
   x: L.board.x + L.board.tile,

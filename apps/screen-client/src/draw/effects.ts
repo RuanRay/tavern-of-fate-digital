@@ -2,7 +2,7 @@
 import type { PublicGameView } from '@tavern/protocol';
 import { ART_BACK, colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
 import type { Effect, Tone } from '../effects.ts';
-import { cardRects, innerCourt, tileRect } from '../layout.ts';
+import { cardRects, innerCourt, tileCenter } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
@@ -114,7 +114,7 @@ export function flyTarget(game: PublicGameView, playerId: string) {
 }
 
 /**
- * 畫出一步：walk 一次一格；flip 0＝牌背、1＝牌面；fly 0＝中央牌背、1＝玩家卡上的提示。
+ * 畫出一步：flip 0＝牌背、1＝牌面；fly 0＝中央牌背、1＝玩家卡上的提示。
  * 需要動起來的牌回傳給場景做動畫。
  */
 export function drawEffect(
@@ -123,7 +123,8 @@ export function drawEffect(
   game: PublicGameView,
   step = 0,
 ): Phaser.GameObjects.Container | undefined {
-  if (effect.type === 'none') return;
+  // 走路畫在棋盤層，見 drawWalker
+  if (effect.type === 'none' || effect.type === 'walk') return;
   if (effect.type === 'flip') {
     const card = cardAt(layer, court.x, court.y);
     if (step === 0) cardBack(card, 240, 340);
@@ -149,22 +150,26 @@ export function drawEffect(
     box(layer, court.x, court.y + (shown ? 190 : 0), innerCourt.w - PAD, effect.tone, lines);
     return;
   }
-  const { r: seat, seatNo } = playerCard(game, effect.playerId);
-  if (effect.type === 'float') {
-    const r = seat;
-    if (r) box(layer, r.x + r.w / 2, r.y + r.h / 2, r.w, effect.tone, [[effect.text, F.title]]);
-    return;
-  }
-  const tileId = effect.path[step];
-  if (tileId === undefined) return;
-  const r = tileRect(tileId);
-  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
-  const g = graphics(layer);
-  g.fillStyle(hex(colors.panel), 1).fillCircle(cx, cy, 34);
-  g.lineStyle(5, hex(colors.focusGold), 1).strokeCircle(cx, cy, 34);
-  text(layer, cx, cy, String(seatNo ?? ''), {
+  const { r } = playerCard(game, effect.playerId);
+  if (r) box(layer, r.x + r.w / 2, r.y + r.h / 2, r.w, effect.tone, [[effect.text, F.title]]);
+}
+
+/** 走動中的棋子，中心在容器原點，方便移動與跟拍 */
+export function drawWalker(
+  layer: Layer,
+  game: PublicGameView,
+  playerId: string,
+  tileId: number,
+): Phaser.GameObjects.Container {
+  const { x, y } = tileCenter(tileId);
+  const token = cardAt(layer, x, y);
+  const g = graphics(token);
+  g.fillStyle(hex(colors.panel), 1).fillCircle(0, 0, 34);
+  g.lineStyle(5, hex(colors.focusGold), 1).strokeCircle(0, 0, 34);
+  text(token, 0, 0, String(playerCard(game, playerId).seatNo ?? ''), {
     size: F.title,
     number: true,
     origin: [0.5, 0.5],
   });
+  return token;
 }

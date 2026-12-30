@@ -42,5 +42,9 @@ export function createScriptPlayer<A>(o: {
     get busy() {
       return busy;
     },
+    /** 還有腳本在排隊 */
+    get behind() {
+      return queue.length > 0;
+    },
   };
 }

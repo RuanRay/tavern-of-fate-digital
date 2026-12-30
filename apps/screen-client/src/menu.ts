@@ -10,15 +10,12 @@ import {
   type HouseRulesConfig,
   type PublicView,
 } from '@tavern/protocol';
-import {
-  colors,
-  screenFontSize as F,
-  screenLayout as L,
-  screenStrings as S,
-  strings,
-} from '@tavern/ui-tokens';
+import { screenFontSize as F, screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
 import { button } from './draw/button.ts';
-import { panel, text, type Layer } from './draw/kit.ts';
+import { drawLobbyDecor, drawSaveInfo, drawTitle, HOME } from './draw/home.ts';
+import type { Layer } from './draw/kit.ts';
+import { backdrop } from './draw/ornament.ts';
+import { drawSettingsPanel, type SettingRow } from './draw/settings.ts';
 import type { ScreenSocket } from './connection.ts';
 
 const M = S.menu;
@@ -53,49 +50,42 @@ export function createMenu(deps: Deps) {
     change();
     deps.rerender();
   };
+  const openSettings = go(() => (settings = true));
 
   function drawHome(layer: Layer, v: PublicView): void {
-    text(layer, L.width / 2, 250, strings.gameTitle, {
-      size: F.pin,
-      color: colors.stainedGold,
-      origin: [0.5, 0.5],
-    });
-    const row = (i: number) => ({ x: L.width / 2 - 260, y: 420 + i * 120, w: 520, h: 88 });
+    drawTitle(layer);
     const saved = v.phase === 'RESUME_LOBBY';
-    let i = 0;
-    if (saved)
+    const { x, menuY, gemY } = HOME;
+    const row = (i: number) => ({ x, y: menuY + i * 76, w: 560, h: 68 });
+    const newGame = go(() => {
+      // 有未完成的存檔時要按兩次
+      if (saved && !confirmNew) return void (confirmNew = true);
+      if (saved) send('C2S_HOST_DISCARD_RESUME', {});
+      home = false;
+      confirmNew = false;
+    });
+    // 寶石按鈕固定在最下面：有存檔是接續，沒有就是開新局
+    const gem = { x, y: saved ? gemY : gemY - 76, w: 440, h: 104 };
+    if (saved) {
+      const save = v.lobby?.resumable[0];
       button(
         layer,
-        row(i++),
+        gem,
         M.continue,
         go(() => (home = false)),
-        true,
+        { kind: 'gem', size: F.name, ...(save && { sub: M.savePlayers(save.nicknames.length) }) },
       );
-    button(
-      layer,
-      row(i++),
-      confirmNew ? M.confirmNew : M.newGame,
-      go(() => {
-        // 有未完成的存檔時要按兩次
-        if (saved && !confirmNew) return void (confirmNew = true);
-        if (saved) send('C2S_HOST_DISCARD_RESUME', {});
-        home = false;
-        confirmNew = false;
-      }),
-      !saved,
-    );
-    button(
-      layer,
-      row(i),
-      M.settings,
-      go(() => (settings = true)),
-    );
+      if (save) drawSaveInfo(layer, save, gem.y + gem.h + 36);
+      const label = confirmNew ? M.confirmNew : M.newGame;
+      button(layer, row(0), label, newGame, { kind: 'text', lit: confirmNew });
+    } else button(layer, gem, M.newGame, newGame, { kind: 'gem', size: F.name });
+    button(layer, row(saved ? 1 : 0), M.settings, openSettings, { kind: 'text' });
   }
 
   /** 大廳與集結畫面右下角的「返回首頁」與主要動作 */
   function drawActions(layer: Layer, v: PublicView): void {
-    const back = { x: 1120, y: 970, w: 300, h: 76 };
-    const act = { x: 1450, y: 970, w: 400, h: 76 };
+    const back = { x: 1120, y: 958, w: 260, h: 72 };
+    const act = { x: 1412, y: 958, w: 408, h: 72 };
     button(
       layer,
       back,
@@ -105,83 +95,74 @@ export function createMenu(deps: Deps) {
     const saveId = v.lobby?.resumable[0]?.saveId;
     if (v.phase === 'RESUME_LOBBY') {
       if (saveId)
-        button(layer, act, M.resume, () => send('C2S_HOST_RESUME_SAVE', { saveId }), true);
-    } else button(layer, act, M.start, () => send('C2S_HOST_START_GAME', {}), true);
+        button(layer, act, M.resume, () => send('C2S_HOST_RESUME_SAVE', { saveId }), {
+          kind: 'gem',
+          size: F.number,
+        });
+    } else
+      button(layer, act, M.start, () => send('C2S_HOST_START_GAME', {}), {
+        kind: v.lobby?.canStart ? 'gem' : 'blocked',
+        size: F.number,
+      });
   }
 
   function drawSettings(layer: Layer, v: PublicView): void {
-    // 擋住底下的按鈕
-    panel(layer, { x: 0, y: 0, w: L.width, h: L.height }, colors.stage).setAlpha(0.85);
-    layer.add(layer.scene.add.zone(0, 0, L.width, L.height).setOrigin(0, 0).setInteractive());
-    const box = { x: 560, y: 140, w: 800, h: 800 };
-    panel(layer, box, colors.panel, colors.bronze);
-    text(layer, L.width / 2, box.y + 60, M.settings, {
-      size: F.title,
-      color: colors.stainedGold,
-      origin: [0.5, 0.5],
-    });
-    const line = (i: number, label: string) => {
-      const y = box.y + 130 + i * 100;
-      text(layer, box.x + 60, y + 36, label, { size: F.label, origin: [0, 0.5] });
-      return { x: box.x + 360, y, w: 380, h: 72 };
-    };
     const audio = deps.audio();
-    const vol = line(0, `${M.volume} ${audio.master}`);
     const setVolume = (d: number) => () =>
       send('C2S_HOST_SET_AUDIO', { master: Math.min(100, Math.max(0, audio.master + d)) });
-    button(layer, { ...vol, w: 180 }, '−', setVolume(-10));
-    button(layer, { ...vol, x: vol.x + 200, w: 180 }, '＋', setVolume(10));
-    button(layer, line(1, M.sound), audio.muted ? S.muted : M.soundOn, () =>
-      send('C2S_HOST_SET_AUDIO', { muted: !audio.muted }),
-    );
-    if (v.phase === 'LOBBY') drawRules(v.houseRules, line, layer);
-    else
-      text(layer, L.width / 2, box.y + 420, M.rulesLocked, {
-        size: F.label,
-        color: colors.offline,
-        origin: [0.5, 0.5],
-      });
-    button(
-      layer,
-      { x: L.width / 2 - 150, y: box.y + box.h - 110, w: 300, h: 76 },
-      M.close,
-      go(() => (settings = false)),
-      true,
-    );
+    const rows: SettingRow[] = [
+      {
+        label: M.sound,
+        value: audio.muted ? S.muted : M.soundOn,
+        at: audio.muted ? 1 : 0,
+        count: 2,
+        onClick: () => send('C2S_HOST_SET_AUDIO', { muted: !audio.muted }),
+      },
+      ...(v.phase === 'LOBBY' ? ruleRows(v.houseRules) : []),
+    ];
+    drawSettingsPanel(layer, {
+      volume: audio.master,
+      quieter: setVolume(-10),
+      louder: setVolume(10),
+      rows,
+      note: v.phase === 'LOBBY' ? '' : M.rulesLocked,
+      close: go(() => (settings = false)),
+    });
   }
 
-  function drawRules(
-    hr: HouseRulesConfig,
-    line: (i: number, label: string) => { x: number; y: number; w: number; h: number },
-    layer: Layer,
-  ): void {
-    const save = (patch: Partial<HouseRulesConfig>) => () =>
-      send('C2S_HOST_UPDATE_LOBBY', { houseRules: { ...hr, ...patch } });
-    button(
-      layer,
-      line(2, S.rowDrink),
-      S.penaltyTheme[hr.penaltyTheme] ?? '',
-      save({ penaltyTheme: next(RULES.penaltyTheme.options, hr.penaltyTheme) }),
-    );
-    button(
-      layer,
-      line(3, S.rowRoleMode),
-      hr.roleMode === 'PICK' ? S.roleModePick : S.roleModeRandom,
-      save({ roleMode: next(RULES.roleMode.options, hr.roleMode) }),
-    );
-    button(
-      layer,
-      line(4, S.rowTimeout),
-      S.timeoutSec(hr.decisionTimeoutSec),
-      save({ decisionTimeoutSec: next(TIMEOUTS, hr.decisionTimeoutSec) }),
-    );
+  function ruleRows(hr: HouseRulesConfig): SettingRow[] {
+    const cycle = <K extends 'penaltyTheme' | 'roleMode' | 'decisionTimeoutSec'>(
+      key: K,
+      all: readonly HouseRulesConfig[K][],
+      label: string,
+      value: string,
+    ): SettingRow => ({
+      label,
+      value,
+      at: all.indexOf(hr[key]),
+      count: all.length,
+      onClick: () =>
+        send('C2S_HOST_UPDATE_LOBBY', { houseRules: { ...hr, [key]: next(all, hr[key]) } }),
+    });
+    const role = hr.roleMode === 'PICK' ? S.roleModePick : S.roleModeRandom;
+    const theme = S.penaltyTheme[hr.penaltyTheme] ?? '';
+    return [
+      cycle('penaltyTheme', RULES.penaltyTheme.options, S.rowDrink, theme),
+      cycle('roleMode', RULES.roleMode.options, S.rowRoleMode, role),
+      cycle('decisionTimeoutSec', TIMEOUTS, S.rowTimeout, S.timeoutSec(hr.decisionTimeoutSec)),
+    ];
   }
 
   return {
-    /** 畫首頁時回傳 true，場景不再畫大廳 */
+    /** 先鋪開局前各頁的底圖；畫首頁時回傳 true，場景不再畫大廳 */
     home(layer: Layer, v: PublicView): boolean {
       if (!pregame(v)) home = false;
-      if (!deps.socket || !home) return false;
+      if (!deps.socket) return false;
+      if (pregame(v)) backdrop(layer);
+      if (!home) {
+        if (v.phase === 'LOBBY') drawLobbyDecor(layer);
+        return false;
+      }
       drawHome(layer, v);
       if (settings) drawSettings(layer, v);
       return true;
@@ -190,20 +171,23 @@ export function createMenu(deps: Deps) {
     overlay(layer: Layer, v: PublicView): void {
       if (!deps.socket) return;
       if (pregame(v)) drawActions(layer, v);
-      if (v.paused)
-        button(
-          layer,
-          { x: L.width / 2 - 200, y: L.height / 2 + 110, w: 400, h: 88 },
-          M.unpause,
-          () => send('C2S_HOST_PAUSE', { paused: false }),
-          true,
-        );
-      button(
-        layer,
-        { x: L.safe, y: L.safe, w: 150, h: 60 },
-        M.settings,
-        go(() => (settings = true)),
-      );
+      if (v.paused) {
+        const box = L.pausePanel;
+        const r = { x: L.width / 2 - 200, y: box.y + 222, w: 400, h: 84 };
+        button(layer, r, M.unpause, () => send('C2S_HOST_PAUSE', { paused: false }), {
+          kind: 'gem',
+          size: F.number,
+        });
+      }
+      // 五人以上時左欄被玩家卡排滿，改在右下回合資訊的空角放齒輪
+      if (v.game && !v.game.result && v.game.players.length > 4) {
+        const corner = { x: L.column.rightX + 12, y: L.footer.bottom - 56, w: 48, h: 48 };
+        button(layer, corner, M.settings, openSettings, { kind: 'gear' });
+      } else {
+        const inset = pregame(v) ? 40 : 0;
+        const corner = { x: L.safe + inset, y: L.safe + inset / 2, w: 168, h: 56 };
+        button(layer, corner, M.settings, openSettings);
+      }
       if (settings) drawSettings(layer, v);
     },
   };

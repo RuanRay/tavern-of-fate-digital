@@ -95,6 +95,8 @@ export const mobileStrings = {
   reclaimTitle: '找回你的座位',
   reclaimSeat: (n: number, name: string) => `${n} 號・${name}`,
   reclaimSubmit: '回到座位',
+  reclaimPick: '先選你原本的座位',
+  reclaimNone: '每個座位都已經有人連上了',
   gameRunning: '遊戲已經開始，請看大螢幕',
   screenOffline: '大螢幕離線',
   storageWarning: {

@@ -11,6 +11,9 @@ import type { ConnState } from '../view-source.ts';
 import { drawJoinInfo } from './lobby.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
+import { tag } from './button.ts';
+import { bracket, heading, pips, plaque, scrim } from './ornament.ts';
+import { wheel } from './wheel.ts';
 
 const TONE: Record<LogEntry['tone'], string> = {
   INFO: colors.parchment,
@@ -21,13 +24,15 @@ const TONE: Record<LogEntry['tone'], string> = {
 export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): void {
   const { top, bottom } = L.footer;
   const w = L.card.width;
-  // 事件紀錄：最近 3 筆，最新在上
+  // 事件紀錄：最近 3 筆，最新在上；紀錄淡出後不留空框
   const box = { x: L.column.leftX, y: top, w, h: bottom - top };
-  panel(layer, box, colors.panel);
-  graphics(layer).fillStyle(hex(colors.stainedGold), 1).fillRect(box.x, box.y, 3, box.h);
+  const warning = view.storageWarning;
+  if (warning || view.log.length > 0) {
+    panel(layer, box, colors.panel);
+    graphics(layer).fillStyle(hex(colors.stainedGold), 1).fillRect(box.x, box.y, 3, box.h);
+  }
   let y = top + 14;
   // 存檔提示佔紀錄框第一行（§13.7），紀錄少顯示一筆
-  const warning = view.storageWarning;
   if (warning) {
     const t = text(layer, box.x + 20, y, S.storageWarning[warning], {
       size: F.body,
@@ -60,6 +65,9 @@ export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): v
     size: F.label,
     color: colors.parchment,
     origin: [1, 0],
+    align: 'right',
+    // 左下角留給齒輪
+    wrap: w - 100,
   });
 }
 
@@ -86,39 +94,75 @@ export function drawNotices(layer: Layer, lines: string[]): void {
     .strokeRect(x, y, w, bottom + 8 - y);
 }
 
+/** 暫停覆蓋層；「繼續遊戲」按鈕由 menu 畫在面板下半部 */
 export function drawPaused(layer: Layer): void {
-  graphics(layer).fillStyle(hex(colors.stage), 0.7).fillRect(0, 0, L.width, L.height);
-  text(layer, L.width / 2, L.height / 2, S.paused, {
-    size: F.pin,
-    color: colors.parchment,
+  scrim(layer, 0.7);
+  const box = L.pausePanel;
+  plaque(layer, box);
+  heading(layer, L.width / 2, box.y + 100, S.paused, F.status);
+  text(layer, L.width / 2, box.y + 166, S.pausedNote, {
+    size: F.label,
+    color: colors.muted,
     origin: [0.5, 0.5],
   });
 }
 
-/** 存檔恢復集結（§13.1）：各座位連線燈號 */
+/** 存檔恢復集結（§13.1）：各座位連線燈號；有大廳資訊時右側放 QR Code */
 export function drawResume(layer: Layer, view: PublicView): void {
-  // 有大廳資訊時右側放 QR Code，名單移到左側
+  const seats = view.resumeWaiting ?? [];
   const cx = view.lobby ? 560 : L.width / 2;
-  text(layer, cx, 160, S.resumeWaiting, {
-    size: F.title,
-    color: colors.stainedGold,
-    origin: [0.5, 0],
+  const back = seats.filter((s) => s.connected).length;
+  const row = 92;
+  // 名單連同標題一起上下置中
+  const top = (L.height - 150 - seats.length * row) / 2 - 20;
+  wheel(layer, cx, L.height / 2 - 20, 860).setAlpha(0.08);
+  heading(layer, cx, top, S.resumeWaiting);
+  text(layer, cx, top + 56, S.resumeCount(back, seats.length), {
+    size: F.label,
+    color: colors.muted,
+    origin: [0.5, 0.5],
   });
-  (view.resumeWaiting ?? []).forEach((s, i) => {
-    const y = 280 + i * 100;
-    graphics(layer)
-      .fillStyle(hex(s.connected ? colors.online : colors.offline), 1)
-      .fillCircle(cx - 260, y + 22, 14);
-    text(layer, cx - 220, y, `${S.seatNo(s.seatIndex + 1)}  ${s.nickname}`, {
-      size: F.name,
-    });
-    text(layer, cx + 260, y + 6, s.connected ? S.connectedMark : S.offlineMark, {
-      size: F.label,
-      color: s.connected ? colors.online : colors.offline,
-      origin: [1, 0],
-    });
+  seats.forEach((s, i) => seatRow(layer, s, cx - 340, top + 104 + i * row, row));
+  if (!view.lobby) return;
+  const [x, y] = [1120, 270];
+  bracket(layer, { x, y, w: 300, h: 300 });
+  drawJoinInfo(layer, view.lobby, x, y);
+  text(layer, x + 24, y + 380, S.resumeHint, { size: F.label, color: colors.muted }).setLineSpacing(
+    10,
+  );
+  graphics(layer)
+    .fillStyle(hex(colors.stainedGold), 1)
+    .fillRect(x, y + 380, 3, 70);
+}
+
+type ResumeSeat = NonNullable<PublicView['resumeWaiting']>[number];
+function seatRow(layer: Layer, s: ResumeSeat, x: number, y: number, h: number): void {
+  const w = 680;
+  const mid = y + h / 2;
+  const g = graphics(layer);
+  g.lineStyle(1, hex(colors.goldLine), 0.6).lineBetween(x, y + h, x + w, y + h);
+  g.fillStyle(hex(s.connected ? colors.panel : colors.stage), 1).fillCircle(x + 48, mid, 30);
+  g.lineStyle(s.connected ? 3 : 1, hex(s.connected ? colors.stainedGold : colors.offline), 1);
+  g.strokeCircle(x + 48, mid, 30);
+  text(layer, x + 48, mid, String(s.seatIndex + 1), {
+    size: F.number,
+    number: true,
+    color: s.connected ? colors.parchment : colors.muted,
+    origin: [0.5, 0.5],
   });
-  if (view.lobby) drawJoinInfo(layer, view.lobby, 1120);
+  text(layer, x + 102, mid, s.nickname, {
+    size: F.name,
+    color: s.connected ? colors.parchment : colors.muted,
+    origin: [0, 0.5],
+  });
+  const state = text(layer, x + w - 16, mid, s.connected ? S.connectedMark : S.offlineMark, {
+    size: F.label,
+    color: s.connected ? colors.ghost : colors.muted,
+    origin: [1, 0.5],
+  });
+  const lamp = x + w - 16 - state.width - 22;
+  if (s.connected) g.fillStyle(hex(colors.ghost), 1).fillCircle(lamp, mid, 7);
+  else g.lineStyle(2, hex(colors.offline), 1).strokeCircle(lamp, mid, 7);
 }
 
 /** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */
@@ -141,11 +185,18 @@ export function drawWaiting(layer: Layer, conn: ConnState): void {
   });
 }
 
-/** 瀏覽器要在這個頁面操作過才肯出聲 */
+/** 瀏覽器要在這個頁面操作過才肯出聲。放在正下方，不蓋到棋盤上排的格子名稱 */
 export function drawUnlockHint(layer: Layer): void {
-  text(layer, L.width / 2, L.safe + 8, S.unlockAudio, {
+  const y = L.height - L.safe - 24;
+  const t = text(layer, L.width / 2, y, S.unlockAudio, {
     size: F.label,
-    color: colors.focusGold,
-    origin: [0.5, 0],
+    color: colors.parchment,
+    origin: [0.5, 0.5],
   });
+  const w = t.width + 112;
+  const x = (L.width - w) / 2;
+  tag(layer, { x, y: y - 24, w, h: 48 });
+  layer.bringToTop(t);
+  for (const px of [x + 34, x + w - 34])
+    pips(layer, { x: px, y, gap: 0, size: 5, count: 1 }, () => true);
 }

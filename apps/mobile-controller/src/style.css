@@ -158,6 +158,18 @@ body {
   .choice[aria-pressed='true'] {
     @apply border-focus;
   }
+  /* 找回座位：座號圓牌＋暱稱，選中的亮金並打勾 */
+  .seat-pick {
+    @apply border-line bg-panel/40 flex min-h-14 w-full items-center gap-3 border px-3 py-2 text-left;
+  }
+  .seat-pick[aria-pressed='true'] {
+    @apply border-focus text-focus font-bold;
+    background: linear-gradient(90deg, rgb(242 210 121 / 0.22), rgb(242 210 121 / 0.04));
+  }
+  .seat-pick[aria-pressed='true']::after {
+    content: '✓';
+    @apply ml-auto pr-1 text-xl;
+  }
   .choice:disabled {
     @apply opacity-50;
   }

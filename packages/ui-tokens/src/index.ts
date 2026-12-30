@@ -39,7 +39,28 @@ export const colors = {
   online: '#7fa07a',
   reconnecting: '#e0c040',
   offline: '#888888',
+  /** 標題、大廳與選單的底色漸層、燙金與細線（docs/UI示意 Title、Kit） */
+  stageLift: '#18212a',
+  stageMid: '#0b1016',
+  panelDeep: '#10161c',
+  goldLight: '#f7e3a1',
+  goldWarm: '#e9c46a',
+  goldDeep: '#8a5a12',
+  goldLine: '#8a6a2a',
+  muted: '#a3adb8',
 } as const;
+
+/** 命運之輪的彩繪玻璃：四街區色的深淺各一 */
+export const glassColors = [
+  '#2e6f7e',
+  '#6e4a82',
+  '#4e7a5a',
+  '#7a5e3a',
+  '#3e8a8c',
+  '#5a3f6e',
+  '#3f6650',
+  '#8c6d46',
+] as const;
 
 /** 字型：全部打包進安裝檔，離線可用（規格書 §11.6）。 */
 export const fonts = {

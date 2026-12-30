@@ -464,6 +464,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
           sendTakeoverCode,
           records,
           sendMyRecords: (p) => socket.emit('S2C_MY_RECORDS', p),
+          sendRecordBoard: (p) => socket.emit('S2C_RECORD_BOARD', p),
           links,
           joins,
           bugReports,

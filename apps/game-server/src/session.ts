@@ -27,7 +27,7 @@ import type {
 } from '@tavern/protocol';
 import { botAction } from './bot-driver.ts';
 import { Countdown } from './countdown.ts';
-import { casinoOf, roundOf } from './public-status.ts';
+import { casinoOf, duelStakes, nextPlayerOf, roundOf, withPrices } from './public-status.ts';
 import { GameLog } from './game-log.ts';
 import { buildScript } from './scripts/build-script.ts';
 import { UndoHistory } from './undo-history.ts';
@@ -419,11 +419,15 @@ export class GameSession {
     return duelAdjudicator(this.state, this.hostId(), (id) => seats[id]?.connected ?? false);
   }
 
-  /** 伺服器才知道的公開資料：第幾輪、賭場跟注狀況、斷線時間 */
+  /** 伺服器才知道的公開資料：第幾輪、下一位、賭場跟注、對決獎懲、斷線時間 */
   private withServerInfo(game: PublicGameView): PublicGameView {
     game.round = roundOf(this.state);
     const casino = casinoOf(this.state);
     if (casino) game.casino = casino;
+    const next = nextPlayerOf(this.state);
+    if (next) game.nextPlayerId = next;
+    const stakes = duelStakes(this.state);
+    if (game.duel && stakes) game.duel.stakes = stakes;
     for (const p of game.players) {
       const since = p.connected ? undefined : this.opts.offlineSince?.(p.id);
       if (since !== undefined) p.offlineSince = since;
@@ -494,7 +498,10 @@ export class GameSession {
       // 房主離線超過寬限時間時，暫代者拿到房主的身分與面板（§13.3）
       isHost: viewer === hostId,
       ...part,
-      decision: part.decision && { ...part.decision, endsAt: this.decisionTimer.endsAt },
+      decision: part.decision && {
+        ...withPrices(s, part.decision, publicView.game?.blackMarket ?? [], part.items.length),
+        endsAt: this.decisionTimer.endsAt,
+      },
       log: this.log.privateLog(viewer),
       host:
         viewer === hostId

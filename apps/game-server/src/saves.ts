@@ -12,6 +12,7 @@ import {
   type GameEvent,
   type GameState,
 } from '@tavern/game-rules';
+import { roundOf } from './public-status.ts';
 import type { Seat } from './room.ts';
 import type { PauseInfo } from './session.ts';
 import type { SaveMeta, Storage, SaveData } from './storage/index.ts';
@@ -92,7 +93,8 @@ export class Recorder {
         nickname: s.players[id]?.nickname ?? id,
         roleId: s.players[id]?.roleId ?? '',
       })),
-      round: Math.floor(s.stats.actionCount / Math.max(1, s.turnOrder.length)),
+      round: roundOf(s),
+      moon: { position: s.moon.position, max: s.moon.max },
       appVersion: APP_VERSION,
       engineVersion: ENGINE_VERSION,
       saveFormatVersion: SAVE_FORMAT_VERSION,

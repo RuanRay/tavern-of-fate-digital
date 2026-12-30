@@ -42,6 +42,8 @@ export interface SaveMeta {
   status: 'IN_PROGRESS' | 'FINISHED';
   players: { nickname: string; roleId: string }[];
   round: number;
+  /** 舊存檔沒有 */
+  moon?: { position: number; max: number };
   appVersion: string;
   engineVersion: string;
   saveFormatVersion: number;
@@ -50,6 +52,15 @@ export interface SaveMeta {
   /** 暫停狀態（§13.8）：暫停不是遊戲動作，記在 meta；舊存檔沒有 */
   pause?: PauseInfo;
 }
+
+/** 本局時間：到最後一次寫檔（暫停中則到暫停開始）為止，扣掉之前的暫停 */
+const playedMs = ({ createdAt, updatedAt, pause }: SaveMeta): number =>
+  Math.max(
+    0,
+    (pause?.paused ? (pause.pausedAt ?? updatedAt) : updatedAt) -
+      createdAt -
+      (pause?.pausedMs ?? 0),
+  );
 
 /** 先寫暫存檔再改名：中途崩潰時舊檔仍完整（§13.1） */
 function writeAtomic(file: string, data: string): void {
@@ -150,6 +161,8 @@ export class Storage {
               finished: m.status === 'FINISHED',
               active: id === activeId,
               round: m.round,
+              playedMs: playedMs(m),
+              ...(m.moon ? { moon: m.moon } : {}),
             }
           : {
               saveId: id,

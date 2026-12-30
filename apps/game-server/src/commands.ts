@@ -16,9 +16,17 @@ import {
   type LogEntry,
   type PlayerRecordSummary,
   type SaveSummary,
+  type ServerToClientEvents,
 } from '@tavern/protocol';
 import { isAllowed, rolesOf } from './permissions.ts';
-import { houseRulesError, pickRole, startBlockReason, updateLobby } from './lobby.ts';
+import {
+  houseRulesError,
+  noAlcohol,
+  pickRole,
+  rename,
+  startBlockReason,
+  updateLobby,
+} from './lobby.ts';
 import type { Issued, Room } from './room.ts';
 import { listSaves, restoreGame, type Restored } from './saves.ts';
 import type { GameSession } from './session.ts';
@@ -81,6 +89,7 @@ export interface CommandContext extends ProfileContext {
   /** 跨局資料（tavern.db）；資料目錄未設定時為 null */
   records: RecordsDb | null;
   sendMyRecords: (payload: PlayerRecordSummary) => void;
+  sendRecordBoard: (payload: Parameters<ServerToClientEvents['S2C_RECORD_BOARD']>[0]) => void;
   /** 整局紀錄只送給查詢的這條連線（S2C_FULL_LOG） */
   sendFullLog: (payload: { entries: LogEntry[] }) => void;
   /** 回傳存檔清單給這條連線（S2C_SAVE_LIST） */
@@ -156,6 +165,10 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return OK;
     case 'C2S_PICK_ROLE':
       return pickRole(ctx, payload as C2SPayload<'C2S_PICK_ROLE'>);
+    case 'C2S_RENAME':
+      return rename(ctx, payload as C2SPayload<'C2S_RENAME'>);
+    case 'C2S_NO_ALCOHOL':
+      return noAlcohol(ctx);
     case 'C2S_HOST_UPDATE_LOBBY': {
       const p = payload as C2SPayload<'C2S_HOST_UPDATE_LOBBY'>;
       // 大螢幕只能改房規，請離與轉讓仍限房主
@@ -256,6 +269,10 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
       return getMyRecords(ctx);
     case 'C2S_DELETE_MY_RECORDS':
       return deleteMyRecords(ctx);
+    case 'C2S_LIST_RECORDS':
+      if (!ctx.records) return invalid('這台主機沒有啟用戰績');
+      ctx.sendRecordBoard({ players: ctx.records.board() });
+      return OK;
     case 'C2S_HOST_CLEAR_ALL_RECORDS':
       return clearAllRecords(ctx);
     case 'C2S_CREATE_PROFILE_TRANSFER':

@@ -31,6 +31,8 @@ export interface DecisionOption {
   };
   /** 高代價操作：手機要長按確認（規格書 §12.2） */
   costly?: boolean;
+  /** 黑市：售價與沒有加減時的定價；買下後剩幾晶石、要再棄幾張道具。由伺服器填 */
+  buy?: { price: number; basePrice: number; crystalsLeft: number; discard: number };
 }
 
 export interface DecisionRequest {

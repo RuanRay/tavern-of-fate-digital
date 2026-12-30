@@ -12,6 +12,7 @@ import {
   type PublicView,
   type SaveSummary,
 } from '@tavern/protocol';
+import { setupOf } from './public-status.ts';
 import { MAX_SEATS, type Room } from './room.ts';
 
 const MIN_PLAYERS = 3;
@@ -55,7 +56,10 @@ export interface LobbyContext {
   /** 房主換人後重新判斷房主是否在線（§13.3 暫代） */
   hostChanged: () => void;
   lobbyChanged: () => void;
-  records: { saveLastHouseRules: (rules: HouseRulesConfig, now: number) => void } | null;
+  records: {
+    saveLastHouseRules: (rules: HouseRulesConfig, now: number) => void;
+    touchProfile: (profileId: string, nickname: string, now: number) => void;
+  } | null;
   now: () => number;
 }
 
@@ -79,6 +83,27 @@ export function pickRole(ctx: LobbyContext, p: C2SPayload<'C2S_PICK_ROLE'>): Com
       if (role === p.roleId && id !== me) return invalid('這個角色已經有人選了');
     room.pickedRoles.set(me, p.roleId);
   }
+  ctx.lobbyChanged();
+  return OK;
+}
+
+export function rename(ctx: LobbyContext, p: C2SPayload<'C2S_RENAME'>): CommandResult {
+  const blocked = notInLobby(ctx.room);
+  if (blocked) return blocked;
+  const seat = ctx.conn.playerId ? ctx.room.byPlayerId(ctx.conn.playerId) : undefined;
+  if (!seat) return invalid('尚未入座');
+  seat.nickname = p.nickname;
+  ctx.records?.touchProfile(seat.profileId, p.nickname, ctx.now());
+  ctx.lobbyChanged();
+  return OK;
+}
+
+/** 「我不喝酒」：只記下來給房主看，由房主決定換不換模式 */
+export function noAlcohol(ctx: LobbyContext): CommandResult {
+  const blocked = notInLobby(ctx.room);
+  if (blocked) return blocked;
+  if (!ctx.conn.playerId) return invalid('尚未入座');
+  ctx.room.noAlcohol.add(ctx.conn.playerId);
   ctx.lobbyChanged();
   return OK;
 }
@@ -155,7 +180,15 @@ export function lobbyView(
       startBlockReason: block,
       resumable: deps.saves
         .filter((s) => s.status === 'OK' && !s.finished)
-        .map(({ saveId, savedAt, nicknames }) => ({ saveId, savedAt, nicknames })),
+        .map(({ saveId, savedAt, nicknames, round, playedMs, moon }) => ({
+          saveId,
+          savedAt,
+          nicknames,
+          round,
+          ...(playedMs === undefined ? {} : { playedMs }),
+          ...(moon ? { moon } : {}),
+        })),
+      setup: setupOf(room.seats.length),
     },
     game: null,
     log: [],
@@ -166,6 +199,10 @@ export function lobbyView(
   const me = viewer ? room.byPlayerId(viewer) : undefined;
   if (!me) return { publicView };
   const isHost = me.playerId === deps.actingHostId;
+  const sober =
+    room.houseRules.penaltyTheme === 'ALCOHOL_STANDARD'
+      ? seats.filter((s) => room.noAlcohol.has(s.playerId)).map((s) => s.nickname)
+      : [];
   return {
     publicView,
     privateView: {
@@ -190,6 +227,7 @@ export function lobbyView(
               connected,
               bot: false,
             })),
+            ...(sober.length > 0 ? { noAlcohol: sober } : {}),
           }
         : null,
       duelVerdict: null,

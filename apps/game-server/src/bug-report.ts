@@ -6,8 +6,8 @@ import type { Room } from './room.ts';
 import { APP_VERSION } from './saves.ts';
 import type { Storage } from './storage/index.ts';
 
-/** 等大螢幕回傳截圖的時間（§15.4 第 2 點） */
-export const SNAPSHOT_WAIT_MS = 3000;
+/** 等大螢幕回傳截圖的時間（§15.4 第 2 點）；沒有顯示卡的電腦播演出時 3 秒回不來 */
+export const SNAPSHOT_WAIT_MS = 10_000;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 
 export interface DeviceInfo {

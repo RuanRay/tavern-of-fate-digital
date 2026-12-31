@@ -34,7 +34,8 @@ test.describe('回報問題', () => {
 
     const reports = join(table.dataDir, 'reports');
     const dir = join(reports, readdirSync(reports)[0] ?? '');
-    await expect.poll(() => existsSync(join(dir, 'screen.png'))).toBe(true);
+    // 伺服器最多等大螢幕 10 秒
+    await expect.poll(() => existsSync(join(dir, 'screen.png')), { timeout: 12_000 }).toBe(true);
     expect(JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8'))).toMatchObject({
       description: '畫面卡住',
       screenshots: { screen: 'OK' },

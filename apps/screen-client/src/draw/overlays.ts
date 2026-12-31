@@ -23,9 +23,9 @@ const TONE: Record<LogEntry['tone'], string> = {
   BAD: colors.dyingText,
 };
 
-/** 牌桌背景：夜色、極淡的命運之輪與碎片（示意圖 Main）。crop 只畫一段，兩側各貼一次 */
-export function drawTableBack(layer: Layer, crop?: { x: number; w: number }): void {
-  const img = baked(layer, 'hud-backdrop', { x: 0, y: 0, w: L.width, h: L.height }, (c) => {
+/** 牌桌背景：夜色、極淡的命運之輪與碎片（示意圖 Main） */
+export function drawTableBack(layer: Layer): void {
+  baked(layer, 'hud-backdrop', { x: 0, y: 0, w: L.width, h: L.height }, (c) => {
     const [x, y] = [L.width / 2, L.height / 2];
     c.save();
     c.translate(x, y);
@@ -45,7 +45,6 @@ export function drawTableBack(layer: Layer, crop?: { x: number; w: number }): vo
     c.globalAlpha = 0.5;
     shards(c, () => false);
   });
-  if (crop) img.setCrop(crop.x, 0, crop.w, L.height);
 }
 
 const LOG_FADE = [1, 0.8, 0.6];

@@ -5,10 +5,9 @@
 import Phaser from 'phaser';
 import { screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
 import { createSound, type Sound } from '../audio/player.ts';
-import { VIEWPORT } from '../camera/framing.ts';
 import { createOperator } from '../camera/operator.ts';
 import { drawAudio } from '../draw/audio.ts';
-import { drawnButtons } from '../draw/button.ts';
+import { drawnButtons, resetButtons, restoreFocus } from '../draw/button.ts';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawDuel, drawEndCountdown } from '../draw/panels.ts';
@@ -28,7 +27,8 @@ import {
 import { drawCasino, drawJoinRequest } from '../draw/status-panels.ts';
 import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
-import { cardModels, publicArt } from '../present.ts';
+import { cardModels, lobbyArt, publicArt } from '../present.ts';
+import { reportShot } from '../report-shot.ts';
 import { createScriptPlayer } from '../script-player.ts';
 import { createMenu } from '../menu.ts';
 import { createPerformer } from '../performer.ts';
@@ -52,6 +52,7 @@ declare global {
 
 export class ScreenScene extends Phaser.Scene {
   /** 棋盤層由鏡頭拍攝，介面層永遠不動 */
+  private back!: Layer;
   private board!: Layer;
   private boardFx!: Layer;
   private layer!: Layer;
@@ -100,11 +101,13 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.back = this.add.container(0, 0);
     this.board = this.add.container(0, 0);
     this.boardFx = this.add.container(0, 0);
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
     this.camera = createOperator(this, {
+      back: this.back,
       board: [this.board, this.boardFx],
       ui: [this.layer, this.fx],
       live: this.source.socket !== null || this.params.has('camera'),
@@ -140,16 +143,12 @@ export class ScreenScene extends Phaser.Scene {
     // 問題回報（§15.4）：拍下目前畫面傳回伺服器，拍完才顯示提示，提示不會入鏡
     const socket = this.source.socket;
     socket?.on('S2C_SCREEN_SNAPSHOT_REQUEST', ({ reportId }) => {
-      this.game.renderer.snapshot((image) => {
-        if (image instanceof HTMLImageElement)
-          socket.emit(
-            'C2S_SCREEN_SNAPSHOT',
-            {
-              clientMsgId: crypto.randomUUID(),
-              payload: { reportId, screenshotPng: image.src },
-            },
-            () => undefined,
-          );
+      reportShot(this.game, (screenshotPng) => {
+        socket.emit(
+          'C2S_SCREEN_SNAPSHOT',
+          { clientMsgId: crypto.randomUUID(), payload: { reportId, screenshotPng } },
+          () => undefined,
+        );
         this.showBanner([S.bugRecorded], L.notice.reportMs);
       });
     });
@@ -164,6 +163,7 @@ export class ScreenScene extends Phaser.Scene {
   private listenAudio(): void {
     this.source.onAudio((audio) => this.applyAudio(audio));
     window.addEventListener('keydown', (e) => {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) this.menu.key(e.key);
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       // C 鍵：鏡頭跟隨開關
       if (e.key.toLowerCase() === 'c') {
@@ -291,11 +291,12 @@ export class ScreenScene extends Phaser.Scene {
     clearInterval(this.countdownTimer);
     this.ticks.length = 0;
     delete document.body.dataset['countdown'];
+    this.back.removeAll(true);
     this.board.removeAll(true);
     this.layer.removeAll(true);
     drawnTexts.length = 0;
     drawnGlows.length = 0;
-    drawnButtons.length = 0;
+    resetButtons();
     const msg = this.shown;
     if (!msg) {
       drawWaiting(this.layer, this.conn);
@@ -311,7 +312,7 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.game?.result)
       drawResult(this.layer, v.game, v.houseRules.penaltyTheme, v.recordsSaved ?? false);
     else if (v.game) this.drawTable(v, v.game);
-    const loading = this.loadArt(v.game ? publicArt(v.game) : []);
+    const loading = this.loadArt(v.game ? publicArt(v.game) : lobbyArt(v));
     void loading?.then((added) => {
       // 一張都沒載到（沒有圖檔）就不必重畫
       if (added) this.render();
@@ -323,6 +324,7 @@ export class ScreenScene extends Phaser.Scene {
     else if (v.endCountdown)
       this.ticks.push(drawEndCountdown(this.layer, v.endCountdown.endsAt, now));
     if (!atHome) this.menu.overlay(this.layer, v);
+    restoreFocus();
     drawNotices(this.layer, this.banner);
     if (this.source.socket && this.sfx.locked) drawUnlockHint(this.layer);
     if (this.audio.muted || this.volumeShown) drawAudio(this.layer, this.audio);
@@ -340,10 +342,7 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 對局中的主畫面：棋盤、玩家卡、紀錄與回合資訊 */
   private drawTable(v: PublicView, g: PublicGameView): void {
-    // 背景鋪兩份：棋盤底下一份跟著鏡頭走，兩側玩家卡底下一份不動
-    drawTableBack(this.board);
-    drawTableBack(this.layer, { x: 0, w: VIEWPORT.x });
-    drawTableBack(this.layer, { x: VIEWPORT.x + VIEWPORT.w, w: VIEWPORT.x });
+    drawTableBack(this.back);
     drawBoard(this.board, g, this.moved);
     drawCenter(this.board, g);
     const models = cardModels(g);

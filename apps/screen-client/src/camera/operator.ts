@@ -1,4 +1,4 @@
-/** 鏡頭的播放層：把場景分成棋盤與介面兩台相機，照導演的指令移動棋盤那台（任務 P3-09）。 */
+/** 鏡頭的播放層：把場景分成底圖、棋盤與介面三台相機，照導演的指令移動棋盤那台（任務 P3-09）。 */
 import type Phaser from 'phaser';
 import type { PublicGameView, VisualAction } from '@tavern/protocol';
 import { cueMs, direct, DIRECTOR_START, hurry, type DirectorState } from './director.ts';
@@ -11,13 +11,14 @@ type Container = Phaser.GameObjects.Container;
 
 export function createOperator(
   scene: Phaser.Scene,
-  o: { board: Container[]; ui: Container[]; live: boolean },
+  o: { back: Container; board: Container[]; ui: Container[]; live: boolean },
 ) {
-  // 相機依加入順序畫：主相機拍棋盤，介面相機後畫、蓋在上面而且永遠不動
-  const cam = scene.cameras.main.setViewport(VIEWPORT.x, VIEWPORT.y, VIEWPORT.w, VIEWPORT.h);
+  // 相機依加入順序畫：主相機拍底圖，再來是會移動的棋盤，介面蓋在最上面
+  const cam = scene.cameras.add(VIEWPORT.x, VIEWPORT.y, VIEWPORT.w, VIEWPORT.h);
   const ui = scene.cameras.add(0, 0, scene.scale.width, scene.scale.height);
-  cam.ignore(o.ui);
-  ui.ignore(o.board);
+  scene.cameras.main.ignore([...o.board, ...o.ui]);
+  cam.ignore([o.back, ...o.ui]);
+  ui.ignore([o.back, ...o.board]);
 
   let prefs = loadPrefs();
   let state: DirectorState = DIRECTOR_START;

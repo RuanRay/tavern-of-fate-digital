@@ -10,7 +10,7 @@ import {
   RELIC_BY_ID,
   ROLE_BY_ID,
 } from '@tavern/catalog';
-import type { MarketSlot, PlayerPublic, PublicGameView } from '@tavern/protocol';
+import type { MarketSlot, PlayerPublic, PublicGameView, PublicView } from '@tavern/protocol';
 import {
   ART_BACK,
   artPath,
@@ -175,6 +175,10 @@ export function turnInfo(g: PublicGameView): { title: string; sub: string } {
 }
 
 /** 主畫面用得到的圖，全部是公開資訊 */
+/** 大廳裡已選角色的頭像 */
+export const lobbyArt = (v: PublicView): string[] =>
+  (v.lobby?.seats ?? []).flatMap((s) => (s.pickedRole ? [avatarArt(s.pickedRole)] : []));
+
 export const publicArt = (g: PublicGameView): string[] => [
   ...Object.values(ART_BACK),
   BOARD_ART,

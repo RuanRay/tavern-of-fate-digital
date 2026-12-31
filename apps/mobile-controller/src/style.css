@@ -1,20 +1,17 @@
 @import 'tailwindcss';
+@import './theme.css';
 
-@theme {
-  /* 與 @tavern/ui-tokens 的 colors 同步（規格書 §11.6） */
-  --color-stage: #06090d;
-  --color-panel: #262f38;
-  --color-parchment: #f3ebd6;
-  --color-gold: #c8a252;
-  --color-focus: #f2d279;
-  --color-ready: #7fa07a;
-  --color-crystal: #86aecf;
-  --color-danger: #db7e73;
-  /* 手機示意圖的次要文字、提醒與分隔線 */
-  --color-muted: #a3adb8;
-  --color-soft: #c9d1d9;
-  --color-warn: #e8c07a;
-  --color-line: #3a4652;
+:root {
+  --foil: linear-gradient(
+    135deg,
+    #8a5a12,
+    #e9c46a 28%,
+    #f7e3a1 45%,
+    #c8a252 62%,
+    #f2d279 80%,
+    #965f15
+  );
+  --gem: polygon(22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0 50%);
 }
 
 html,
@@ -39,27 +36,50 @@ body {
     @apply mt-auto flex flex-col items-center gap-2 pt-4 text-center text-sm;
   }
   .title {
-    @apply text-focus flex items-center justify-center gap-3 text-xl font-bold;
+    @apply flex min-w-0 items-center justify-center gap-2 bg-clip-text text-xl font-bold whitespace-nowrap text-transparent;
+    background-image: var(--foil);
   }
   .title-sm {
-    @apply text-base;
+    @apply text-gold bg-none text-sm tracking-widest;
   }
+  /* 兩側的漸層線與菱形箭紋 */
   .title::before,
   .title::after {
     content: '';
-    @apply h-px w-12;
-    background: linear-gradient(90deg, transparent, var(--color-gold));
+    @apply h-2.5 w-14 min-w-4 shrink;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20' fill='none' stroke='%23c8a252' stroke-width='1.6'%3E%3Cpath d='M2 4l6 6-6 6M8 4l6 6-6 6M22 2l6 8-6 8-6-8z'/%3E%3C/svg%3E")
+        right / 15px 10px no-repeat,
+      linear-gradient(90deg, transparent, var(--color-gold)) left / 36px 1px no-repeat;
   }
   .title::after {
     transform: scaleX(-1);
   }
+  /* 金箔字 */
+  .foil {
+    @apply bg-clip-text font-bold text-transparent;
+    background-image: var(--foil);
+  }
+  /* 細框加四角花紋 */
+  .frame {
+    @apply bg-white/4;
+    border: 1px solid transparent;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='45' height='45' fill='none' stroke='%23c8a252'%3E%3Cpath d='M.5.5h44v44H.5z' opacity='.25'/%3E%3Cg id='c'%3E%3Cpath d='M0 10V0h10' stroke-width='2'/%3E%3Cpath d='M2.5 6.5v-4h4M0 0l4.5 4.5' opacity='.7'/%3E%3C/g%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 45 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 45)'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 -1 45 45)'/%3E%3C/svg%3E")
+      15 / 15px;
+  }
+  /* 羊皮紙卡（小遊戲） */
+  .parchment {
+    @apply bg-parchment px-4 py-3.5;
+    color: #1e1610;
+  }
   .field {
-    @apply border-line bg-panel/40 flex h-14 items-center justify-center border;
+    @apply border-line flex h-15 items-center justify-center border bg-white/4;
   }
   /* 只有正在輸入的那一欄亮框 */
   :focus-within > * > .field-next,
   .field:focus {
     @apply border-focus outline-none;
+    box-shadow: 0 0 0 1px var(--color-focus);
   }
   .pin-dot {
     @apply bg-parchment size-6 rounded-full;
@@ -68,33 +88,83 @@ body {
     @apply border-gold text-focus relative flex flex-none items-center justify-center rounded-full border-2;
   }
   .row {
-    @apply border-panel flex min-h-14 items-center gap-3 border-b py-2;
+    @apply border-rule flex min-h-14 items-center gap-3 border-b py-1.5 text-left;
+  }
+  /* 選單列：右邊帶箭頭 */
+  .menu-row {
+    @apply border-rule -my-1.5 flex min-h-13 w-full items-center justify-between border-b text-left;
+  }
+  .menu-row::after {
+    content: '';
+    @apply border-soft mr-1.5 size-2 rotate-45 border-t-2 border-r-2;
   }
   .note {
     @apply border-gold border-l-2 px-3 py-2 leading-7;
     background: linear-gradient(90deg, rgb(200 162 82 / 0.12), transparent);
   }
-  /* 寶石形主按鈕，每畫面只一顆（UI 規範第 8 節） */
-  .btn-gem {
-    @apply h-15 w-full max-w-[340px] flex-none text-xl font-bold transition duration-100;
-    color: #1e1610;
-    background: linear-gradient(180deg, #f7e3a1, #c8a252 60%, #965f15);
-    clip-path: polygon(
-      16px 0,
-      calc(100% - 16px) 0,
-      100% 50%,
-      calc(100% - 16px) 100%,
-      16px 100%,
-      0 50%
-    );
+  .note-off {
+    @apply text-soft bg-none;
+    border-color: #4a5663;
   }
-  .btn-gem:active {
+  /* 寶石形主按鈕，每畫面只一顆（UI 規範第 8 節）：金箔外框，內層亮面 */
+  .btn-gem,
+  .btn-out {
+    @apply relative isolate flex w-full max-w-[340px] flex-none flex-col items-center justify-center px-6 font-bold tracking-wider transition duration-100;
+    clip-path: var(--gem);
+  }
+  .btn-gem {
+    @apply min-h-16 text-xl;
+    color: #1e1610;
+    background: var(--foil);
+  }
+  .btn-out {
+    @apply bg-gold text-focus min-h-12 text-lg;
+  }
+  .btn-gem::before,
+  .btn-out::before {
+    content: '';
+    @apply absolute -z-10;
+    clip-path: var(--gem);
+  }
+  .btn-gem::before {
+    @apply inset-[3px];
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.45), transparent) top / 100% 46% no-repeat,
+      linear-gradient(180deg, #f7e3a1, #d9b25c 55%, #b8862e);
+  }
+  .btn-out::before {
+    @apply inset-[1.5px];
+    background: #10161c;
+  }
+  .btn-gem:active,
+  .btn-out:active {
     @apply scale-95 brightness-90;
   }
   .btn-gem:disabled {
     @apply grayscale;
     color: #8a96a3;
     background: #2a333d;
+  }
+  .btn-gem:disabled::before {
+    @apply hidden;
+  }
+  .btn-out:disabled {
+    @apply text-muted grayscale;
+    background: #4a5663;
+  }
+  /* 只有字與兩側短線的次要動作 */
+  .link {
+    @apply text-soft flex min-h-11 items-center justify-center gap-2 border-0 bg-transparent;
+  }
+  .link::before,
+  .link::after {
+    content: '';
+    @apply h-px w-4.5;
+    background: #4a5663;
+  }
+  /* 圖示按鈕 */
+  .icon-btn {
+    @apply text-soft flex size-11 flex-none items-center justify-center;
   }
   /* 次要按鈕 */
   .btn {
@@ -103,14 +173,14 @@ body {
   .btn:disabled {
     @apply opacity-50 grayscale;
   }
-  /* 長按確認：底部進度條走滿才送出 */
+  /* 長按確認：金光由左往右填滿才送出 */
   .hold {
-    @apply relative touch-manipulation select-none;
+    @apply relative isolate touch-manipulation select-none;
   }
   .hold::after {
     content: '';
-    @apply absolute inset-x-0 bottom-0 h-1.5 origin-left scale-x-0;
-    background: currentColor;
+    @apply absolute inset-0 -z-10 origin-left scale-x-0;
+    background: rgb(255 255 255 / 0.35);
   }
   .hold.holding::after {
     @apply scale-x-100;
@@ -118,7 +188,8 @@ body {
   }
   /* 從底部升起的面板 */
   .sheet {
-    @apply border-gold bg-panel text-parchment mx-auto mt-auto mb-0 w-full max-w-[430px] flex-col gap-4 border-t p-4;
+    @apply border-gold text-parchment mx-auto mt-auto mb-0 w-full max-w-[430px] flex-col gap-4 border-t p-4;
+    background: linear-gradient(180deg, #16202a, #0b1016);
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
   .sheet[open] {
@@ -127,15 +198,31 @@ body {
   .sheet::backdrop {
     background: rgb(6 9 13 / 0.7);
   }
-  /* 手牌：可用的亮金框，其他變暗並寫明「其他時機」 */
+  /* 手牌：可用的亮金框，其他變暗加鎖 */
   .card {
-    @apply border-line bg-panel/40 text-muted flex min-h-24 w-full flex-col items-center justify-center gap-1 border p-2;
-  }
-  .card.usable {
-    @apply border-focus text-parchment;
+    @apply text-muted flex w-full flex-col items-center gap-1 text-center text-sm;
   }
   .card-art {
     @apply pointer-events-none mx-auto h-28 w-auto max-w-full object-contain select-none;
+  }
+  .card .card-art,
+  .card .card-slot {
+    @apply h-26 w-full max-w-19 object-cover;
+  }
+  .card:not(.usable) .card-slot {
+    filter: saturate(0.5) brightness(0.75);
+  }
+  .card.usable .card-slot {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 14px rgb(242 210 121 / 0.5);
+  }
+  .lock {
+    @apply border-muted absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border;
+    background: #10161c;
+  }
+  .thumb .card-art {
+    @apply h-11 w-8;
   }
   .sheet .card-art {
     @apply h-56;
@@ -143,9 +230,33 @@ body {
   .choice .card-art {
     @apply float-left mr-3 ml-0 h-20;
   }
+  /* 黑市：左右滑的卡片列 */
+  .shelf {
+    @apply -mx-4 flex gap-3 overflow-x-auto px-5 py-3;
+    scrollbar-width: none;
+  }
+  .shelf .card:not(.usable) .card-slot {
+    filter: none;
+  }
+  .shelf .card {
+    @apply text-parchment w-24 flex-none;
+  }
+  .shelf .card-art,
+  .shelf .card-slot {
+    @apply h-32 w-23 max-w-none;
+  }
+  /* 偷看：整張牌 */
+  .peek-card .card-art {
+    @apply h-68 transition-transform;
+    box-shadow:
+      0 0 0 1px var(--color-gold),
+      0 0 0 6px #10161c,
+      0 0 0 7px rgb(200 162 82 / 0.5);
+  }
   /* 全螢幕決策面板 */
   .decision {
-    @apply bg-stage text-parchment m-0 mx-auto h-dvh max-h-none w-full max-w-[430px] flex-col gap-4 overflow-y-auto p-4;
+    @apply text-parchment m-0 mx-auto h-dvh max-h-none w-full max-w-[430px] flex-col gap-4 overflow-y-auto p-4;
+    background: radial-gradient(ellipse at 50% 35%, #16202a, #0b1016 70%);
     padding-top: max(16px, env(safe-area-inset-top));
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
@@ -154,6 +265,9 @@ body {
   }
   .choice {
     @apply border-line bg-panel/40 min-h-14 w-full border px-4 py-2 text-left leading-7;
+  }
+  .choice.link {
+    @apply min-h-11 w-auto border-0 bg-transparent;
   }
   .choice[aria-pressed='true'] {
     @apply border-focus;
@@ -170,17 +284,25 @@ body {
     content: '✓';
     @apply ml-auto pr-1 text-xl;
   }
+  /* 選玩家：頭像與數值；代理時改紫色 */
+  .choice.who {
+    @apply border-rule flex items-center gap-3 border-0 border-b bg-transparent px-3 text-lg;
+  }
+  .is-proxy .choice.who:active,
+  .is-proxy .choice.who[aria-pressed='true'] {
+    background: linear-gradient(90deg, rgb(192 132 252 / 0.22), transparent);
+    box-shadow: inset 3px 0 0 var(--color-proxy);
+  }
   .choice:disabled {
     @apply opacity-50;
   }
   /* 斷片代理：紫框與置頂橫幅（規格書 §12.4） */
   .decision.is-proxy {
-    border: 4px solid #a98bc4;
+    border: 4px dashed var(--color-proxy);
   }
   .proxy-banner {
-    @apply px-3 py-2 leading-7;
-    background: #a98bc4;
-    color: #1e1610;
+    @apply -mx-4 -mt-4 px-4 py-2 leading-7;
+    background: linear-gradient(90deg, #6e4a82, #2b1e3a);
   }
   .peek {
     @apply border-focus min-h-14 w-full border px-4 py-2 text-lg select-none;
@@ -206,10 +328,22 @@ body {
     padding-bottom: env(safe-area-inset-bottom);
   }
   .tabs > button {
-    @apply text-muted min-h-14 flex-1 border-t-2 border-transparent;
+    @apply text-muted relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-sm;
   }
   .tabs > [aria-selected='true'] {
-    @apply text-focus border-focus;
+    @apply text-focus font-bold;
+  }
+  .tabs > [aria-selected='true']::before {
+    content: '';
+    @apply absolute top-0 h-0.5 w-10;
+    background: var(--foil);
+  }
+  .tabs > [aria-selected='true'] svg {
+    filter: drop-shadow(0 0 6px rgb(242 210 121 / 0.6));
+  }
+  .badge {
+    @apply absolute -top-1 -right-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full text-sm font-bold text-white;
+    background: #b4483c;
   }
   /* 熱區 44 px、框 24 px 的勾選框 */
   .check {
@@ -243,7 +377,7 @@ body {
     box-shadow: inset 0 0 0 1px var(--color-focus);
   }
   .age-badge {
-    @apply border-focus mt-16 mb-10 flex size-24 rotate-45 items-center justify-center border-2;
+    @apply border-gold mt-24 mb-10 flex size-24 rotate-45 items-center justify-center border-2;
   }
   .age-badge > span {
     @apply text-focus -rotate-45 text-3xl;

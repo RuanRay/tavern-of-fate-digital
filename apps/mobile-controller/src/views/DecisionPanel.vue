@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { itemTemplate, MAJOR_BY_ID, MINOR_BY_ID, RELIC_BY_ID } from '@tavern/catalog';
-import type { DecisionOption, DecisionRequest } from '@tavern/protocol';
+import type { DecisionOption, DecisionRequest, PlayerPublic } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import CardArt from './CardArt.vue';
 import HoldButton from './HoldButton.vue';
+import AppIcon from './AppIcon.vue';
 import PeekButton from './PeekButton.vue';
+import PlayerHead from './PlayerHead.vue';
+import PlayerStats from './PlayerStats.vue';
+import RolePortrait from './RolePortrait.vue';
 import { audible } from '../sound-cues.ts';
 import type { Proxy } from './proxy.ts';
 
@@ -15,7 +19,9 @@ const props = defineProps<{
   offset: number;
   paused: boolean;
   online: boolean;
-  /** 替別人決定時是對方的公開資料；替自己決定（含晨星聖杯持有者斷片）時為 null */
+  /** 場上玩家的公開資料：選玩家時附頭像與數值 */
+  players?: PlayerPublic[];
+  /** 替別人決定時是對方的稱呼；替自己決定（含晨星聖杯持有者斷片）時為 null */
   proxy: Proxy | null;
   /** 成功回 null，失敗回原因 */
   submit: (optionIds: string[]) => Promise<string | null>;
@@ -87,6 +93,9 @@ const faces = computed(() => {
 
 /** 代理別人時送出前再確認一次（規格書 §12.4） */
 const asking = ref<string[] | null>(null);
+const askingText = computed(() =>
+  t.names(props.decision.options.filter((o) => asking.value?.includes(o.id)).map((o) => o.label)),
+);
 async function send(optionIds: string[]) {
   if (locked.value) return;
   if (props.proxy && !asking.value) {
@@ -105,6 +114,33 @@ function toggle(id: string) {
   else if (max === 1) picked.value = [id];
   else if (picked.value.length < max) picked.value = [...picked.value, id];
 }
+
+/** 頂部放誰的資料：代理時是被代理的人，逛黑市時是自己（要看晶石） */
+const head = computed(() =>
+  props.proxy || market.value
+    ? props.players?.find((p) => p.id === props.decision.subjectPlayerId)
+    : undefined,
+);
+
+/** 黑市：先點卡看效果，再按住購買；「不買」直接送出 */
+const market = computed(() => props.decision.kind === 'BLACK_MARKET_BUY');
+const goods = computed(() => (market.value ? props.decision.options.filter((o) => o.card) : []));
+const list = computed(() => props.decision.options.filter((o) => !goods.value.includes(o)));
+/** 選玩家的選項附上那位玩家的公開資料 */
+const rows = computed(() =>
+  list.value.map((o) => ({ o, p: props.players?.find((p) => p.id === o.playerId) })),
+);
+const chosen = computed(() => goods.value.find((o) => picked.value.includes(o.id)));
+/** 伺服器的選項文字是「牌名（價格）」，拆成兩行 */
+const split = (o: DecisionOption) => o.label.split(/[\uff08\uff09]/);
+
+/** 偷看轉牌：整張牌加「轉 180°／確認並蓋回」 */
+const peekCard = computed(() =>
+  props.decision.peek && faces.value.length
+    ? props.decision.options.find((o) => o.card?.orientation)?.card
+    : undefined,
+);
+const turned = computed(() => picked.value.includes('ROTATE'));
 
 /** 牌面說明用卡表原文 */
 function describe(o: DecisionOption): string {
@@ -130,46 +166,91 @@ function describe(o: DecisionOption): string {
     @close="open"
   >
     <div v-if="proxy" role="status" class="proxy-banner">
-      <p class="font-bold">{{ t.proxyFor(proxy.seat, proxy.name, proxy.role) }}</p>
-      <p class="text-sm">{{ t.proxyStats(proxy.hp, proxy.crystals, proxy.relic) }}</p>
+      {{ t.proxyFor(proxy.seat, proxy.name, proxy.role) }}
     </div>
-    <div class="text-muted flex min-h-11 items-center justify-between gap-2 text-sm">
-      <span>{{ t.decisionTitle(decision.kind) }}</span>
-      <span v-if="paused" class="text-warn">{{ t.paused }}</span>
-      <span v-else-if="seconds !== null && !expired" class="text-focus text-2xl" role="timer">
-        {{ t.secondsLeft(seconds) }}
+    <PlayerHead v-if="head" :player="head" class="-mt-4" />
+    <div class="flex min-h-11 items-center justify-between gap-2">
+      <span class="w-14 text-sm">
+        <span v-if="paused" class="text-warn">{{ t.paused }}</span>
+        <span v-else-if="seconds !== null && !expired" class="text-focus text-lg" role="timer">
+          {{ t.secondsLeft(seconds) }}
+        </span>
+      </span>
+      <span class="title">{{ t.decisionTitle(decision.kind) }}</span>
+      <span class="flex w-14 justify-end">
+        <button
+          v-if="peekCard"
+          class="icon-btn"
+          :aria-label="t.tapToHide"
+          @click="revealed = false"
+        >
+          <AppIcon name="close" :size="22" />
+        </button>
       </span>
     </div>
     <!-- 焦點放在問題上：放在第一個選項會看起來像已經選了 -->
-    <h2 class="text-focus text-xl leading-8 font-bold outline-none" tabindex="-1" autofocus>
+    <h2 class="text-center text-lg leading-7 outline-none" tabindex="-1" autofocus>
       {{ decision.prompt }}
     </h2>
-    <p v-if="!single && decision.options.length" class="text-muted text-sm">
+    <p v-if="peekCard" class="text-muted -mt-3 text-center text-sm">{{ t.onlyYouSee }}</p>
+    <p v-else-if="!single && decision.options.length" class="text-muted text-center text-sm">
       {{ t.pickCount(decision.pick.min, decision.pick.max, picked.length) }}
     </p>
     <p v-if="!decision.options.length" class="note">{{ t.noOptions }}</p>
 
-    <div v-for="f in faces" :key="f.title" class="note">
-      <p class="text-gold text-sm">{{ f.title }}</p>
+    <div v-if="peekCard" class="peek-card py-2">
+      <CardArt
+        :id="peekCard.templateId"
+        :reversed="(peekCard.orientation === 'REVERSED') !== turned"
+      />
+    </div>
+    <div v-for="(f, i) in faces" :key="f.title" class="note" :class="i ? 'note-off' : ''">
+      <p class="text-sm" :class="i ? 'text-muted' : 'text-focus'">{{ f.title }}</p>
       <p>{{ t.named(f.name, f.text) }}</p>
     </div>
 
-    <ul class="flex flex-col gap-2">
-      <li v-for="(o, i) in decision.options" :key="o.id">
+    <template v-if="goods.length">
+      <ul class="shelf">
+        <li v-for="o in goods" :key="o.id">
+          <button
+            class="card"
+            :class="{ usable: picked.includes(o.id) }"
+            :disabled="locked"
+            :aria-label="o.label"
+            :aria-pressed="picked.includes(o.id)"
+            @click="toggle(o.id)"
+          >
+            <span class="card-slot mb-1 block"><CardArt :id="o.card?.templateId ?? null" /></span>
+            <span class="text-base font-bold">{{ split(o)[0] }}</span>
+            <span class="text-crystal">{{ split(o)[1] }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-if="chosen" class="note">
+        <b class="text-focus">{{ split(chosen)[0] }}</b><br />{{ describe(chosen) }}
+      </p>
+      <p v-else class="text-muted text-center text-sm">{{ t.marketHint }}</p>
+    </template>
+
+    <ul v-if="!peekCard && !market" class="flex flex-col gap-2">
+      <li v-for="({ o, p }, i) in rows" :key="o.id">
         <component
           :is="single && o.costly ? HoldButton : 'button'"
           class="choice"
+          :class="{ who: p }"
           :disabled="locked"
-          :aria-pressed="single ? undefined : picked.includes(o.id)"
+          :aria-pressed="single && !asking ? undefined : (asking ?? picked).includes(o.id)"
           @click="single ? !o.costly && send([o.id]) : toggle(o.id)"
           @confirm="send([o.id])"
         >
+          <RolePortrait v-if="p?.roleId" :role-id="p.roleId" class="size-10" />
           <CardArt
             v-if="!masked && o.card"
             :id="o.card.templateId"
             :reversed="o.card.orientation === 'REVERSED'"
           />
-          <span class="block text-lg">{{ label(o, i) }}</span>
+          <span class="block min-w-0 flex-1 text-lg break-words">{{ label(o, i) }}</span>
+          <PlayerStats v-if="p" :player="p" />
           <span v-if="!masked && !faces.length && describe(o)" class="text-muted block text-sm">
             {{ describe(o) }}
           </span>
@@ -189,11 +270,37 @@ function describe(o: DecisionOption): string {
       <p v-else-if="!online" role="status" class="text-warn">{{ t.notConnected }}</p>
       <p v-else-if="sent" role="status" class="text-muted">{{ t.answered }}</p>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
-      <PeekButton v-if="decision.peek" v-model="revealed" />
+      <PeekButton v-if="decision.peek" v-show="!peekCard" v-model="revealed" />
+      <div v-if="peekCard" class="flex w-full justify-center gap-2.5">
+        <button
+          class="btn-out min-h-15 max-w-34 shrink"
+          :aria-pressed="turned"
+          :disabled="locked"
+          @click="picked = turned ? [] : ['ROTATE']"
+        >
+          {{ t.turnCard }}
+        </button>
+        <button
+          class="btn-gem min-h-15 max-w-54 shrink"
+          :disabled="locked"
+          @click="send(turned ? picked : ['KEEP'])"
+        >
+          {{ t.confirmHide }}
+        </button>
+      </div>
       <button v-if="asking && proxy" class="btn-gem" :disabled="locked" @click="send(asking)">
-        {{ t.confirmProxy(proxy.name) }}
+        {{ t.proxyPick(proxy.name, askingText) }}
+        <span class="text-sm font-normal">{{ t.confirmProxy(proxy.name) }}</span>
       </button>
-      <template v-else-if="!single || !decision.options.length">
+      <HoldButton
+        v-else-if="chosen"
+        class="btn-gem py-1.5"
+        :disabled="locked"
+        @confirm="send(picked)"
+      >
+        {{ t.buyHold }}
+      </HoldButton>
+      <template v-else-if="!peekCard && (!single || !decision.options.length)">
         <HoldButton
           v-if="costlyPick"
           class="btn-gem"
@@ -204,6 +311,17 @@ function describe(o: DecisionOption): string {
         </HoldButton>
         <button v-else class="btn-gem" :disabled="locked || !enough" @click="send(picked)">
           {{ t.submitChoice }}
+        </button>
+      </template>
+      <template v-if="market">
+        <button
+          v-for="o in list"
+          :key="o.id"
+          class="choice link"
+          :disabled="locked"
+          @click="send([o.id])"
+        >
+          {{ o.label }}
         </button>
       </template>
     </div>

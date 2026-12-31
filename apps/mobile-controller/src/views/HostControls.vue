@@ -20,7 +20,7 @@ async function end() {
 
 <template>
   <section class="flex flex-col gap-2">
-    <button class="btn" @click="pause">{{ t.pause }}</button>
+    <button class="menu-row" @click="pause">{{ t.pause }}</button>
     <label for="end-game" class="text-muted text-sm">{{ t.endGameHint(CONFIRM) }}</label>
     <input id="end-game" v-model="typed" class="field w-full px-4" autocomplete="off" />
     <button class="btn text-danger" :disabled="typed !== CONFIRM" @click="end">

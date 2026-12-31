@@ -52,7 +52,7 @@ const checkedOf = (e: Event) => (e.target as HTMLInputElement).checked;
 </script>
 
 <template>
-  <button class="btn" @click="open = true">{{ t.audio }}</button>
+  <button class="menu-row" @click="open = true">{{ t.audio }}</button>
   <SheetPanel v-if="open" :title="t.audio" @close="open = false">
     <template v-if="isHost && net.audio">
       <h3 class="title title-sm">{{ t.audioScreen }}</h3>

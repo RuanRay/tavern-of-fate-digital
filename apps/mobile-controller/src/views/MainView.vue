@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { ROLE_BY_ID } from '@tavern/catalog';
+import { computed, ref, watch } from 'vue';
 import type { PlayerPublic, PrivateView, PublicGameView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { net, send } from '../connection.ts';
-import { initial, roleFrame } from '../placeholders.ts';
-import RoleAvatar from './RoleAvatar.vue';
+import AppIcon from './AppIcon.vue';
 import ActionTab from './ActionTab.vue';
 import BugReport from './BugReport.vue';
 import AudioMenu from './AudioMenu.vue';
@@ -16,6 +14,7 @@ import HostControls from './HostControls.vue';
 import MuteButton from './MuteButton.vue';
 import HostTakeover from './HostTakeover.vue';
 import InfoTab from './InfoTab.vue';
+import PlayerHead from './PlayerHead.vue';
 import SheetPanel from './SheetPanel.vue';
 
 const props = defineProps<{
@@ -27,27 +26,23 @@ const props = defineProps<{
 const emit = defineEmits<{ role: [] }>();
 
 const TABS = ['action', 'hand', 'info'] as const;
+const TAB_ICON = { action: 'die', hand: 'cards', info: 'eye' } as const;
 const tab = ref<(typeof TABS)[number]>('action');
-const stats = computed(() => {
-  const p = props.player;
-  return [
-    p.isGhost
-      ? { label: t.soulFire, value: p.soulFire, max: '', color: 'text-ready' }
-      : { label: t.statHp, value: p.hp, max: t.ofMax(p.maxHp), color: '' },
-    { label: t.statDrunk, value: p.drunk, max: '', color: 'text-warn' },
-    { label: t.statCrystal, value: p.crystals, max: '', color: 'text-crystal' },
-  ];
+/** 自己是對決當事人或裁決者：行動分頁改放對決，並自動切過去 */
+const dueling = computed(() => {
+  const d = props.game.duel;
+  if (!d || d.stage === 'DONE' || props.me.available) return false;
+  return (
+    [d.attackerId, d.defenderId].includes(props.me.playerId) ||
+    props.me.duelVerdict?.duelId === d.duelId
+  );
 });
-const subtitle = computed(() =>
-  [
-    t.seat(props.player.seatIndex + 1),
-    props.player.roleId ? ROLE_BY_ID[props.player.roleId].name : '',
-    props.player.isGhost ? t.ghost : '',
-    ...props.player.statuses.map((s) => s.label),
-  ]
-    .filter(Boolean)
-    .join('・'),
-);
+watch(dueling, (on) => on && (tab.value = 'action'));
+/** 現在能用的手牌張數（伺服器判斷） */
+const usable = computed(() => {
+  const a = props.view.paused || net.conn !== 'connected' ? null : props.me.available;
+  return a ? [...a.items, ...a.majors].filter((x) => x.usable).length : 0;
+});
 
 const settings = ref(false);
 const message = ref('');
@@ -65,36 +60,17 @@ async function answer(requestId: string, accept: boolean) {
 </script>
 
 <template>
-  <header class="border-line border-b py-2">
-    <div class="flex items-center gap-3">
-      <span
-        v-if="player.roleId"
-        class="avatar size-12 text-2xl"
-        :style="roleFrame(player.roleId)"
-        aria-hidden="true"
-      >
-        {{ initial(ROLE_BY_ID[player.roleId].name) }}
-        <RoleAvatar :role-id="player.roleId" />
-      </span>
-      <div class="min-w-0 flex-1">
-        <h1 class="text-xl break-words">{{ player.nickname }}</h1>
-        <p class="text-gold text-sm">{{ subtitle }}</p>
-      </div>
-      <MuteButton v-if="me.isHost" />
-      <button class="btn" @click="openSettings">{{ t.menu }}</button>
-    </div>
-    <p v-if="net.conn !== 'connected'" role="status" class="text-warn text-sm">
-      {{ strings[net.conn] }}
-    </p>
-    <dl class="mt-2 grid grid-cols-3 gap-2">
-      <div v-for="s in stats" :key="s.label" class="bg-panel/40 px-3 py-1">
-        <dt class="text-muted text-sm">{{ s.label }}</dt>
-        <dd class="text-3xl" :class="s.color">
-          {{ s.value }}<small class="text-muted text-sm">{{ s.max }}</small>
-        </dd>
-      </div>
-    </dl>
-  </header>
+  <PlayerHead :player="player">
+    <MuteButton v-if="me.isHost" />
+    <button class="icon-btn" :aria-label="t.menu" @click="openSettings">
+      <AppIcon name="gear" />
+    </button>
+    <template #note>
+      <p v-if="net.conn !== 'connected'" role="status" class="text-warn text-sm">
+        {{ strings[net.conn] }}
+      </p>
+    </template>
+  </PlayerHead>
 
   <div v-if="me.undoRequest" role="alertdialog" :aria-label="t.undo" class="note mt-2">
     <p>{{ t.undoAsk(me.undoRequest.actionText) }}</p>
@@ -110,21 +86,31 @@ async function answer(requestId: string, accept: boolean) {
   </div>
 
   <main class="flex flex-1 flex-col">
-    <DuelPanel :game="game" :me="me" :paused="view.paused" />
-    <ActionTab v-if="tab === 'action'" :view="view" :game="game" :me="me" @hand="tab = 'hand'" />
-    <HandTab v-else-if="tab === 'hand'" :me="me" :paused="view.paused" />
+    <DuelPanel v-if="tab === 'action' && dueling" :game="game" :me="me" :paused="view.paused" />
+    <ActionTab
+      v-else-if="tab === 'action'"
+      :view="view"
+      :game="game"
+      :me="me"
+      @hand="tab = 'hand'"
+    />
+    <HandTab v-else-if="tab === 'hand'" :me="me" :role-id="player.roleId" :paused="view.paused" />
     <InfoTab v-else :game="game" :me="player" :public-log="view.log" :private-log="me.log" />
   </main>
 
   <nav class="tabs" role="tablist">
     <button v-for="id in TABS" :key="id" role="tab" :aria-selected="tab === id" @click="tab = id">
+      <span class="relative">
+        <AppIcon :name="TAB_ICON[id]" :size="26" />
+        <span v-if="id === 'hand' && usable" class="badge" aria-hidden="true">{{ usable }}</span>
+      </span>
       {{ t.tabs[id] }}
     </button>
   </nav>
 
   <SheetPanel v-if="settings" :title="t.menu" @close="settings = false">
-    <button class="row w-full" @click="emit('role')">{{ t.myRole }}</button>
-    <button v-if="me.isHost" class="row w-full" @click="undo">{{ t.undo }}</button>
+    <button class="menu-row" @click="emit('role')">{{ t.myRole }}</button>
+    <button v-if="me.isHost" class="menu-row" @click="undo">{{ t.undo }}</button>
     <p v-if="message" role="status" class="text-warn text-sm">{{ message }}</p>
     <DataMenu :is-host="me.isHost" />
     <HostControls v-if="me.isHost && view.phase === 'IN_GAME'" @done="settings = false" />

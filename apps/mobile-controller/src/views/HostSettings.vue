@@ -4,6 +4,7 @@ import { MINIGAMES } from '@tavern/catalog';
 import type { C2SPayload, HouseRulesConfig, LobbySeat } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
 import { send } from '../connection.ts';
+import AppIcon from './AppIcon.vue';
 import MinigameSettings from './MinigameSettings.vue';
 
 const props = defineProps<{ rules: HouseRulesConfig; seats: LobbySeat[]; myId: string }>();
@@ -86,8 +87,9 @@ async function confirmSeat() {
 
     <button class="row justify-between" @click="editingGames = true">
       <span>{{ t.minigames }}</span>
-      <span class="text-soft text-sm">
+      <span class="text-soft flex items-center gap-1.5 text-sm">
         {{ t.minigameCount(MINIGAMES.length - (rules.disabledMinigames?.length ?? 0)) }}
+        <AppIcon name="next" :size="18" />
       </span>
     </button>
 

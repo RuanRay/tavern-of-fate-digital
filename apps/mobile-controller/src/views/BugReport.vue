@@ -25,7 +25,7 @@ async function submit() {
 </script>
 
 <template>
-  <button class="btn" :aria-expanded="open" @click="toggle">{{ t.bugReport }}</button>
+  <button class="menu-row" :aria-expanded="open" @click="toggle">{{ t.bugReport }}</button>
   <form v-if="open" class="flex flex-col gap-2" @submit.prevent="submit">
     <label for="bug-description" class="text-sm">{{ t.bugDescribe }}</label>
     <textarea id="bug-description" v-model="description" class="field" maxlength="500" rows="3" />

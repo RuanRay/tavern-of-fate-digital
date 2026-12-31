@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { RELIC_BY_ID, ROLE_BY_ID } from '@tavern/catalog';
+import { ROLE_BY_ID } from '@tavern/catalog';
 import { mobileStrings as t, strings } from '@tavern/ui-tokens';
 import { confirmAdult, net, reconnect, send, setRoleSeen } from './connection.ts';
 import { play } from './sound.ts';
 import { alertCues } from './sound-cues.ts';
+import rose from './assets/rose.svg';
 import MuteButton from './views/MuteButton.vue';
 import DecisionPanel from './views/DecisionPanel.vue';
 import EndCountdown from './views/EndCountdown.vue';
@@ -18,8 +19,8 @@ import RoleView from './views/RoleView.vue';
 
 /** 剛斷線先轉黃（§12.5 階段 A），超過 3 秒才轉灰 */
 const light = computed(() => {
-  if (net.conn === 'connected') return 'bg-green-500';
-  return net.offlineLong ? 'bg-gray-400' : 'bg-yellow-400';
+  if (net.conn === 'connected') return 'bg-ready';
+  return net.offlineLong ? 'bg-muted' : 'bg-focus';
 });
 const statLabel = {
   hp: t.statHp,
@@ -60,9 +61,6 @@ const proxy = computed(() => {
     seat: p.seatIndex + 1,
     name: p.nickname,
     role: p.roleId ? ROLE_BY_ID[p.roleId].name : '',
-    hp: p.hp,
-    crystals: p.crystals,
-    relic: p.relic ? RELIC_BY_ID[p.relic.relicId].name : '',
   };
 });
 const answer = (decisionId: string, optionIds: string[]) =>
@@ -84,7 +82,7 @@ async function goSober() {
     >
       <h1 class="tracking-widest">{{ strings.gameTitle }}</h1>
       <span class="flex items-center gap-2">
-        <span class="inline-block size-3 rounded-full" :class="light" />
+        <span class="inline-block size-2 rounded-full" :class="light" />
         <span>{{ strings[net.conn] }}</span>
       </span>
       <span v-if="net.view?.lobby?.roomPin" data-testid="room-no">
@@ -118,17 +116,22 @@ async function goSober() {
         <ResumeSeats v-else :seats="net.view.resumeWaiting ?? []" />
       </template>
 
-      <main v-else-if="needAge" class="page items-center text-center">
+      <main v-else-if="needAge" class="page relative isolate items-center text-center">
+        <img
+          :src="rose"
+          alt=""
+          class="pointer-events-none absolute top-0 left-1/2 -z-10 size-80 max-w-none -translate-x-1/2 opacity-30"
+        />
         <span class="age-badge">
           <span>{{ t.ageBadge }}</span>
         </span>
-        <h2 class="text-focus text-3xl font-bold">{{ t.ageTitle }}</h2>
+        <h2 class="foil text-3xl leading-11">{{ t.ageTitle }}</h2>
         <p class="leading-8">
           <span v-for="line in t.ageLines" :key="line" class="block">{{ line }}</span>
         </p>
         <p class="text-muted text-sm leading-6">{{ t.ageNote }}</p>
         <!-- 房主未滿 18 歲時也要有路可走 -->
-        <button v-if="net.me.isHost" class="btn" @click="goSober">{{ t.ageSober }}</button>
+        <button v-if="net.me.isHost" class="link" @click="goSober">{{ t.ageSober }}</button>
         <p v-if="error" role="alert" class="text-danger text-sm">{{ error }}</p>
         <button class="btn-gem mt-auto" @click="confirmAdult">{{ t.ageConfirm }}</button>
       </main>
@@ -173,6 +176,7 @@ async function goSober() {
         :offset="net.clockOffset"
         :paused="net.view.paused"
         :online="net.conn === 'connected'"
+        :players="net.view.game?.players ?? []"
         :proxy="proxy"
         :submit="(ids: string[]) => answer(decision?.decisionId ?? '', ids)"
       />

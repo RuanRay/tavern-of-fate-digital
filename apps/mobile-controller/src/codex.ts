@@ -1,5 +1,6 @@
 /** 規則速查與卡牌圖鑑的內容（P3-08）：文字一律取自 catalog 原文，不改寫 */
 import {
+  BOARD_INDEX,
   CONSTELLATIONS,
   ITEMS,
   MAJOR_TAROT,
@@ -10,7 +11,7 @@ import {
   type MajorTarot,
   type MinorTarot,
 } from '@tavern/catalog';
-import { mobileStrings as t } from '@tavern/ui-tokens';
+import { mobileStrings as t, TILE_TEXTS } from '@tavern/ui-tokens';
 
 export type CodexKey = keyof typeof t.codexSections;
 
@@ -70,6 +71,22 @@ export const RULE_SECTIONS: CodexSection[] = [
     entries: MINIGAMES.map((m) => ({ name: m.name, meta: '', texts: [line('', m.rules)] })),
   },
 ];
+
+/** 棋盤格效果：同類型的格子列出位置 */
+export const TILE_SECTION: CodexSection = {
+  key: 'tiles',
+  entries: [...new Set(BOARD_INDEX.tiles.map((x) => x.type))].flatMap((type) =>
+    (TILE_TEXTS[type] ?? []).map((x) => ({
+      name: x.name,
+      meta: t.tilePositions(BOARD_INDEX.of(type)),
+      texts: filled(
+        line(t.tileStay, x.stay),
+        line(t.tilePass, x.pass ?? ''),
+        line(t.tileGhost, x.ghost ?? ''),
+      ),
+    })),
+  ),
+};
 
 export const CARD_SECTIONS: CodexSection[] = [
   {

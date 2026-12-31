@@ -165,11 +165,16 @@ export function stepsOf(e: Effect): number[] {
   return e.type === 'none' ? [] : [e.ms];
 }
 
-/** 整段超過上限時，每個步驟要乘上的比例 */
-export function paceOf(actions: VisualAction[], game: PublicGameView, theme?: Theme): number {
+/** 整段（含鏡頭移動）超過上限時，每個步驟要乘上的比例 */
+export function paceOf(
+  actions: VisualAction[],
+  game: PublicGameView,
+  theme?: Theme,
+  cameraMs = 0,
+): number {
   const total = actions
     .flatMap((a) => stepsOf(effectOf(a, game, theme)))
-    .reduce((sum, ms) => sum + ms, 0);
+    .reduce((sum, ms) => sum + ms, cameraMs);
   return Math.min(1, SCRIPT_MAX_MS / total);
 }
 

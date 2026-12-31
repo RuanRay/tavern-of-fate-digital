@@ -11,6 +11,7 @@ import {
   type PublicView,
 } from '@tavern/protocol';
 import { screenFontSize as F, screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
+import type { CameraPrefs } from './camera/prefs.ts';
 import { button } from './draw/button.ts';
 import { drawLobbyDecor, drawSaveInfo, drawTitle, HOME } from './draw/home.ts';
 import type { Layer } from './draw/kit.ts';
@@ -28,6 +29,7 @@ const pregame = (v: PublicView) => v.phase === 'LOBBY' || v.phase === 'RESUME_LO
 interface Deps {
   socket: ScreenSocket | null;
   audio: () => AudioSettings;
+  camera: { prefs: () => CameraPrefs; set: (change: Partial<CameraPrefs>) => void };
   rerender: () => void;
   warn: (message: string) => void;
 }
@@ -113,11 +115,13 @@ export function createMenu(deps: Deps) {
     const rows: SettingRow[] = [
       {
         label: M.sound,
-        value: audio.muted ? S.muted : M.soundOn,
+        value: audio.muted ? S.muted : M.on,
         at: audio.muted ? 1 : 0,
         count: 2,
         onClick: () => send('C2S_HOST_SET_AUDIO', { muted: !audio.muted }),
       },
+      cameraRow('follow', M.cameraFollow),
+      cameraRow('reduced', M.reducedMotion),
       ...(v.phase === 'LOBBY' ? ruleRows(v.houseRules) : []),
     ];
     drawSettingsPanel(layer, {
@@ -128,6 +132,18 @@ export function createMenu(deps: Deps) {
       note: v.phase === 'LOBBY' ? '' : M.rulesLocked,
       close: go(() => (settings = false)),
     });
+  }
+
+  /** 鏡頭設定只影響這台大螢幕，不經過伺服器 */
+  function cameraRow(key: keyof CameraPrefs, label: string): SettingRow {
+    const on = deps.camera.prefs()[key];
+    return {
+      label,
+      value: on ? M.on : M.off,
+      at: on ? 0 : 1,
+      count: 2,
+      onClick: go(() => deps.camera.set({ [key]: !on })),
+    };
   }
 
   function ruleRows(hr: HouseRulesConfig): SettingRow[] {

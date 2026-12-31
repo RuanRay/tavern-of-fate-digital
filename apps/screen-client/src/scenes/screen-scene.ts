@@ -5,13 +5,13 @@
 import Phaser from 'phaser';
 import { screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
 import { createSound, type Sound } from '../audio/player.ts';
+import { createOperator } from '../camera/operator.ts';
 import { drawAudio } from '../draw/audio.ts';
 import { drawnButtons } from '../draw/button.ts';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawCenter } from '../draw/center.ts';
-import { drawEffect, drawPeeking, flyTarget } from '../draw/effects.ts';
-import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from '../effects.ts';
+import { drawPeeking } from '../draw/effects.ts';
 import { drawnGlows, drawnTexts, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import {
@@ -27,6 +27,7 @@ import { cardRects } from '../layout.ts';
 import { cardModels, publicArt } from '../present.ts';
 import { createScriptPlayer } from '../script-player.ts';
 import { createMenu } from '../menu.ts';
+import { createPerformer } from '../performer.ts';
 import {
   DEFAULT_AUDIO,
   type AudioSettings,
@@ -46,12 +47,14 @@ declare global {
 }
 
 export class ScreenScene extends Phaser.Scene {
+  /** 棋盤層由鏡頭拍攝，介面層永遠不動 */
+  private board!: Layer;
+  private boardFx!: Layer;
   private layer!: Layer;
   private fx!: Layer;
+  private camera!: ReturnType<typeof createOperator>;
   /** 畫面上的投影：演出中停在舊的那一份 */
   private shown: ViewMsg | null = null;
-  /** 每段演出的到達時間：伺服器的 ACK 上限從送出起算，排隊和畫得慢都要算在內 */
-  private readonly arrived = new WeakMap<VisualAction[], number>();
   private readonly params = new URLSearchParams(location.search);
   private latest: ViewMsg | null = null;
   private conn: ConnState = 'connecting';
@@ -93,8 +96,15 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.board = this.add.container(0, 0);
+    this.boardFx = this.add.container(0, 0);
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
+    this.camera = createOperator(this, {
+      board: [this.board, this.boardFx],
+      ui: [this.layer, this.fx],
+      live: this.source.socket !== null || this.params.has('camera'),
+    });
     this.sfx = createSound({
       settings: this.audio,
       serverNow: this.source.serverNow,
@@ -103,6 +113,10 @@ export class ScreenScene extends Phaser.Scene {
     this.menu = createMenu({
       socket: this.source.socket,
       audio: () => this.audio,
+      camera: {
+        prefs: () => this.camera.prefs,
+        set: (change) => this.camera.set(change, this.shown?.publicView.game),
+      },
       rerender: () => this.render(),
       warn: (message) => this.showBanner([message], L.notice.ms),
     });
@@ -111,7 +125,11 @@ export class ScreenScene extends Phaser.Scene {
     this.render();
     this.source.onView((msg) => {
       this.latest = msg;
+      const before = this.shown?.publicView.game;
       if (!this.player.busy) this.shown = msg;
+      // 開場、重新整理、回到大廳：鏡頭直接就位
+      const now = this.shown?.publicView.game;
+      if (!before !== !now || now?.result) this.camera.home(now);
       this.collectNotices(msg);
       this.render();
     });
@@ -142,7 +160,13 @@ export class ScreenScene extends Phaser.Scene {
   private listenAudio(): void {
     this.source.onAudio((audio) => this.applyAudio(audio));
     window.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() !== 'm' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      // C 鍵：鏡頭跟隨開關
+      if (e.key.toLowerCase() === 'c') {
+        this.camera.set({ follow: !this.camera.prefs.follow }, this.shown?.publicView.game);
+        this.render();
+      }
+      if (e.key.toLowerCase() !== 'm') return;
       this.source.socket?.emit(
         'C2S_HOST_SET_AUDIO',
         { clientMsgId: crypto.randomUUID(), payload: { muted: !this.audio.muted } },
@@ -176,9 +200,26 @@ export class ScreenScene extends Phaser.Scene {
 
   private listenScripts(): void {
     const socket = this.source.socket;
+    const skip = this.params.has('skipAnimation');
+    const performer = createPerformer({
+      scene: this,
+      fx: this.fx,
+      boardFx: this.boardFx,
+      sfx: () => this.sfx,
+      camera: this.camera,
+      shown: () => {
+        const v = this.shown?.publicView;
+        return v ? { game: v.game, theme: v.houseRules.penaltyTheme } : null;
+      },
+      loadArt: (paths) => this.loadArt(paths),
+      moved: this.moved,
+      render: () => this.render(),
+      behind: () => this.player.behind,
+      freeze: this.params.has('freeze'),
+    });
     this.player = createScriptPlayer<VisualAction>({
-      skip: this.params.has('skipAnimation'),
-      play: (action, script) => this.play(action, script),
+      skip,
+      play: performer.play,
       ack: (scriptId) =>
         socket?.emit(
           'C2S_SCRIPT_ACK',
@@ -188,78 +229,15 @@ export class ScreenScene extends Phaser.Scene {
       idle: () => {
         this.moved.clear();
         this.shown = this.latest;
+        if (skip) this.camera.home(this.shown?.publicView.game);
         this.render();
         document.body.dataset['playing'] = 'no';
       },
     });
     this.source.onScript((msg) => {
-      this.arrived.set(msg.actions, performance.now());
+      performer.arrive(msg.actions);
       this.player.push(msg);
     });
-  }
-
-  private async play(action: VisualAction, script: VisualAction[]): Promise<void> {
-    const game = this.shown?.publicView.game;
-    if (!game) return;
-    const theme = this.shown?.publicView.houseRules.penaltyTheme;
-    const effect = effectOf(action, game, theme);
-    const pace = paceOf(script, game, theme);
-    const deadline = (this.arrived.get(script) ?? 0) + SCRIPT_MAX_MS;
-    const freeze = this.params.has('freeze');
-    const steps = stepsOf(effect);
-    this.sfx.action(action);
-    if (effect.type === 'walk') {
-      this.moved.set(effect.playerId, null);
-      this.render();
-    }
-    if (effect.type === 'flip' || effect.type === 'banner')
-      await this.loadArt(effect.art ? [effect.art] : []);
-    // 截圖時翻牌直接停在牌面
-    for (let step = freeze && effect.type === 'flip' ? 1 : 0; step < steps.length; step++) {
-      const left = deadline - performance.now();
-      if (left <= 0) break;
-      if (action.kind === 'MOVE_TOKEN') this.sfx.play('step');
-      if (effect.type === 'flip' && step === 1) this.sfx.play('flip');
-      this.fx.removeAll(true);
-      const card = drawEffect(this.fx, effect, game, step);
-      if (card && !freeze) this.animate(card, effect, step, pace, game);
-      document.body.dataset['playing'] = action.kind;
-      await new Promise<void>((done) => {
-        // 截圖測試用：?freeze 停在第一個演出
-        if (!freeze) setTimeout(done, Math.min((steps[step] ?? 0) * pace, left));
-      });
-    }
-    this.fx.removeAll(true);
-    if (effect.type === 'walk') {
-      const end = effect.path.at(-1);
-      if (action.kind === 'MOVE_TOKEN' && end !== undefined) this.sfx.landed(end);
-      this.moved.set(effect.playerId, end ?? null);
-      this.render();
-    }
-  }
-
-  /** 2D 翻面（橫向縮放）與私人牌飛向玩家卡 */
-  private animate(
-    card: Phaser.GameObjects.Container,
-    effect: Effect,
-    step: number,
-    pace: number,
-    game: PublicGameView,
-  ): void {
-    if (effect.type === 'flip') {
-      const duration = (effect.flipMs / 2) * pace;
-      if (step === 0) this.tweens.add({ targets: card, scaleX: 0, duration });
-      else this.tweens.add({ targets: card, scaleX: { from: 0, to: 1 }, duration });
-    } else if (effect.type === 'fly') {
-      const to = flyTarget(game, effect.playerId);
-      this.tweens.add({
-        targets: card,
-        ...to,
-        scale: 0.5,
-        delay: FLY.show * pace,
-        duration: FLY.move * pace,
-      });
-    }
   }
 
   private collectNotices({ publicView }: ViewMsg): void {
@@ -306,6 +284,7 @@ export class ScreenScene extends Phaser.Scene {
     for (const t of this.pulses.splice(0)) t.remove();
     clearInterval(this.countdownTimer);
     delete document.body.dataset['countdown'];
+    this.board.removeAll(true);
     this.layer.removeAll(true);
     drawnTexts.length = 0;
     drawnGlows.length = 0;
@@ -347,8 +326,8 @@ export class ScreenScene extends Phaser.Scene {
 
   /** 對局中的主畫面：棋盤、玩家卡、紀錄與回合資訊 */
   private drawTable(v: PublicView, g: PublicGameView): void {
-    drawBoard(this.layer, g, this.moved);
-    drawCenter(this.layer, g);
+    drawBoard(this.board, g, this.moved);
+    drawCenter(this.board, g);
     const models = cardModels(g);
     const rects = cardRects(models.length);
     models.forEach((m, i) => {

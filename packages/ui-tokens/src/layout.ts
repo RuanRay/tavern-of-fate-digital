@@ -6,7 +6,8 @@ export const screenLayout = {
   height: 1080,
   /** 電視安全區：重要文字與數值不得進入 */
   safe: 48,
-  board: { x: 480, y: 60, size: 960, tile: 120, perSide: 8 },
+  /** size 含底圖的外框；格圈從 inset 開始，每格 tile（示意圖 Main） */
+  board: { x: 480, y: 60, size: 960, inset: 34, tile: 112, perSide: 8 },
   card: { width: 384, height: 264, gap: 16, padding: 24 },
   /** 左右 HUD 欄 X 起點；玩家卡區 Y 48～872 */
   column: { leftX: 48, rightX: 1488, top: 48, bottom: 872 },

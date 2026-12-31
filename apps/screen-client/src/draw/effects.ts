@@ -5,6 +5,7 @@ import type { Effect, Tone } from '../effects.ts';
 import { cardRects, innerCourt, tileCenter } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
+import { drawToken } from './token.ts';
 
 const TONE: Record<Tone, string> = {
   INFO: colors.stainedGold,
@@ -163,13 +164,7 @@ export function drawWalker(
 ): Phaser.GameObjects.Container {
   const { x, y } = tileCenter(tileId);
   const token = cardAt(layer, x, y);
-  const g = graphics(token);
-  g.fillStyle(hex(colors.panel), 1).fillCircle(0, 0, 34);
-  g.lineStyle(5, hex(colors.focusGold), 1).strokeCircle(0, 0, 34);
-  text(token, 0, 0, String(playerCard(game, playerId).seatNo ?? ''), {
-    size: F.title,
-    number: true,
-    origin: [0.5, 0.5],
-  });
+  const player = game.players.find((p) => p.id === playerId);
+  if (player) drawToken(token, player, { x: 0, y: 0, size: 68, active: true });
   return token;
 }

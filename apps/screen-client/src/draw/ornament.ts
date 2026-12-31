@@ -62,28 +62,44 @@ const diamond = (x: number, y: number, rx: number, ry = rx): [number, number][] 
   [x - rx, y],
 ];
 
-/** 以外框左上角為原點的角花；其他三角用鏡射 */
-function corner(c: Ctx): void {
-  const [dim, lit] = [colors.goldLine, colors.stainedGold];
-  // prettier-ignore
-  stroke(c, [[4, 28.8], [8.8, 28.8], [8.8, 8.8], [28.8, 8.8], [28.8, 4]], lit, 1);
-  // prettier-ignore
-  stroke(c, [[19.2, 70.4], [19.2, 19.2], [70.4, 19.2]], dim, 1.4);
-  // prettier-ignore
-  stroke(c, [[24, 59.2], [24, 24], [59.2, 24]], fade(lit, 0.75), 1);
-  // prettier-ignore
-  stroke(c, [[28.8, 49.6], [28.8, 28.8], [49.6, 28.8]], fade(dim, 0.6), 1);
-  // prettier-ignore
-  stroke(c, [[0, 0], [33.6, 33.6]], lit, 1);
-  stroke(c, diamond(40, 40, 5.6), dim, 1.2, true);
+/** 框線的比例與顏色；scale 1 是整頁外框 */
+export interface FrameStyle {
+  scale: number;
+  line: string;
+  lit: string;
+  /** 哪幾邊正中有菱形花飾，以及花飾底下蓋掉框線的顏色 */
+  finials: Partial<Record<'top' | 'bottom' | 'left' | 'right', string>>;
 }
 
-/** 上下框線正中的菱形與箭羽；原點在框線上 */
-function finial(c: Ctx, back: string): void {
+/** 以外框左上角為原點的角花；其他三角用鏡射 */
+function corner(c: Ctx, { scale: k, line, lit }: FrameStyle): void {
+  const path = (points: [number, number][], color: string, width: number) =>
+    stroke(
+      c,
+      points.map(([x, y]) => [x * k, y * k]),
+      color,
+      width,
+    );
+  // prettier-ignore
+  path([[4, 28.8], [8.8, 28.8], [8.8, 8.8], [28.8, 8.8], [28.8, 4]], lit, 1);
+  // prettier-ignore
+  path([[19.2, 70.4], [19.2, 19.2], [70.4, 19.2]], line, 1.4);
+  // prettier-ignore
+  path([[24, 59.2], [24, 24], [59.2, 24]], fade(lit, 0.75), 1);
+  // prettier-ignore
+  path([[28.8, 49.6], [28.8, 28.8], [49.6, 28.8]], fade(line, 0.6), 1);
+  // prettier-ignore
+  path([[0, 0], [33.6, 33.6]], lit, 1);
+  stroke(c, diamond(40 * k, 40 * k, 5.6 * k), line, 1.2, true);
+}
+
+/** 框線正中的菱形與箭羽；原點在框線上 */
+function finial(c: Ctx, back: string, { scale: k, line, lit }: FrameStyle): void {
+  c.scale(k, k);
   c.fillStyle = back;
   c.fillRect(-29, -2, 58, 18);
-  stroke(c, diamond(0, 7.2, 7.2, 12), colors.goldLine, 1.4, true);
-  stroke(c, diamond(0, 7.2, 3.6, 7), colors.stainedGold, 1, true);
+  stroke(c, diamond(0, 7.2, 7.2, 12), line, 1.4 / k, true);
+  stroke(c, diamond(0, 7.2, 3.6, 7), lit, 1 / k, true);
   for (const side of [-1, 1])
     for (const [i, x] of [11, 17, 23].entries())
       stroke(
@@ -93,46 +109,73 @@ function finial(c: Ctx, back: string): void {
           [side * (x + 5), 7.2],
           [side * x, 12],
         ],
-        i === 1 ? colors.stainedGold : colors.goldLine,
-        1.2,
+        i === 1 ? lit : line,
+        1.2 / k,
       );
 }
 
-/** 雙線燙金框：四角角花、上下正中菱形 */
-function frame(c: Ctx, r: Rect, top: string, bottom = top): void {
-  c.strokeStyle = colors.goldLine;
-  c.lineWidth = 2.2;
-  c.strokeRect(r.x, r.y, r.w, r.h);
-  c.strokeStyle = colors.stainedGold;
+/** 雙線燙金框：四角角花、框線正中菱形 */
+export function frame(c: Ctx, r: Rect, style: FrameStyle): void {
+  const { scale: k, line, lit, finials } = style;
+  const inset = (d: number) => c.strokeRect(r.x + d, r.y + d, r.w - d * 2, r.h - d * 2);
+  c.strokeStyle = line;
+  c.lineWidth = 1.2 + k;
+  inset(0);
+  c.strokeStyle = lit;
   c.lineWidth = 1;
-  c.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
-  c.strokeStyle = fade(colors.goldLine, 0.5);
-  c.strokeRect(r.x + 14.4, r.y + 14.4, r.w - 28.8, r.h - 28.8);
-  const at = (x: number, y: number, sx: number, sy: number, draw: () => void) => {
+  inset(4 * k);
+  c.strokeStyle = fade(line, 0.5);
+  inset(14.4 * k);
+  const at = (x: number, y: number, set: () => void, draw: () => void) => {
     c.save();
     c.translate(x, y);
-    c.scale(sx, sy);
+    set();
     draw();
     c.restore();
   };
   for (const sx of [1, -1])
     for (const sy of [1, -1])
-      at(sx > 0 ? r.x : r.x + r.w, sy > 0 ? r.y : r.y + r.h, sx, sy, () => corner(c));
-  at(r.x + r.w / 2, r.y, 1, 1, () => finial(c, top));
-  at(r.x + r.w / 2, r.y + r.h, 1, -1, () => finial(c, bottom));
+      at(
+        sx > 0 ? r.x : r.x + r.w,
+        sy > 0 ? r.y : r.y + r.h,
+        () => c.scale(sx, sy),
+        () => corner(c, style),
+      );
+  for (const [side, x, y, turn] of [
+    ['top', r.x + r.w / 2, r.y, 0],
+    ['right', r.x + r.w, r.y + r.h / 2, 0.5],
+    ['bottom', r.x + r.w / 2, r.y + r.h, 1],
+    ['left', r.x, r.y + r.h / 2, 1.5],
+  ] as const) {
+    const back = finials[side];
+    if (back)
+      at(
+        x,
+        y,
+        () => c.rotate(turn * Math.PI),
+        () => finial(c, back, style),
+      );
+  }
 }
+
+const pageFrame = (top: string, bottom = top): FrameStyle => ({
+  scale: 1,
+  line: colors.goldLine,
+  lit: colors.stainedGold,
+  finials: { top, bottom },
+});
 
 /** 各頁放文字的範圍：左邊的座位圈與名單、右欄 */
 const crowded = (x: number, y: number) =>
   Math.hypot(x - 590, y - L.height / 2) < 440 || (x > 1090 && x < 1870 && y > 90 && y < 930);
 
 /** 漂浮的玻璃碎片：位置固定，重畫不會跳動；避開文字 */
-function shards(c: Ctx): void {
+export function shards(c: Ctx, skip = crowded): void {
   const tints = [colors.stainedGold, colors.focusGold, colors.bronze, ...glassColors.slice(0, 2)];
   const spread = (i: number, step: number) => (i * step) % 1;
   for (let i = 1; i <= 120; i++) {
     const [x, y] = [40 + spread(i, 0.754878) * 1840, 40 + spread(i, 0.569841) * 1000];
-    if (crowded(x, y)) continue;
+    if (skip(x, y)) continue;
     c.save();
     c.translate(x, y);
     c.rotate(i);
@@ -160,7 +203,7 @@ export function backdrop(layer: Layer): void {
     shards(c);
     const edge = 18.4;
     const box = { x: edge, y: edge, w: L.width - edge * 2, h: L.height - edge * 2 };
-    frame(c, box, colors.stage);
+    frame(c, box, pageFrame(colors.stage));
   });
 }
 
@@ -185,7 +228,11 @@ export function plaque(layer: Layer, r: Rect): void {
     c.shadowOffsetY = 12;
     c.fillRect(m, m, r.w, r.h);
     c.restore();
-    frame(c, { x: m + 6, y: m + 6, w: r.w - 12, h: r.h - 12 }, colors.stageLift, colors.panelDeep);
+    frame(
+      c,
+      { x: m + 6, y: m + 6, w: r.w - 12, h: r.h - 12 },
+      pageFrame(colors.stageLift, colors.panelDeep),
+    );
   });
 }
 

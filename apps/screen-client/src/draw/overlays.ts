@@ -12,14 +12,55 @@ import { drawJoinInfo } from './lobby.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 import { tag } from './button.ts';
-import { bracket, heading, pips, plaque, scrim } from './ornament.ts';
-import { wheel } from './wheel.ts';
+import { baked, bracket, fade, heading, pips, plaque, scrim, shards } from './ornament.ts';
+import { paintWheel, wheel } from './wheel.ts';
+import type { Rect } from '../layout.ts';
 
 const TONE: Record<LogEntry['tone'], string> = {
   INFO: colors.parchment,
   GOOD: colors.ghost,
   BAD: colors.dyingText,
 };
+
+/** 牌桌背景：夜色、極淡的命運之輪與碎片（示意圖 Main）。crop 只畫一段，兩側各貼一次 */
+export function drawTableBack(layer: Layer, crop?: { x: number; w: number }): void {
+  const img = baked(layer, 'hud-backdrop', { x: 0, y: 0, w: L.width, h: L.height }, (c) => {
+    const [x, y] = [L.width / 2, L.height / 2];
+    c.save();
+    c.translate(x, y);
+    c.save();
+    c.scale(L.width / L.height, 1);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, y * Math.SQRT2);
+    g.addColorStop(0, colors.stageLift);
+    g.addColorStop(0.5, colors.stageMid);
+    g.addColorStop(1, colors.stage);
+    c.fillStyle = g;
+    c.fillRect(-L.width, -L.height, L.width * 2, L.height * 2);
+    c.restore();
+    c.globalAlpha = 0.07;
+    c.scale(6, 6);
+    paintWheel(c);
+    c.restore();
+    c.globalAlpha = 0.5;
+    shards(c, () => false);
+  });
+  if (crop) img.setCrop(crop.x, 0, crop.w, L.height);
+}
+
+const LOG_FADE = [1, 0.8, 0.6];
+
+/** 底部資訊的漸層底與靠螢幕邊那側的金線；side 0＝左、1＝右 */
+function footerPanel(layer: Layer, r: Rect, side: 0 | 1): void {
+  baked(layer, `hud-footer-${side}`, r, (c) => {
+    const g = c.createLinearGradient(side * r.w, 0, (1 - side) * r.w, 0);
+    g.addColorStop(0, fade(colors.panelDeep, 0.92));
+    g.addColorStop(1, fade(colors.panelDeep, 0.55));
+    c.fillStyle = g;
+    c.fillRect(0, 0, r.w, r.h);
+    c.fillStyle = colors.stainedGold;
+    c.fillRect(side * (r.w - 2), 0, 2, r.h);
+  });
+}
 
 export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): void {
   const { top, bottom } = L.footer;
@@ -28,10 +69,9 @@ export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): v
   const box = { x: L.column.leftX, y: top, w, h: bottom - top };
   const warning = view.storageWarning;
   if (warning || view.log.length > 0) {
-    panel(layer, box, colors.panel);
-    graphics(layer).fillStyle(hex(colors.stainedGold), 1).fillRect(box.x, box.y, 3, box.h);
+    footerPanel(layer, box, 0);
   }
-  let y = top + 14;
+  let y = top + 18;
   // 存檔提示佔紀錄框第一行（§13.7），紀錄少顯示一筆
   if (warning) {
     const t = text(layer, box.x + 20, y, S.storageWarning[warning], {
@@ -41,27 +81,30 @@ export function drawFooter(layer: Layer, view: PublicView, g: PublicGameView): v
     });
     y += t.height + 4;
   }
-  for (const e of view.log.slice(warning ? 1 - L.logLines : -L.logLines).reverse()) {
+  const recent = view.log.slice(warning ? 1 - L.logLines : -L.logLines).reverse();
+  for (const [i, e] of recent.entries()) {
     const t = text(layer, box.x + 20, y, e.text, {
       size: F.body,
       color: TONE[e.tone],
       wrap: w - 40,
     });
-    y += t.height + 4;
+    // 越舊越淡
+    t.setAlpha(LOG_FADE[i] ?? 1);
+    y += t.height + 6;
     if (y > bottom - 30) break;
   }
 
   // 回合資訊
   const info = turnInfo(g);
   const right = L.column.rightX + w;
-  panel(layer, { x: L.column.rightX, y: top, w, h: bottom - top }, colors.panel);
-  text(layer, right - 20, top + 20, info.title, {
-    size: F.title,
+  footerPanel(layer, { x: L.column.rightX, y: top, w, h: bottom - top }, 1);
+  text(layer, right - 22, top + 26, info.title, {
+    size: F.name,
     bold: true,
     color: colors.focusGold,
     origin: [1, 0],
   });
-  text(layer, right - 20, top + 84, info.sub, {
+  text(layer, right - 22, top + 82, info.sub, {
     size: F.label,
     color: colors.parchment,
     origin: [1, 0],

@@ -7,6 +7,8 @@ export function artPath(templateId: string): string {
   return `art/relic_${templateId.toLowerCase()}.webp`;
 }
 
+/** 星座牌背 */
+export const CONSTELLATION_BACK = 'backs/back_constellation.webp';
 export const BOARD_ART = 'board/background.webp';
 
 export const avatarArt = (roleId: string): string => `avatars/avatar_${roleId.toLowerCase()}.webp`;

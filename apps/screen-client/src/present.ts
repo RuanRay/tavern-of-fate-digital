@@ -16,6 +16,7 @@ import {
   artPath,
   avatarArt,
   BOARD_ART,
+  CONSTELLATION_BACK,
   screenLayout,
   screenStrings as S,
   tileArt,
@@ -30,6 +31,7 @@ export interface CardModel {
   id: string;
   seatNo: number;
   nickname: string;
+  roleId: PlayerPublic['roleId'];
   roleName: string;
   /** 頭像圖的路徑；還沒分配角色時為 null */
   avatar: string | null;
@@ -51,8 +53,10 @@ export interface CardModel {
   hasRelic: boolean;
   /** 同區全佔的街區（伺服器給） */
   fullDistricts: string[];
-  /** 已公開大牌名稱的第一個字（佔位縮圖） */
-  publicMajors: string[];
+  /** 已公開的大牌；initial 是名稱第一個字，沒有圖時代替縮圖 */
+  publicMajors: { templateId: string; initial: string }[];
+  /** 正在公開詢問他的短句（「跟注？」），排在標籤第一格 */
+  asking: string | null;
   /** 斷片時代理這張卡的座號 */
   proxySeat: number | null;
 }
@@ -61,38 +65,64 @@ export interface CardModel {
 export function tagsFor(
   p: PlayerPublic,
   active: boolean,
-  max = screenLayout.maxTags,
+  max: number = screenLayout.maxTags,
   proxySeat: number | null = null,
 ): string[] {
   const all = [
     ...(active ? [S.active] : []),
     ...(p.isGhost ? [S.ghost] : []),
     ...(!p.isGhost && p.hp <= HP_LOW ? [S.dying] : []),
+    ...(p.isGhost && p.soulFire >= SOUL_REVIVE ? [S.reviveSoon] : []),
+    ...(p.bot ? [S.bot] : []),
     ...p.statuses.map((s) => s.label),
     ...(proxySeat === null ? [] : [S.proxyBy(proxySeat)]),
   ];
   return all.length <= max ? all : [...all.slice(0, max), S.moreTags(all.length - max)];
 }
 
+/** 結盟要寫對象的座號 */
+const withAlly = (p: PlayerPublic, g: PublicGameView): PlayerPublic['statuses'] =>
+  p.statuses.map((s) => {
+    const ally = s.id === 'ALLY' && g.players.find((x) => x.id === s.sourcePlayerId);
+    return ally ? { ...s, label: `${s.label} ${S.seatNo(ally.seatIndex + 1)}` } : s;
+  });
+
 export function cardModel(p: PlayerPublic, g: PublicGameView): CardModel {
   const active = p.id === g.turnOwnerId && g.result === null;
   const responder =
     g.proxy?.subjectId === p.id ? g.players.find((x) => x.id === g.proxy?.responderId) : undefined;
   const proxySeat = responder ? responder.seatIndex + 1 : null;
+  const w = g.waiting;
+  // 只放公開、有倒數的短問句；長句放不進標籤
+  const asking =
+    w.kind === 'DECISION' && w.playerId === p.id && w.deadline && !w.peek && w.prompt.length <= 6
+      ? w.prompt
+      : null;
+  const tags = tagsFor(
+    { ...p, statuses: withAlly(p, g) },
+    active,
+    screenLayout.maxTags - (asking ? 1 : 0),
+    proxySeat,
+  );
   return {
     id: p.id,
     seatNo: p.seatIndex + 1,
     nickname: p.nickname,
+    roleId: p.roleId,
     roleName: p.roleId ? ROLE_BY_ID[p.roleId].name : '',
     avatar: p.roleId ? avatarArt(p.roleId) : null,
     active,
     offline: !p.connected,
     bot: p.bot,
     ghost: p.isGhost,
-    tags: tagsFor(p, active, screenLayout.maxTags, proxySeat),
+    tags: asking ? [asking, ...tags] : tags,
+    asking,
     proxySeat,
     fullDistricts: p.fullDistricts,
-    publicMajors: p.publicMajors.map((m) => [...(MAJOR_BY_ID[m.templateId]?.name ?? '')][0] ?? ''),
+    publicMajors: p.publicMajors.map(({ templateId }) => ({
+      templateId,
+      initial: [...(MAJOR_BY_ID[templateId]?.name ?? '')][0] ?? '',
+    })),
     hp: p.hp,
     drunk: p.drunk,
     crystals: p.crystals,
@@ -147,7 +177,9 @@ export function turnInfo(g: PublicGameView): { title: string; sub: string } {
 export const publicArt = (g: PublicGameView): string[] => [
   ...Object.values(ART_BACK),
   BOARD_ART,
+  CONSTELLATION_BACK,
   ...BOARD_INDEX.tiles.map((t) => tileArt(t.type, t.name)),
   ...g.players.flatMap((p) => (p.roleId ? [avatarArt(p.roleId)] : [])),
   ...g.blackMarket.map((m) => artPath(m.templateId)),
+  ...g.players.flatMap((p) => p.publicMajors.map((m) => artPath(m.templateId))),
 ];

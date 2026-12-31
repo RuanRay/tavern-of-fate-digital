@@ -42,7 +42,7 @@ function disc(c: Ctx, r: number, fill?: string): void {
 }
 
 /** 以 250 單位為直徑繪製，原點在圓心 */
-function paintWheel(c: Ctx): void {
+export function paintWheel(c: Ctx): void {
   c.lineWidth = 2.2;
   c.lineJoin = 'round';
   const halo = c.createRadialGradient(0, 0, 0, 0, 0, 125);

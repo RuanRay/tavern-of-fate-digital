@@ -10,11 +10,16 @@ import {
   type HouseRulesConfig,
   type PublicView,
 } from '@tavern/protocol';
-import { screenFontSize as F, screenLayout as L, screenStrings as S } from '@tavern/ui-tokens';
+import {
+  colors,
+  screenFontSize as F,
+  screenLayout as L,
+  screenStrings as S,
+} from '@tavern/ui-tokens';
 import type { CameraPrefs } from './camera/prefs.ts';
 import { button } from './draw/button.ts';
 import { drawLobbyDecor, drawSaveInfo, drawTitle, HOME } from './draw/home.ts';
-import type { Layer } from './draw/kit.ts';
+import { text, type Layer } from './draw/kit.ts';
 import { backdrop } from './draw/ornament.ts';
 import { drawSettingsPanel, type SettingRow } from './draw/settings.ts';
 import type { ScreenSocket } from './connection.ts';
@@ -172,9 +177,10 @@ export function createMenu(deps: Deps) {
   return {
     /** 先鋪開局前各頁的底圖；畫首頁時回傳 true，場景不再畫大廳 */
     home(layer: Layer, v: PublicView): boolean {
-      if (!pregame(v)) home = false;
-      if (!deps.socket) return false;
-      if (pregame(v)) backdrop(layer);
+      // 結算頁按「回到標題」後，要等伺服器回到大廳才看得到首頁
+      if (!pregame(v) && !v.game?.result) home = false;
+      if (!deps.socket || !pregame(v)) return false;
+      backdrop(layer);
       if (!home) {
         if (v.phase === 'LOBBY') drawLobbyDecor(layer);
         return false;
@@ -189,10 +195,35 @@ export function createMenu(deps: Deps) {
       if (pregame(v)) drawActions(layer, v);
       if (v.paused) {
         const box = L.pausePanel;
-        const r = { x: L.width / 2 - 200, y: box.y + 222, w: 400, h: 84 };
+        const r = { x: L.width / 2 - 200, y: box.y + 318, w: 400, h: 84 };
         button(layer, r, M.unpause, () => send('C2S_HOST_PAUSE', { paused: false }), {
           kind: 'gem',
           size: F.number,
+        });
+      }
+      if (v.game?.result) {
+        const leave = () => send('C2S_HOST_RETURN_LOBBY', {});
+        button(
+          layer,
+          { x: 542, y: 932, w: 340, h: 84 },
+          M.again,
+          () => {
+            home = false;
+            leave();
+          },
+          {
+            kind: 'gem',
+            size: F.number,
+          },
+        );
+        button(layer, { x: 910, y: 942, w: 280, h: 64 }, M.toTitle, () => {
+          home = true;
+          leave();
+        });
+        text(layer, 1218, 974, M.hostChooses, {
+          size: F.body,
+          color: colors.goldMuted,
+          origin: [0, 0.5],
         });
       }
       // 五人以上時左欄被玩家卡排滿，改在右下回合資訊的空角放齒輪
@@ -200,7 +231,7 @@ export function createMenu(deps: Deps) {
         const corner = { x: L.column.rightX + 12, y: L.footer.bottom - 56, w: 48, h: 48 };
         button(layer, corner, M.settings, openSettings, { kind: 'gear' });
       } else {
-        const inset = pregame(v) ? 40 : 0;
+        const inset = pregame(v) || v.game?.result ? 40 : 0;
         const corner = { x: L.safe + inset, y: L.safe + inset / 2, w: 168, h: 56 };
         button(layer, corner, M.settings, openSettings);
       }

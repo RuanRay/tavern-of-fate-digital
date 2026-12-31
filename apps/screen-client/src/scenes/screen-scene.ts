@@ -11,6 +11,7 @@ import { drawAudio } from '../draw/audio.ts';
 import { drawnButtons } from '../draw/button.ts';
 import { drawBoard } from '../draw/board.ts';
 import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
+import { drawDuel, drawEndCountdown } from '../draw/panels.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawPeeking } from '../draw/effects.ts';
 import { drawnGlows, drawnTexts, type Layer } from '../draw/kit.ts';
@@ -265,6 +266,8 @@ export class ScreenScene extends Phaser.Scene {
   /** 事件紀錄第一次出現的時間：8 秒後淡出（§11.3） */
   private readonly logSeen = new Map<number, number>();
   private logTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 這次畫面上要跟著時間走的數字 */
+  private readonly ticks: (() => void)[] = [];
   private countdownTimer: ReturnType<typeof setInterval> | undefined;
   private readonly pulses: Phaser.Tweens.Tween[] = [];
 
@@ -285,6 +288,7 @@ export class ScreenScene extends Phaser.Scene {
     // 只停 HUD 的脈衝：重畫不能中斷演出中的翻牌
     for (const t of this.pulses.splice(0)) t.remove();
     clearInterval(this.countdownTimer);
+    this.ticks.length = 0;
     delete document.body.dataset['countdown'];
     this.board.removeAll(true);
     this.layer.removeAll(true);
@@ -311,7 +315,10 @@ export class ScreenScene extends Phaser.Scene {
       if (added) this.render();
       else document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     });
-    if (v.paused) drawPaused(this.layer);
+    const now = this.source.serverNow;
+    if (v.paused) this.ticks.push(drawPaused(this.layer, v.pausedSince ?? null, now));
+    else if (v.endCountdown)
+      this.ticks.push(drawEndCountdown(this.layer, v.endCountdown.endsAt, now));
     if (!atHome) this.menu.overlay(this.layer, v);
     drawNotices(this.layer, this.banner);
     if (this.source.socket && this.sfx.locked) drawUnlockHint(this.layer);
@@ -323,6 +330,8 @@ export class ScreenScene extends Phaser.Scene {
     window.__tavernTexts = [...drawnTexts];
     window.__tavernGlows = [...drawnGlows];
     window.__tavernButtons = [...drawnButtons];
+    if (this.ticks.length > 0)
+      this.countdownTimer = setInterval(() => this.ticks.forEach((tick) => tick()), 250);
     this.pulse(this.layer);
   }
 
@@ -345,11 +354,19 @@ export class ScreenScene extends Phaser.Scene {
     const card = rectOf(w?.playerId);
     if (w?.peek) drawPeeking(this.layer, models.find((m) => m.id === w.playerId)?.nickname ?? '');
     if (w?.deadline && card) {
-      const tick = drawCountdown(this.layer, card, w.deadline, this.source.serverNow);
-      this.countdownTimer = setInterval(tick, 250);
+      this.ticks.push(drawCountdown(this.layer, card, w.deadline, this.source.serverNow));
     }
     const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
     if (from && to) drawProxyLine(this.layer, from, to);
+    const d = g.duel;
+    if (d && d.stage !== 'DONE' && !v.paused)
+      drawDuel(this.layer, g, {
+        attackerId: d.attackerId,
+        defenderId: d.defenderId,
+        name: d.minigameTitle,
+        rules: d.minigameRules,
+        state: d,
+      });
     drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);
   }
 

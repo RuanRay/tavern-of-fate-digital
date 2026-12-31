@@ -54,6 +54,8 @@ export const colors = {
   goldMuted: '#b3a17c',
   parchmentDeep: '#e6d3a8',
   uprightText: '#3f6b3c',
+  /** 深色面板上的正面效果字 */
+  uprightLight: '#9dbf8e',
   priceText: '#2f4f6f',
   plainText: '#5e4c36',
 } as const;

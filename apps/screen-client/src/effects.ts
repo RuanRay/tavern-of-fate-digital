@@ -8,12 +8,28 @@ import {
   tarotTemplate,
 } from '@tavern/catalog';
 import type { HouseRulesConfig, PublicGameView, VisualAction } from '@tavern/protocol';
-import { ART_BACK, artPath, screenStrings as S } from '@tavern/ui-tokens';
+import { ART_BACK, artPath, CONSTELLATION_BACK, screenStrings as S } from '@tavern/ui-tokens';
 
 export type Tone = 'INFO' | 'GOOD' | 'BAD';
 export type Effect =
-  /** art：要一起秀出來的公開牌圖 */
-  | { type: 'banner'; title: string; sub: string; tone: Tone; ms: number; art?: string }
+  | {
+      type: 'banner';
+      title: string;
+      sub: string;
+      headline?: string;
+      lines?: { line: string; label?: string; tone?: Tone }[];
+      tone: Tone;
+      ms: number;
+      /** 要一起秀出來的公開牌圖 */
+      art?: string;
+      /** 星座牌：寫在卡背上的星座名 */
+      star?: string;
+      /** 頭像：玩家 id */
+      who?: string;
+      /** 寶石裡的大點數 */
+      gem?: number;
+      duel?: { attackerId: string; defenderId: string; name: string; rules: string };
+    }
   | { type: 'float'; playerId: string; text: string; tone: Tone; ms: number }
   /** ms 是每走一格的時間 */
   | { type: 'walk'; playerId: string; path: number[]; ms: number }
@@ -62,7 +78,7 @@ const STAT_LABEL = {
 };
 
 const EFFECTS: Table = {
-  TURN_START: (a, name) => banner(S.turnOf(name(a.playerId))),
+  TURN_START: (a, name) => ({ ...banner(S.turnOf(name(a.playerId))), who: a.playerId }),
   MOON_ADVANCE: (a) => banner(S.moon, S.moonValue(a.position, a.max)),
   MOVE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: a.path, ms: STEP }),
   PLACE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: [a.tileId], ms: SHORT }),
@@ -96,29 +112,47 @@ const EFFECTS: Table = {
     sub: S.deckRemaining(a.remaining),
     back: a.deck === 'ITEM' ? ART_BACK.item : ART_BACK.tarot,
   }),
-  DICE: (a, name) =>
-    banner(
-      S.diceRoll(name(a.rollerId), a.die),
-      [S.diceResult(a.raw, a.final), ...a.steps.map((s) => s.text)].join('\n'),
-      'INFO',
-      LONG,
-    ),
+  DICE: (a, name) => ({
+    ...banner(S.diceRoll(name(a.rollerId), a.die), '', 'INFO', LONG),
+    who: a.rollerId,
+    gem: a.final,
+    lines: [
+      ...(a.raw === a.final ? [] : [{ line: S.diceResult(a.raw, a.final) }]),
+      ...a.steps.map((s) => ({ line: s.text })),
+    ],
+  }),
   FATE_FLOWING: (a) => banner(S.waitFate, '', 'INFO', a.ms),
   CONSTELLATION_SWITCH: (a) => {
     const c = CONSTELLATION_BY_ID[a.to];
-    return banner(c.name, `${c.positive.text}\n${c.negative.text}`, 'INFO', LONG);
+    return {
+      ...banner(S.moonFull, '', 'INFO', LONG),
+      art: CONSTELLATION_BACK,
+      star: c.name,
+      headline: c.cardName,
+      lines: [
+        { line: S.seasonOf(c.name) },
+        { line: c.positive.text, label: S.upright, tone: 'GOOD' },
+        { line: c.negative.text, label: S.reversed, tone: 'BAD' },
+      ],
+    };
   },
-  DUEL_BANNER: (a, name) =>
-    banner(
-      S.duelVs(name(a.attackerId), name(a.defenderId)),
-      a.minigame === null ? '' : (MINIGAME_BY_ID[String(a.minigame)]?.name ?? ''),
-      'INFO',
-      LONG,
-    ),
+  DUEL_BANNER: (a) => {
+    const game = a.minigame === null ? undefined : MINIGAME_BY_ID[String(a.minigame)];
+    const { attackerId, defenderId } = a;
+    const [name, rules] = [game?.name ?? '', game?.rules ?? ''];
+    return {
+      ...banner(S.duelTitle, name, 'INFO', LONG),
+      duel: { attackerId, defenderId, name, rules },
+    };
+  },
   ITEM_USED: (a, name) => {
     const item = ITEM_BY_ID[a.templateId];
-    const title = S.itemUsed(name(a.playerId), item?.name ?? '');
-    return { ...banner(title, item?.text ?? '', 'INFO', LONG), art: artPath(a.templateId) };
+    return {
+      ...banner(S.itemTitle, item?.text ?? '', 'INFO', LONG),
+      headline: S.itemUsed(name(a.playerId), item?.name ?? ''),
+      who: a.playerId,
+      art: artPath(a.templateId),
+    };
   },
   TAVERN_OWNER: (a, name) =>
     banner(
@@ -126,13 +160,20 @@ const EFFECTS: Table = {
       a.ownerId === null ? S.tavernVacant : S.tavernTaken(name(a.ownerId)),
     ),
   MARKET_REFILL: () => banner(S.marketRefill),
-  RELIC: (a, name) =>
-    banner(
-      RELIC_BY_ID[a.relicId].name,
-      [a.playerId ? name(a.playerId) : '', S.relicChange[a.change]].filter(Boolean).join('・'),
-      'INFO',
-      LONG,
-    ),
+  RELIC: (a, name) => {
+    const relic = RELIC_BY_ID[a.relicId];
+    const who = a.playerId ? name(a.playerId) : '';
+    return {
+      ...banner(S.relicTitle, '', 'INFO', LONG),
+      headline: relic.name,
+      lines: [
+        { line: [who, S.relicChange[a.change]].filter(Boolean).join('・') },
+        { line: relic.holdEffect },
+      ],
+      art: artPath(a.relicId),
+      ...(a.playerId ? { who: a.playerId } : {}),
+    };
+  },
   // 喝酒提示跟房規走（§14）；代行座位不喝（§13.5）
   DRINK: (a, name, { game, theme }) => {
     if (theme === 'PURE_BOARDGAME') return { type: 'none' };
@@ -148,9 +189,18 @@ const EFFECTS: Table = {
     };
   },
   TOAST: (a) => banner(a.text, '', a.tone, LONG),
-  PLAYER_DIED: (a, name) => banner(S.died(name(a.playerId)), '', 'BAD', LONG),
-  PLAYER_REVIVED: (a, name) => banner(S.revived(name(a.playerId)), '', 'GOOD', LONG),
-  BLACKOUT: (a, name) => banner(S.blackout(name(a.playerId)), '', 'BAD', LONG),
+  PLAYER_DIED: (a, name) => ({
+    ...banner(S.diedTitle, S.died(name(a.playerId)), 'BAD', LONG),
+    who: a.playerId,
+  }),
+  PLAYER_REVIVED: (a, name) => ({
+    ...banner(S.revivedTitle, S.revived(name(a.playerId)), 'GOOD', LONG),
+    who: a.playerId,
+  }),
+  BLACKOUT: (a, name) => ({
+    ...banner(S.blackoutTitle, S.blackout(name(a.playerId)), 'BAD', LONG),
+    who: a.playerId,
+  }),
   GAME_OVER: () => banner(S.gameOver, '', 'INFO', LONG),
 };
 

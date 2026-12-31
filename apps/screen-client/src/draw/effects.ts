@@ -5,6 +5,7 @@ import type { Effect, Tone } from '../effects.ts';
 import { cardRects, innerCourt, tileCenter } from '../layout.ts';
 import { cardModels } from '../present.ts';
 import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
+import { drawBanner } from './panels.ts';
 import { drawToken } from './token.ts';
 
 const TONE: Record<Tone, string> = {
@@ -143,14 +144,7 @@ export function drawEffect(
     if (r) box(layer, r.x + r.w / 2, r.y + r.h / 2, r.w, 'INFO', [[effect.label, F.title]]);
     return;
   }
-  if (effect.type === 'banner') {
-    const lines: [string, number][] = [[effect.title, F.status]];
-    if (effect.sub) lines.push([effect.sub, F.number]);
-    const shown = effect.art && layer.scene.textures.exists(effect.art) ? effect.art : null;
-    if (shown) picture(layer, shown, { x: court.x - 150, y: innerCourt.y, w: 300, h: 420 });
-    box(layer, court.x, court.y + (shown ? 190 : 0), innerCourt.w - PAD, effect.tone, lines);
-    return;
-  }
+  if (effect.type === 'banner') return void drawBanner(layer, effect, game);
   const { r } = playerCard(game, effect.playerId);
   if (r) box(layer, r.x + r.w / 2, r.y + r.h / 2, r.w, effect.tone, [[effect.text, F.title]]);
 }

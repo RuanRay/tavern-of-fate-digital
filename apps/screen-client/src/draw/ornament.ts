@@ -270,11 +270,12 @@ export function heading(
   cy: number,
   label: string,
   size: number = F.title,
+  color: string = colors.stainedGold,
 ): void {
   const t = text(layer, cx, cy, label, {
     size,
     bold: true,
-    color: colors.stainedGold,
+    color,
     origin: [0.5, 0.5],
   });
   flourish(layer, cx, cy, t.width / 2);

@@ -187,6 +187,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
   });
   const online = (playerId: string) =>
     [...io.sockets.sockets.values()].some((x) => x.data.playerId === playerId);
+  /** 玩家斷線當下的時間；重新連上就不再使用（投影只在離線時帶出） */
+  const offlineSince = new Map<string, number>();
   const screens = () => [...io.sockets.sockets.values()].filter((s) => s.data.role === 'SCREEN');
   const audioChanged = (sockets: Iterable<Sock> = io.sockets.sockets.values()) =>
     sendAudio(room, actingHostId(room, online), sockets);
@@ -321,6 +323,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
       stateVersion,
       actingHostId: () => actingHostId(room, online),
       notices: () => room.notices,
+      offlineSince: (playerId) => offlineSince.get(playerId),
       joinRequests: () => joins.waiting(),
       storageWarning: () => storage?.warning(),
       onTurnEnd: () => joins.turnEnded(),
@@ -331,6 +334,8 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         if (records && g) {
           try {
             records.writeResult(resultRow(g.state, room.seats, now(), g.playedMs));
+            g.recordsSaved = true;
+            g.broadcast();
           } catch (e) {
             console.error('戰績寫入失敗', e);
           }
@@ -415,6 +420,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         return;
       }
       if (!data.playerId) return;
+      if (!online(data.playerId)) offlineSince.set(data.playerId, now());
       hostPresence();
       lobbyChanged();
       room.game?.broadcast(); // 離線標記；也讓對決的伺服器擲骰計時重新判斷
@@ -428,6 +434,7 @@ export async function startGameServer(options: GameServerOptions): Promise<GameS
         sock.disconnect(true);
       }
       // 上面清掉了 playerId，disconnect 不會重送：這裡補送離線狀態
+      offlineSince.set(playerId, now());
       lobbyChanged();
       room.game?.broadcast();
     };

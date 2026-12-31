@@ -228,7 +228,7 @@ function handle(ctx: CommandContext, event: C2SEventName, payload: unknown): Com
     case 'C2S_HOST_PAUSE': {
       const g = ctx.room.game;
       if (!g || g.state.phase === 'GAME_OVER') return invalid('沒有進行中的遊戲');
-      g.setPaused((payload as C2SPayload<'C2S_HOST_PAUSE'>).paused);
+      g.setPaused((payload as C2SPayload<'C2S_HOST_PAUSE'>).paused, ctx.conn.playerId);
       return { ok: true, stateVersion: g.stateVersion };
     }
     case 'C2S_REQUEST_PAUSE':

@@ -60,16 +60,21 @@ export function drawLobby(layer: Layer, view: PublicView): void {
 }
 
 /** QR Code、房間 PIN 與網址；大廳和存檔集結共用 */
-export function drawJoinInfo(layer: Layer, lobby: NonNullable<PublicView['lobby']>, x: number) {
+export function drawJoinInfo(
+  layer: Layer,
+  lobby: NonNullable<PublicView['lobby']>,
+  x: number,
+  y = 170,
+): void {
   const url = lobby.joinUrls[0] ?? '';
-  drawQr(layer, url, x, 170, 300);
-  text(layer, x + 340, 200, S.scanHint, { size: F.label });
-  text(layer, x + 340, 250, (lobby.roomPin ?? '').split('').join(' '), {
+  drawQr(layer, url, x, y, 300);
+  text(layer, x + 340, y + 30, S.scanHint, { size: F.label });
+  text(layer, x + 340, y + 80, (lobby.roomPin ?? '').split('').join(' '), {
     size: F.pin,
     number: true,
     color: colors.focusGold,
   });
-  text(layer, x + 340, 410, url, { size: F.body, color: colors.parchment, wrap: 400 });
+  text(layer, x + 340, y + 240, url, { size: F.body, color: colors.parchment, wrap: 400 });
 }
 
 /** 六個座位排成一圈，1 號在上方，順時針 */

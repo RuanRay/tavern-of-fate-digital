@@ -9,7 +9,7 @@ import {
   screenStrings as S,
   tileArt,
 } from '@tavern/ui-tokens';
-import { innerCourt, tileRect } from '../layout.ts';
+import { boardArtRect, innerCourt, tileRect } from '../layout.ts';
 import { glow, graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
 export const DISTRICT_COLOR: Record<string, string> = {
@@ -82,11 +82,7 @@ export function drawBoard(layer: Layer, g: PublicGameView, moved: Moved = new Ma
  * 中央內庭蓋一層半透明底色，讓圖上的裝飾框不干擾黑市與月相
  */
 function drawBackground(layer: Layer): boolean {
-  const { x, y, size } = L.board;
-  const scale = size / 653;
-  const side = 700 * scale;
-  const rect = { x: x - 25 * scale, y: y - 25 * scale, w: side, h: side };
-  if (!picture(layer, BOARD_ART, rect)) return false;
+  if (!picture(layer, BOARD_ART, boardArtRect)) return false;
   graphics(layer)
     .fillStyle(hex(colors.parchment), 0.82)
     .fillRect(innerCourt.x, innerCourt.y, innerCourt.w, innerCourt.h);

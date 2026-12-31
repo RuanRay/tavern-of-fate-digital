@@ -53,13 +53,44 @@ export function cardRects(count: number): Rect[] {
 
 /** 月相弧線（內庭下方的上半圓，§11.3）：每格的圓與中央「月相 x／12」方框，全部落在內庭內 */
 const MOON = { radius: 200, dot: 16, bottom: 50 };
-export function moonDots(max: number): Rect[] {
-  const ox = innerCourt.x + innerCourt.w / 2;
-  const oy = innerCourt.y + innerCourt.h - MOON.bottom;
+
+/**
+ * 棋盤底圖上畫好的框與弧線，內容要對準它們。座標是原圖的 700 單位，
+ * 其中格圈佔 25～678（共 653），對齊棋盤的 8×8 格。
+ */
+const ART = L.board.size / 653;
+const artX = (u: number) => L.board.x + (u - 25) * ART;
+const artY = (u: number) => L.board.y + (u - 25) * ART;
+const artRect = (x: number, y: number, w: number, h: number): Rect => ({
+  x: artX(x),
+  y: artY(y),
+  w: w * ART,
+  h: h * ART,
+});
+export const boardArtRect = artRect(0, 0, 700, 700);
+/** 底圖的 5 個黑市牌框 */
+export const paintedMarket: Rect[] = Array.from({ length: 5 }, (_, i) =>
+  artRect(141 + 86 * i, 143, 83, 114),
+);
+/** 蓋住底圖中段 4 個空框的星座底板 */
+export const constellationPlate: Rect = {
+  x: innerCourt.x + 24,
+  y: innerCourt.y + 262,
+  w: innerCourt.w - 48,
+  h: 216,
+};
+/** 底圖月相弧帶：圓心、半徑與弧帶的張角 */
+const BAND = { x: 350, y: 662.7, radius: 210.7, span: (121.8 * Math.PI) / 180 };
+
+export function moonDots(max: number, painted = false): Rect[] {
+  const ox = painted ? artX(BAND.x) : innerCourt.x + innerCourt.w / 2;
+  const oy = painted ? artY(BAND.y) : innerCourt.y + innerCourt.h - MOON.bottom;
+  const radius = painted ? BAND.radius * ART : MOON.radius;
+  const span = painted ? BAND.span : Math.PI;
   return Array.from({ length: max }, (_, i) => {
-    const a = Math.PI + ((i + 0.5) / max) * Math.PI;
-    const x = ox + Math.cos(a) * MOON.radius;
-    const y = oy + Math.sin(a) * MOON.radius;
+    const a = 1.5 * Math.PI + ((i + 0.5) / max - 0.5) * span;
+    const x = ox + Math.cos(a) * radius;
+    const y = oy + Math.sin(a) * radius;
     return { x: x - MOON.dot, y: y - MOON.dot, w: MOON.dot * 2, h: MOON.dot * 2 };
   });
 }
@@ -69,6 +100,7 @@ export const moonBox: Rect = {
   w: 180,
   h: 84,
 };
+export const paintedMoonBox: Rect = artRect(291, 492, 118, 78);
 
 export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

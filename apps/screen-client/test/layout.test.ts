@@ -9,6 +9,9 @@ import {
   moonBox,
   moonDots,
   overlaps,
+  paintedMarket,
+  paintedMoonBox,
+  constellationPlate,
   tileCell,
   tileRect,
 } from '../src/layout.ts';
@@ -113,5 +116,20 @@ describe('P2-14 大螢幕版面', () => {
     const models = cardModels(base);
     expect(models.map((m) => m.seatNo)).toEqual([...models.map((m) => m.seatNo)].sort());
     expect(models.filter((m) => m.active).map((m) => m.id)).toEqual([base.turnOwnerId]);
+  });
+});
+
+describe('有棋盤底圖時的中央內庭', () => {
+  it('黑市、星座底板、月相由上而下排列，互不重疊', () => {
+    const dots = moonDots(12, true);
+    const all = [...paintedMarket, constellationPlate, paintedMoonBox, ...dots];
+    for (const r of all) {
+      expect(r.x).toBeGreaterThanOrEqual(innerCourt.x);
+      expect(r.x + r.w).toBeLessThanOrEqual(innerCourt.x + innerCourt.w);
+      expect(r.y + r.h).toBeLessThanOrEqual(innerCourt.y + innerCourt.h);
+    }
+    for (const r of [...paintedMarket, paintedMoonBox, ...dots])
+      expect(overlaps(r, constellationPlate)).toBe(false);
+    for (const d of dots) expect(overlaps(d, paintedMoonBox)).toBe(false);
   });
 });

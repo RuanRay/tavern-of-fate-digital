@@ -1,24 +1,70 @@
 /** 中央內庭（§11.3）：上黑市 5 張、中星座與正負效果、下月相弧線與「月相 x／12」。 */
 import type { PublicGameView } from '@tavern/protocol';
-import { artPath, colors, screenFontSize as F, screenStrings as S } from '@tavern/ui-tokens';
-import { innerCourt as C, moonBox as box, moonDots } from '../layout.ts';
+import {
+  artPath,
+  BOARD_ART,
+  colors,
+  screenFontSize as F,
+  screenStrings as S,
+} from '@tavern/ui-tokens';
+import {
+  constellationPlate,
+  innerCourt as C,
+  moonBox,
+  moonDots,
+  paintedMarket,
+  paintedMoonBox,
+} from '../layout.ts';
 import { constellationText, marketName } from '../present.ts';
 import { graphics, hex, panel, picture, text, type Layer } from './kit.ts';
 
 const cx = C.x + C.w / 2;
 
 export function drawCenter(layer: Layer, g: PublicGameView): void {
-  drawMarket(layer, g);
-  drawConstellation(layer, g);
-  drawMoon(layer, g);
+  // 有棋盤底圖時，內容要排進圖上畫好的框
+  const painted = layer.scene.textures.exists(BOARD_ART);
+  if (painted) drawPaintedMarket(layer, g);
+  else drawMarket(layer, g);
+  if (painted) panel(layer, constellationPlate, colors.parchment, colors.bronze);
+  drawConstellation(layer, g, painted ? C.y + 306 : C.y + 320);
+  drawMoon(layer, g, painted);
 }
 
-function drawMarket(layer: Layer, g: PublicGameView): void {
+function marketTitle(layer: Layer): void {
   text(layer, cx, C.y + 16, S.blackMarket, {
     size: F.label,
     color: colors.ink,
     origin: [0.5, 0],
   });
+}
+
+/** 牌面、牌名、價格都收在底圖的牌框內；大牌殘卷加粗框 */
+function drawPaintedMarket(layer: Layer, g: PublicGameView): void {
+  marketTitle(layer);
+  g.blackMarket.forEach((m, i) => {
+    const slot = paintedMarket[i];
+    if (!slot) return;
+    if (m.kind === 'RELIC')
+      graphics(layer)
+        .lineStyle(4, hex(colors.bronze), 1)
+        .strokeRect(slot.x, slot.y, slot.w, slot.h);
+    picture(layer, artPath(m.templateId), { ...slot, y: slot.y + 6, h: 104 });
+    text(layer, slot.x + slot.w / 2, slot.y + 110, marketName(m), {
+      size: F.body,
+      color: colors.ink,
+      origin: [0.5, 0],
+    });
+    text(layer, slot.x + slot.w / 2, slot.y + 134, String(m.price), {
+      size: F.number,
+      number: true,
+      color: colors.blessText,
+      origin: [0.5, 0],
+    });
+  });
+}
+
+function drawMarket(layer: Layer, g: PublicGameView): void {
+  marketTitle(layer);
   const w = 112;
   const gap = 20;
   const left = cx - (5 * w + 4 * gap) / 2;
@@ -43,9 +89,8 @@ function drawMarket(layer: Layer, g: PublicGameView): void {
   });
 }
 
-function drawConstellation(layer: Layer, g: PublicGameView): void {
+function drawConstellation(layer: Layer, g: PublicGameView, y: number): void {
   const c = constellationText(g);
-  const y = C.y + 320;
   text(layer, C.x + 40, y, S.constellation, { size: F.body, color: colors.blessText });
   text(layer, C.x + 40, y + 30, c.name, { size: F.title, bold: true, color: colors.ink });
   text(layer, C.x + 40, y + 84, c.count, { size: F.number, number: true, color: colors.blessText });
@@ -69,10 +114,10 @@ function litOutline(x: number, y: number, r: number, f: number): { x: number; y:
 }
 
 /** 月相弧線 12 格：已過深色、當前燙金、未來淡（§11.3；不加光暈） */
-function drawMoon(layer: Layer, g: PublicGameView): void {
+function drawMoon(layer: Layer, g: PublicGameView, painted: boolean): void {
   const { position, max } = g.moon;
   const gr = graphics(layer);
-  moonDots(max).forEach((d, i) => {
+  moonDots(max, painted).forEach((d, i) => {
     const [x, y, r] = [d.x + d.w / 2, d.y + d.h / 2, d.w / 2];
     const now = i === position - 1;
     const past = i < position - 1;
@@ -87,9 +132,12 @@ function drawMoon(layer: Layer, g: PublicGameView): void {
     gr.lineStyle(now ? 4 : 2, hex(now ? colors.ink : colors.bronze), past || now ? 1 : 0.5);
     gr.strokeCircle(x, y, r);
   });
-  panel(layer, box, colors.parchment, colors.bronze);
-  text(layer, cx, box.y + 6, S.moon, { size: F.body, color: colors.ink, origin: [0.5, 0] });
-  text(layer, cx, box.y + 36, S.moonValue(position, max), {
+  const box = painted ? paintedMoonBox : moonBox;
+  // 底圖已畫好月相框
+  if (!painted) panel(layer, box, colors.parchment, colors.bronze);
+  const top = box.y + (box.h - moonBox.h) / 2;
+  text(layer, cx, top + 6, S.moon, { size: F.body, color: colors.ink, origin: [0.5, 0] });
+  text(layer, cx, top + 36, S.moonValue(position, max), {
     size: F.number,
     number: true,
     bold: true,

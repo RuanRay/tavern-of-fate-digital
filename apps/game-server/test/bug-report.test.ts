@@ -129,11 +129,25 @@ describe('P2-23 一鍵回報問題', () => {
     expect(existsSync(file('screen.png'))).toBe(true);
   });
 
-  it('A2 大螢幕 3 秒沒回：報告照寫，截圖欄標示缺', async () => {
+  it('慢的大螢幕 9 秒才回：截圖照收', async () => {
     const { host, screen, requests } = await table();
     expect(await report(host)).toMatchObject({ ok: true });
     await expect.poll(() => requests.length).toBe(1);
-    clock += 3001;
+    clock += 9000;
+    expect(
+      await screen.emitWithAck(
+        'C2S_SCREEN_SNAPSHOT',
+        env({ reportId: requests[0] ?? '', screenshotPng: PNG }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(json('report.json')).toMatchObject({ screenshots: { screen: 'OK' } });
+  });
+
+  it('A2 大螢幕 10 秒沒回：報告照寫，截圖欄標示缺', async () => {
+    const { host, screen, requests } = await table();
+    expect(await report(host)).toMatchObject({ ok: true });
+    await expect.poll(() => requests.length).toBe(1);
+    clock += 10_001;
     expect(
       await screen.emitWithAck(
         'C2S_SCREEN_SNAPSHOT',

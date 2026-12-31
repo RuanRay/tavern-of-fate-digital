@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, type VNode } from 'vue';
 import { MINIGAMES, ROLE_BY_ID } from '@tavern/catalog';
 import type { LobbySeat, PrivateView, PublicView } from '@tavern/protocol';
 import { mobileStrings as t } from '@tavern/ui-tokens';
@@ -12,6 +12,8 @@ import PickRole from './PickRole.vue';
 import StepBars from './StepBars.vue';
 
 const MAX_SEATS = 6;
+/** 通訊合約的暱稱上限 */
+const NAME_MAX = 12;
 const props = defineProps<{ lobby: NonNullable<PublicView['lobby']>; me: PrivateView }>();
 const error = ref('');
 const panel = ref<'settings' | 'pick' | null>(null);
@@ -37,6 +39,12 @@ const status = (s: LobbySeat) => {
   return s.pickedRole ? ROLE_BY_ID[s.pickedRole].name : t.picking;
 };
 
+const naming = ref<string | null>(null);
+async function rename() {
+  error.value = (await send('C2S_RENAME', { nickname: naming.value ?? '' })) ?? '';
+  if (!error.value) naming.value = null;
+}
+
 async function start() {
   error.value = (await send('C2S_HOST_START_GAME', {})) ?? '';
 }
@@ -61,7 +69,19 @@ async function start() {
     <StepBars :at="picking ? 3 : 2" :of="picking ? 3 : 2" />
     <div v-if="mine" class="flex flex-col items-center gap-2 text-center">
       <span class="avatar size-20 text-4xl" aria-hidden="true">{{ initial(mine.nickname) }}</span>
-      <strong class="text-xl">{{ mine.nickname }}</strong>
+      <strong v-if="naming === null" class="text-xl">{{ mine.nickname }}</strong>
+      <form v-else class="flex w-full gap-2" @submit.prevent="rename">
+        <input
+          v-model="naming"
+          class="field min-w-0 flex-1 px-4 text-lg"
+          :aria-label="t.nickname"
+          :maxlength="NAME_MAX"
+          autocomplete="off"
+          @vue:mounted="({ el }: VNode) => (el as HTMLInputElement).focus()"
+        />
+        <button type="button" class="btn" @click="naming = null">{{ t.cancel }}</button>
+        <button class="btn text-focus" :disabled="!naming.trim()">{{ t.save }}</button>
+      </form>
       <p class="text-soft text-sm">
         {{ picking ? t.lobbyPick : t.lobbyRandom }}
       </p>
@@ -88,6 +108,9 @@ async function start() {
     <p class="text-soft text-sm leading-6">{{ summary }}</p>
     <p v-if="sober" class="text-sm leading-6">{{ sober }}</p>
 
+    <p v-if="me.host?.noAlcohol" class="text-warn text-sm leading-6" role="status">
+      {{ t.noAlcoholFrom(t.names(me.host.noAlcohol)) }}
+    </p>
     <button v-if="me.isHost" class="btn-out self-center" @click="panel = 'settings'">
       {{ t.settings }}
     </button>
@@ -104,6 +127,9 @@ async function start() {
       </template>
       <p v-else class="text-muted">{{ t.lookUp }}</p>
       <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
+      <button v-if="naming === null && mine" class="link" @click="naming = mine.nickname">
+        {{ t.rename }}
+      </button>
     </div>
   </main>
 </template>

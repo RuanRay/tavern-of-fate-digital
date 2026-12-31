@@ -81,6 +81,7 @@ async function act<E extends C2SEventName>(event: E, payload: C2SPayload<E>) {
         <h2 class="text-2xl leading-9 font-bold">{{ duel.minigameTitle || t.duelPicking }}</h2>
         <p v-if="duel.minigameRules" class="leading-7">{{ duel.minigameRules }}</p>
       </div>
+      <p v-if="duel.stakes" class="text-soft text-left text-sm leading-6">{{ duel.stakes }}</p>
 
       <p v-if="me.liarDie !== null && !duel.dice">
         {{ t.yourDie }}

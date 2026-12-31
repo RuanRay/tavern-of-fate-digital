@@ -16,6 +16,10 @@ const state = (s: SaveSummary) => {
   if (s.active) return t.saveActive;
   return s.finished ? t.saveFinished : t.saveUnfinished;
 };
+const progress = (s: SaveSummary) => [
+  ...(s.playedMs === undefined ? [] : [t.played(s.playedMs)]),
+  ...(s.moon ? [t.moon(s.moon.position, s.moon.max)] : []),
+];
 
 onMounted(async () => {
   net.saves = null;
@@ -64,7 +68,7 @@ async function keep(days: (typeof RETENTION)[number]) {
             <span class="text-muted block">
               {{
                 s.status === 'OK'
-                  ? t.dotted([date(s.savedAt), t.round(s.round), state(s)])
+                  ? t.dotted([date(s.savedAt), t.round(s.round), ...progress(s), state(s)])
                   : state(s)
               }}
             </span>

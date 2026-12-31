@@ -6,33 +6,33 @@ import {
   screenLayout as L,
   screenStrings as S,
 } from '@tavern/ui-tokens';
-import { graphics, hex, text, type Layer } from './kit.ts';
+import { text, type Layer } from './kit.ts';
+import { baked, fade } from './ornament.ts';
 
 export function drawAudio(layer: Layer, audio: AudioSettings): void {
   const x = L.width - 190;
   const y = 36;
-  const g = graphics(layer)
-    .fillStyle(hex(colors.panel), 0.92)
-    .fillRoundedRect(x - 20, y - 26, 190, 52, 10)
+  const box = { x: x - 20, y: y - 26, w: 190, h: 52 };
+  baked(layer, `audio-${audio.muted}`, box, (c) => {
+    c.fillStyle = fade(colors.panel, 0.92);
+    c.beginPath();
+    c.roundRect(0, 0, box.w, box.h, 10);
+    c.fill();
+    c.translate(20, 26);
     // 喇叭：方形音圈加外擴的錐體
-    .fillStyle(hex(colors.focusGold), 1)
-    .fillRect(x, y - 7, 9, 14);
-  g.beginPath();
-  g.moveTo(x + 9, y - 7);
-  g.lineTo(x + 22, y - 17);
-  g.lineTo(x + 22, y + 17);
-  g.lineTo(x + 9, y + 7);
-  g.closePath();
-  g.fillPath();
-  g.lineStyle(4, hex(colors.focusGold), 1);
-  if (audio.muted) {
-    g.lineBetween(x + 30, y - 9, x + 48, y + 9);
-    g.lineBetween(x + 30, y + 9, x + 48, y - 9);
-  } else {
-    g.beginPath();
-    g.arc(x + 22, y, 16, -0.8, 0.8);
-    g.strokePath();
-  }
+    c.fillStyle = colors.focusGold;
+    c.fill(new Path2D('M0 -7H9L22 -17V17L9 7H0z'));
+    c.strokeStyle = colors.focusGold;
+    c.lineWidth = 4;
+    c.beginPath();
+    if (audio.muted) {
+      c.moveTo(30, -9);
+      c.lineTo(48, 9);
+      c.moveTo(30, 9);
+      c.lineTo(48, -9);
+    } else c.arc(22, 0, 16, -0.8, 0.8);
+    c.stroke();
+  });
   text(layer, x + 58, y, audio.muted ? S.muted : S.volume(audio.master), {
     size: F.body,
     color: colors.focusGold,

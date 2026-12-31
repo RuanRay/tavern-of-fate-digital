@@ -11,7 +11,8 @@ import {
 } from '@tavern/ui-tokens';
 import { boardArtRect, tileRect, type Rect } from '../layout.ts';
 import { icon, roleColor } from './icons.ts';
-import { glow, graphics, hex, panel, picture, text, type Layer } from './kit.ts';
+import { glow, panel, picture, text, type Layer } from './kit.ts';
+import { dot } from './ornament.ts';
 import { drawTokens, type Moved } from './token.ts';
 
 export const DISTRICT_COLOR: Record<string, string> = {
@@ -83,11 +84,7 @@ function drawTavern(
   });
   const left = cx - t.width / 2 - 6;
   if (owner)
-    graphics(layer)
-      .fillStyle(hex(colors.ink), 1)
-      .fillCircle(left, y, 9)
-      .fillStyle(hex(roleColor(owner.roleId).fill), 1)
-      .fillCircle(left, y, 7);
+    dot(layer, left, y, 8, { fill: roleColor(owner.roleId).fill, line: colors.ink, width: 2 });
   else
     icon(layer, 'crystal', {
       x: left - 12,

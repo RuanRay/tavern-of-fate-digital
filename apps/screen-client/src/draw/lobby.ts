@@ -11,6 +11,7 @@ import {
 } from '@tavern/ui-tokens';
 import { avatar, roleColor } from './icons.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
+import { dot } from './ornament.ts';
 
 const MAX_SEATS = 6;
 
@@ -30,7 +31,7 @@ export function drawLobby(layer: Layer, view: PublicView): void {
   const hr = view.houseRules;
   const rows: [string, string][] = [
     [S.rowPlayers, S.playerCount(lobby.seats.length, MAX_SEATS)],
-    [S.rowRules, S.rules(hr.roleMode === 'PICK', hr.decisionTimeoutSec)],
+    [S.rowRules, S.rules(hr.roleMode === 'PICK', hr.decisionTimeoutSec, lobby.setup)],
     [S.rowDrink, S.penaltyTheme[hr.penaltyTheme] ?? ''],
     [S.rowMinigame, S.minigameHow],
   ];
@@ -89,8 +90,7 @@ function drawSeats(layer: Layer, seats: LobbySeat[]): void {
   const ox = 560;
   const oy = 540;
   const radius = 330;
-  const gr = graphics(layer);
-  gr.lineStyle(1, hex(colors.bronze), 1).strokeCircle(ox, oy, radius);
+  dot(layer, ox, oy, radius, { line: colors.bronze });
   for (let i = 0; i < MAX_SEATS; i++) {
     const a = -Math.PI / 2 + (i / MAX_SEATS) * Math.PI * 2;
     const x = ox + Math.cos(a) * radius;
@@ -105,10 +105,7 @@ function drawSeats(layer: Layer, seats: LobbySeat[]): void {
         ring: role ? roleColor(role).fill : colors.stainedGold,
         fill: role ? roleColor(role).fill : colors.panel,
       });
-    else {
-      gr.fillStyle(hex(colors.stage), 1).fillCircle(x, y - 20, 60);
-      gr.lineStyle(1, hex(colors.offline), 1).strokeCircle(x, y - 20, 60);
-    }
+    else dot(layer, x, y - 20, 60, { fill: colors.stage, line: colors.offline });
     // 還沒選角色（隨機分配時整個大廳都是）就寫座號
     if (!role)
       text(layer, x, y - 20, String(i + 1), {

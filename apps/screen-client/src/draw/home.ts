@@ -11,6 +11,8 @@ import { graphics, hex, text, type Layer } from './kit.ts';
 import { bracket, flourish, gold, rule } from './ornament.ts';
 import { orbits, wheel } from './wheel.ts';
 
+const M = S.menu;
+
 /** 首頁右欄：左緣、文字選單與寶石按鈕的起點 */
 export const HOME = { x: 1140, menuY: 426, step: 74 } as const;
 
@@ -20,9 +22,7 @@ export function drawTitle(layer: Layer): void {
   orbits(layer, cx, cy);
   wheel(layer, cx, cy, 640);
   const { x } = HOME;
-  text(layer, x + 4, 210, S.menu.tagline, { size: F.label, color: colors.muted }).setLetterSpacing(
-    12,
-  );
+  text(layer, x + 4, 210, M.tagline, { size: F.label, color: colors.muted }).setLetterSpacing(12);
   const title = text(layer, x, 236, strings.gameTitle, { size: F.pin, bold: true });
   title.setLetterSpacing(14);
   title.setFill(gold(title.context, 0, 0, title.width, title.height));
@@ -30,30 +30,30 @@ export function drawTitle(layer: Layer): void {
 }
 
 type Save = NonNullable<PublicView['lobby']>['resumable'][number];
-/** 寶石按鈕下方的存檔時間與玩家 */
+/** 寶石按鈕下方的存檔時間、進度與玩家 */
 export function drawSaveInfo(layer: Layer, save: Save, y: number): void {
-  const time = new Intl.DateTimeFormat('zh-TW', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(save.savedAt);
+  // sv-SE 的寫法就是示意圖的 2026-12-14 22:40
+  const time = new Date(save.savedAt).toLocaleString('sv-SE').slice(0, 16);
+  const info = [
+    M.saved,
+    time,
+    ...(save.playedMs === undefined ? [] : [M.played(save.playedMs)]),
+    ...(save.moon ? [M.moon(save.moon.position, save.moon.max)] : []),
+  ].join('・');
   graphics(layer)
     .lineStyle(1, hex(colors.panel), 1)
     .lineBetween(HOME.x, y, HOME.x + 600, y);
-  text(layer, HOME.x, y + 16, S.menu.saveInfo(time, save.nicknames.join('、')), {
+  text(layer, HOME.x, y + 16, `${info}\n${save.nicknames.join('、')}`, {
     size: F.body,
     color: colors.muted,
-    wrap: 640,
-  });
+    wrap: 700,
+  }).setLineSpacing(8);
 }
 
 /** 首頁左下角的按鍵說明 */
 export function drawKeyHints(layer: Layer): void {
   let x = L.safe + 24;
-  for (const [key, use] of S.menu.keys) {
+  for (const [key, use] of M.keys) {
     const y = L.height - L.safe - 40;
     const k = text(layer, x, y, key, { size: F.body });
     const u = text(layer, x + k.width + 10, y, use, { size: F.body, color: colors.muted });
@@ -63,7 +63,7 @@ export function drawKeyHints(layer: Layer): void {
 
 /** 右下角的曲名 */
 export function drawTrack(layer: Layer, name: string): void {
-  text(layer, L.width - L.safe - 24, L.height - L.safe - 40, S.menu.track(name), {
+  text(layer, L.width - L.safe - 24, L.height - L.safe - 40, M.track(name), {
     size: F.body,
     color: colors.muted,
     origin: [1, 0],

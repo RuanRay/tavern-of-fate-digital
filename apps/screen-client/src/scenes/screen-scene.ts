@@ -28,6 +28,7 @@ import { drawCasino, drawJoinRequest } from '../draw/status-panels.ts';
 import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels, lobbyArt, publicArt } from '../present.ts';
+import { restWhenIdle } from '../idle.ts';
 import { reportShot } from '../report-shot.ts';
 import { createScriptPlayer } from '../script-player.ts';
 import { createMenu } from '../menu.ts';
@@ -79,6 +80,7 @@ export class ScreenScene extends Phaser.Scene {
     super('screen');
   }
 
+  private stir!: () => void;
   private menu!: ReturnType<typeof createMenu>;
   private sfx!: Sound;
 
@@ -101,6 +103,10 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.stir = restWhenIdle(
+      this.game,
+      () => this.player.busy || this.load.isLoading() || this.tweens.getTweens().length > 0,
+    );
     this.back = this.add.container(0, 0);
     this.board = this.add.container(0, 0);
     this.boardFx = this.add.container(0, 0);
@@ -143,6 +149,7 @@ export class ScreenScene extends Phaser.Scene {
     // 問題回報（§15.4）：拍下目前畫面傳回伺服器，拍完才顯示提示，提示不會入鏡
     const socket = this.source.socket;
     socket?.on('S2C_SCREEN_SNAPSHOT_REQUEST', ({ reportId }) => {
+      this.stir();
       reportShot(this.game, (screenshotPng) => {
         socket.emit(
           'C2S_SCREEN_SNAPSHOT',
@@ -286,6 +293,7 @@ export class ScreenScene extends Phaser.Scene {
   }
 
   private render(): void {
+    this.stir();
     // 只停 HUD 的脈衝：重畫不能中斷演出中的翻牌
     for (const t of this.pulses.splice(0)) t.remove();
     clearInterval(this.countdownTimer);

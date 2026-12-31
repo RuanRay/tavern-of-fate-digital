@@ -34,16 +34,20 @@ export interface SettingsPanel {
   close: () => void;
 }
 
-export function drawSettingsPanel(layer: Layer, p: SettingsPanel): void {
+/** 蓋住整個畫面的面板：壓暗、擋住底下的按鈕、外框與標題 */
+export function modal(layer: Layer, box: Rect, title: string): void {
   scrim(layer, 0.78);
-  // 擋住底下的按鈕
   trapKeys();
   layer.add(layer.scene.add.zone(0, 0, L.width, L.height).setOrigin(0, 0).setInteractive());
+  plaque(layer, box);
+  heading(layer, L.width / 2, box.y + 84, title);
+}
+
+export function drawSettingsPanel(layer: Layer, p: SettingsPanel): void {
   const body = (p.rows.length + 1) * ROW + (p.note ? 72 : 0);
   const h = 136 + body + 152;
   const box = { x: (L.width - W) / 2, y: (L.height - h) / 2, w: W, h };
-  plaque(layer, box);
-  heading(layer, L.width / 2, box.y + 84, M.settings);
+  modal(layer, box, M.settings);
 
   /** 一列：左邊標籤、下緣細線；回傳右邊控制項的位置 */
   const line = (i: number, label: string): Rect => {

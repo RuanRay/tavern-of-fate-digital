@@ -10,7 +10,18 @@ export const screenStrings = {
   rowPlayers: '人數',
   rowDrink: '飲酒',
   rowRules: '房規',
-  rules: (pick: boolean, sec: number) => `角色${pick ? '自選' : '隨機分配'}・決策 ${sec} 秒`,
+  /** 月相上限與起始晶石隨人數變動，由伺服器給 */
+  rules: (
+    pick: boolean,
+    sec: number,
+    setup?: { moonMax: number; crystals: number; lastSeatCrystals: number },
+  ) => {
+    const base = `角色${pick ? '自選' : '隨機'}・決策 ${sec} 秒`;
+    if (!setup) return base;
+    const last =
+      setup.lastSeatCrystals === setup.crystals ? '' : `（末位 ${setup.lastSeatCrystals}）`;
+    return `${base}・月相 ${setup.moonMax}・晶石 ${setup.crystals}${last}`;
+  },
   rowMinigame: '小遊戲',
   minigameHow: '線下玩，手機回報',
   rowRoleMode: '角色',
@@ -172,8 +183,17 @@ export const screenStrings = {
     toTitle: '回到標題',
     hostChooses: '房主也可以在手機上選擇',
     tagline: '命運之輪轉動之夜',
-    savePlayers: (n: number) => `${n} 人`,
-    saveInfo: (time: string, names: string) => `存檔・${time}・${names}`,
+    /** 舊存檔沒有記錄第幾輪 */
+    saveSub: (round: number | undefined, n: number) =>
+      round ? `第 ${round} 輪・${n} 人` : `${n} 人`,
+    saved: '存檔',
+    played: (ms: number) => `已玩 ${Math.round(ms / 60_000)} 分鐘`,
+    moon: (now: number, max: number) => `月相 ${now}／${max}`,
+    records: '戰績與玩家',
+    recordHead: ['玩家', '局數', '勝場', '上次遊玩'],
+    noRecords: '還沒有戰績，玩完一局就會出現在這裡',
+    loading: '讀取中…',
+    nextPage: (now: number, all: number) => `下一頁 ${now}／${all}`,
     continue: '繼續上一局',
     newGame: '開新局',
     confirmNew: '確定開新局（舊存檔保留）',

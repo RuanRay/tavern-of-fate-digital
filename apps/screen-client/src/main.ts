@@ -34,5 +34,7 @@ new Phaser.Game({
   height: screenLayout.height,
   backgroundColor: colors.stage,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // 多重取樣在沒有顯示卡的電腦上佔一格時間的三分之一；曲線與斜線都畫成貼圖（ornament.ts 的 baked、dot），邊緣不靠它
+  render: { antialiasGL: false },
   scene: [new ScreenScene(source, hasArt)],
 });

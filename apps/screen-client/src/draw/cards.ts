@@ -11,7 +11,7 @@ import { DRUNK_MAX, SOUL_REVIVE, type CardModel } from '../present.ts';
 import { DISTRICT_COLOR } from './board.ts';
 import { avatar, icon, roleColor, type IconName } from './icons.ts';
 import { drawnTexts, glow, graphics, hex, panel, picture, text, type Layer } from './kit.ts';
-import { baked, fade, frame, trace } from './ornament.ts';
+import { baked, dot, fade, frame, trace } from './ornament.ts';
 
 const PAD = 42;
 /** 標籤列最右可以排到哪裡 */
@@ -335,22 +335,23 @@ export function drawProxyLine(layer: Layer, from: Rect, to: Rect): void {
     out: r.x < L.board.x ? 24 : -24,
   });
   const [a, b] = [side(from), side(to)];
-  const g = graphics(layer).lineStyle(3, hex(colors.blackout), 1);
   const corners = [a, { x: a.x + a.out, y: a.y }, { x: b.x + b.out, y: b.y }, b];
-  corners.slice(1).forEach((to, i) => {
-    const start = corners[i] ?? to;
-    // 虛線：每段 12、間隔 8
-    const long = Math.hypot(to.x - start.x, to.y - start.y);
-    const at = (d: number) => ({
-      x: start.x + ((to.x - start.x) * d) / long,
-      y: start.y + ((to.y - start.y) * d) / long,
-    });
-    for (let d = 0; d < long; d += 20) {
-      const [p, q] = [at(d), at(Math.min(long, d + 12))];
-      g.lineBetween(p.x, p.y, q.x, q.y);
-    }
+  const [xs, ys] = [corners.map((p) => p.x), corners.map((p) => p.y)];
+  const m = 4;
+  const [x, y] = [Math.min(...xs) - m, Math.min(...ys) - m];
+  const area = { x, y, w: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y };
+  baked(layer, `proxy-${corners.map((p) => `${p.x},${p.y}`).join('-')}`, area, (c) => {
+    trace(
+      c,
+      corners.map((p) => [p.x - x, p.y - y] as const),
+      false,
+    );
+    c.setLineDash([12, 8]);
+    c.strokeStyle = colors.blackout;
+    c.lineWidth = 3;
+    c.stroke();
   });
-  g.fillStyle(hex(colors.blackout), 1).fillCircle(b.x, b.y, 8);
+  dot(layer, b.x, b.y, 8, { fill: colors.blackout });
   text(layer, (a.x + a.out + b.x + b.out) / 2, (a.y + b.y) / 2, S.proxy, {
     size: F.body,
     color: colors.ink,

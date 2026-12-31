@@ -28,6 +28,7 @@ import {
   drawTrack,
   HOME,
 } from './draw/home.ts';
+import { drawRecordsPanel, type RecordRow } from './draw/records.ts';
 import { text, type Layer } from './draw/kit.ts';
 import { backdrop } from './draw/ornament.ts';
 import { drawSettingsPanel, type SettingRow } from './draw/settings.ts';
@@ -55,6 +56,12 @@ export function createMenu(deps: Deps) {
   let home = true;
   let settings = false;
   let confirmNew = false;
+  let records: { players: RecordRow[] | null; page: number } | null = null;
+  deps.socket?.on('S2C_RECORD_BOARD', ({ players }) => {
+    if (!records) return;
+    records = { players, page: 0 };
+    deps.rerender();
+  });
 
   const send = <E extends C2SEventName>(event: E, payload: C2SPayload<E>) => {
     const emit = deps.socket?.emit.bind(deps.socket) as
@@ -74,6 +81,10 @@ export function createMenu(deps: Deps) {
     setTimeout(() => deps.warn(M.quitByHand), 300);
   };
   const openSettings = go(() => (settings = true));
+  const openRecords = go(() => {
+    records = { players: null, page: 0 };
+    send('C2S_LIST_RECORDS', {});
+  });
 
   function drawHome(layer: Layer, v: PublicView): void {
     drawTitle(layer);
@@ -89,13 +100,14 @@ export function createMenu(deps: Deps) {
     });
     // 寶石按鈕固定在最下面：有存檔是接續，沒有就是開新局
     const first = saved ? 1 : 0;
-    const gem = { x, y: menuY + (first + 2) * step + 36, w: 440, h: 104 };
+    const gem = { x, y: menuY + (first + 3) * step + 36, w: 440, h: 104 };
     if (saved) {
       const label = confirmNew ? M.confirmNew : M.newGame;
       button(layer, row(0), label, newGame, { kind: 'text', lit: confirmNew });
     }
-    button(layer, row(first), M.settings, openSettings, { kind: 'text' });
-    button(layer, row(first + 1), M.quit, quit, { kind: 'text' });
+    button(layer, row(first), M.records, openRecords, { kind: 'text' });
+    button(layer, row(first + 1), M.settings, openSettings, { kind: 'text' });
+    button(layer, row(first + 2), M.quit, quit, { kind: 'text' });
     if (saved) {
       const save = v.lobby?.resumable[0];
       button(
@@ -103,7 +115,11 @@ export function createMenu(deps: Deps) {
         gem,
         M.continue,
         go(() => (home = false)),
-        { kind: 'gem', size: F.name, ...(save && { sub: M.savePlayers(save.nicknames.length) }) },
+        {
+          kind: 'gem',
+          size: F.name,
+          ...(save && { sub: M.saveSub(save.round, save.nicknames.length) }),
+        },
       );
       if (save) drawSaveInfo(layer, save, gem.y + gem.h + 36);
     } else button(layer, gem, M.newGame, newGame, { kind: 'gem', size: F.name });
@@ -213,12 +229,19 @@ export function createMenu(deps: Deps) {
       }
       drawHome(layer, v);
       if (settings) drawSettings(layer, v);
+      if (records)
+        drawRecordsPanel(layer, {
+          ...records,
+          turn: (page) => go(() => (records = records && { ...records, page }))(),
+          close: go(() => (records = null)),
+        });
       return true;
     },
     /** ↑↓ 選、Enter 按、Esc 退一步：關設定、取消確認、從大廳回首頁 */
     key(key: string): void {
       if (key !== 'Escape') return pressKey(key);
       if (settings) settings = false;
+      else if (records) records = null;
       else if (confirmNew) confirmNew = false;
       else home = true;
       deps.rerender();

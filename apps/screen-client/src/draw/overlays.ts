@@ -12,7 +12,7 @@ import { drawJoinInfo } from './lobby.ts';
 import { turnInfo } from '../present.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
 import { tag } from './button.ts';
-import { baked, bracket, fade, heading, pips, plaque, scrim, shards } from './ornament.ts';
+import { baked, bracket, dot, fade, heading, pips, plaque, scrim, shards } from './ornament.ts';
 import { clock } from './panels.ts';
 import { paintWheel, wheel } from './wheel.ts';
 import type { Rect } from '../layout.ts';
@@ -203,11 +203,14 @@ type ResumeSeat = NonNullable<PublicView['resumeWaiting']>[number];
 function seatRow(layer: Layer, s: ResumeSeat, x: number, y: number, h: number): void {
   const w = 680;
   const mid = y + h / 2;
-  const g = graphics(layer);
-  g.lineStyle(1, hex(colors.goldLine), 0.6).lineBetween(x, y + h, x + w, y + h);
-  g.fillStyle(hex(s.connected ? colors.panel : colors.stage), 1).fillCircle(x + 48, mid, 30);
-  g.lineStyle(s.connected ? 3 : 1, hex(s.connected ? colors.stainedGold : colors.offline), 1);
-  g.strokeCircle(x + 48, mid, 30);
+  graphics(layer)
+    .lineStyle(1, hex(colors.goldLine), 0.6)
+    .lineBetween(x, y + h, x + w, y + h);
+  dot(layer, x + 48, mid, 30, {
+    fill: s.connected ? colors.panel : colors.stage,
+    line: s.connected ? colors.stainedGold : colors.offline,
+    width: s.connected ? 3 : 1,
+  });
   text(layer, x + 48, mid, String(s.seatIndex + 1), {
     size: F.number,
     number: true,
@@ -225,8 +228,13 @@ function seatRow(layer: Layer, s: ResumeSeat, x: number, y: number, h: number): 
     origin: [1, 0.5],
   });
   const lamp = x + w - 16 - state.width - 22;
-  if (s.connected) g.fillStyle(hex(colors.ghost), 1).fillCircle(lamp, mid, 7);
-  else g.lineStyle(2, hex(colors.offline), 1).strokeCircle(lamp, mid, 7);
+  dot(
+    layer,
+    lamp,
+    mid,
+    7,
+    s.connected ? { fill: colors.ghost } : { line: colors.offline, width: 2 },
+  );
 }
 
 /** 還沒收到任何投影（例如伺服器尚未送大廳畫面）：標題與連線狀態 */

@@ -13,7 +13,7 @@ import { drawCard, drawCountdown, drawProxyLine } from '../draw/cards.ts';
 import { drawDuel, drawEndCountdown } from '../draw/panels.ts';
 import { drawCenter } from '../draw/center.ts';
 import { drawPeeking } from '../draw/effects.ts';
-import { drawnGlows, drawnTexts, type Layer } from '../draw/kit.ts';
+import { drawnGlows, drawnTexts, measureFonts, type Layer } from '../draw/kit.ts';
 import { drawLobby } from '../draw/lobby.ts';
 import {
   drawFooter,
@@ -112,6 +112,7 @@ export class ScreenScene extends Phaser.Scene {
     this.boardFx = this.add.container(0, 0);
     this.layer = this.add.container(0, 0);
     this.fx = this.add.container(0, 0);
+    measureFonts(this.fx);
     this.camera = createOperator(this, {
       back: this.back,
       board: [this.board, this.boardFx],

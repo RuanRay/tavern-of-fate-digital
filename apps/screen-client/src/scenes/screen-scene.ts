@@ -25,6 +25,7 @@ import {
   drawUnlockHint,
   drawWaiting,
 } from '../draw/overlays.ts';
+import { drawCasino, drawJoinRequest } from '../draw/status-panels.ts';
 import { drawResult } from '../draw/result.ts';
 import { cardRects } from '../layout.ts';
 import { cardModels, publicArt } from '../present.ts';
@@ -307,7 +308,8 @@ export class ScreenScene extends Phaser.Scene {
       // 首頁不畫大廳，但版本與 phase 照樣標記
     } else if (v.phase === 'LOBBY') drawLobby(this.layer, v);
     else if (v.phase === 'RESUME_LOBBY') drawResume(this.layer, v);
-    else if (v.game?.result) drawResult(this.layer, v.game, v.houseRules.penaltyTheme);
+    else if (v.game?.result)
+      drawResult(this.layer, v.game, v.houseRules.penaltyTheme, v.recordsSaved ?? false);
     else if (v.game) this.drawTable(v, v.game);
     const loading = this.loadArt(v.game ? publicArt(v.game) : []);
     void loading?.then((added) => {
@@ -316,7 +318,8 @@ export class ScreenScene extends Phaser.Scene {
       else document.body.dataset['renderedVersion'] = String(msg.stateVersion);
     });
     const now = this.source.serverNow;
-    if (v.paused) this.ticks.push(drawPaused(this.layer, v.pausedSince ?? null, now));
+    const by = v.game?.players.find((p) => p.id === v.pausedBy)?.nickname;
+    if (v.paused) this.ticks.push(drawPaused(this.layer, v.pausedSince ?? null, by, now));
     else if (v.endCountdown)
       this.ticks.push(drawEndCountdown(this.layer, v.endCountdown.endsAt, now));
     if (!atHome) this.menu.overlay(this.layer, v);
@@ -359,14 +362,15 @@ export class ScreenScene extends Phaser.Scene {
     const [from, to] = [rectOf(g.proxy?.responderId), rectOf(g.proxy?.subjectId)];
     if (from && to) drawProxyLine(this.layer, from, to);
     const d = g.duel;
-    if (d && d.stage !== 'DONE' && !v.paused)
-      drawDuel(this.layer, g, {
-        attackerId: d.attackerId,
-        defenderId: d.defenderId,
-        name: d.minigameTitle,
-        rules: d.minigameRules,
-        state: d,
-      });
+    const now = this.source.serverNow;
+    if (d && d.stage !== 'DONE' && !v.paused) {
+      const { attackerId, defenderId, minigameTitle: name, minigameRules: rules } = d;
+      const info = { attackerId, defenderId, name, rules, state: d };
+      const tick = drawDuel(this.layer, g, info, now);
+      if (tick) this.ticks.push(tick);
+    }
+    if (g.casino && !v.paused) this.ticks.push(drawCasino(this.layer, g, g.casino, now));
+    drawJoinRequest(this.layer, v.joinRequests);
     drawFooter(this.layer, { ...v, log: this.freshLog(v) }, g);
   }
 

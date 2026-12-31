@@ -428,6 +428,7 @@ export const mobileStrings = {
   turnCard: '轉 180°',
   confirmHide: '確認並蓋回',
   buyHold: '按住購買',
+  backToMarket: '不買這個，返回黑市',
   buyLine: (name: string, price: number) => `${name} -${price} 晶石`,
   buyAfter: (crystals: number, discard: number) =>
     `買後剩 ${crystals} 晶石${discard ? `・手牌會超過上限，需再棄 ${discard} 張` : ''}`,

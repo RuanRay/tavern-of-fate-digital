@@ -141,4 +141,58 @@ describe('暫停狀態寫進存檔（§13.8）', () => {
     await c.emitWithAck('C2S_HOST_END_GAME', { clientMsgId: mid(), payload: { confirm: 'END' } });
     expect((await over).stats.durationText).toBe('18 分');
   });
+
+  it('大螢幕中途離開：進度留在存檔，原班人馬可以接續', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tavern-leave-'));
+    dirs.push(dir);
+    const { host } = await table(dir);
+    const a = randomAction(game().state, makeRand(1));
+    if (!a) throw new Error('沒有合法動作');
+    game().dispatch(a);
+    const before = structuredClone(game().state);
+
+    const screen: Client = connect(`http://127.0.0.1:${server?.port}`, {
+      transports: ['websocket'],
+      reconnection: false,
+      auth: { screenKey: server?.screenKey },
+    });
+    clients.push(screen);
+    await new Promise((r) => screen.on('connect', () => r(null)));
+    const leave = (c: Client) =>
+      c.emitWithAck('C2S_HOST_RETURN_LOBBY', { clientMsgId: mid(), payload: {} });
+    // 手機不能中途離開，以免誤觸結束全桌
+    expect(await leave(host)).toMatchObject({ code: 'INVALID' });
+    const seen = new Promise<string>((r) =>
+      host.on('S2C_VIEW', (v) => v.publicView.phase !== 'IN_GAME' && r(v.publicView.phase)),
+    );
+    expect(await leave(screen)).toMatchObject({ ok: true });
+    expect(await seen).toBe('RESUME_LOBBY');
+    expect(server?.room.game).toBeNull();
+
+    const saveId = server?.room.resumeSaveId ?? '';
+    expect(saveId).toBe(before.gameId);
+    expect(
+      await screen.emitWithAck('C2S_HOST_RESUME_SAVE', { clientMsgId: mid(), payload: { saveId } }),
+    ).toMatchObject({ ok: true });
+    expect(game().state).toEqual(before);
+    expect(game().paused).toBe(true);
+  });
+
+  it('沒有存檔時大螢幕不能中途離開', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tavern-leave-'));
+    dirs.push(dir);
+    await table(dir);
+    const id = game().state.gameId;
+    rmSync(join(dir, 'saves', id), { recursive: true, force: true });
+    const screen: Client = connect(`http://127.0.0.1:${server?.port}`, {
+      transports: ['websocket'],
+      reconnection: false,
+      auth: { screenKey: server?.screenKey },
+    });
+    clients.push(screen);
+    expect(
+      await screen.emitWithAck('C2S_HOST_RETURN_LOBBY', { clientMsgId: mid(), payload: {} }),
+    ).toMatchObject({ code: 'INVALID', message: '目前無法存檔，離開會失去進度' });
+    expect(server?.room.game).not.toBeNull();
+  });
 });

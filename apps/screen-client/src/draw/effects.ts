@@ -156,6 +156,21 @@ export function drawEffect(
     return;
   }
   if (effect.type === 'banner') return void drawBanner(layer, effect, game);
+  if (effect.drink !== undefined)
+    return void drawBanner(
+      layer,
+      {
+        type: 'banner',
+        title: S.drinkTitle,
+        headline: effect.text,
+        sub: effect.note ?? '',
+        tone: 'BAD',
+        ms: effect.ms,
+        who: effect.playerId,
+        gem: effect.drink,
+      },
+      game,
+    );
   const { r } = playerCard(game, effect.playerId);
   if (r) box(layer, r.x + r.w / 2, r.y + r.h / 2, r.w, effect.tone, [[effect.text, F.title]]);
 }

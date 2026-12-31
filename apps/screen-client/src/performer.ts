@@ -5,7 +5,7 @@ import type { Sound } from './audio/player.ts';
 import type { createOperator } from './camera/operator.ts';
 import { drawEffect, drawWalker, flyTarget } from './draw/effects.ts';
 import type { Layer } from './draw/kit.ts';
-import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, type Effect } from './effects.ts';
+import { effectOf, FLY, paceOf, SCRIPT_MAX_MS, stepsOf, tidy, type Effect } from './effects.ts';
 import { tileCenter } from './layout.ts';
 
 interface Stage {
@@ -112,6 +112,11 @@ export function createPerformer(o: Stage) {
 
   return {
     play,
-    arrive: (script: VisualAction[]) => void arrived.set(script, performance.now()),
+    /** 記下到達時間，回傳整理過、要拿去播的腳本 */
+    arrive(actions: VisualAction[]): VisualAction[] {
+      const script = tidy(actions, o.shown()?.theme);
+      arrived.set(script, performance.now());
+      return script;
+    },
   };
 }

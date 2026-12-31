@@ -352,7 +352,11 @@ function describe(o: DecisionOption): string {
           {{ t.submitChoice }}
         </button>
       </template>
-      <template v-if="market">
+      <!-- 看了一樣不想買：回去挑別的，不會離開黑市 -->
+      <button v-if="chosen" class="choice link" :disabled="locked" @click="toggle(chosen.id)">
+        {{ t.backToMarket }}
+      </button>
+      <template v-else-if="market">
         <button
           v-for="o in list"
           :key="o.id"

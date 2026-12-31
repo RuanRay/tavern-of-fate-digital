@@ -140,7 +140,8 @@ export class ScreenScene extends Phaser.Scene {
     this.source.onView((msg) => {
       this.latest = msg;
       const before = this.shown?.publicView.game;
-      if (!this.player.busy) this.shown = msg;
+      // 離開遊戲時不等演出播完
+      if (!this.player.busy || !msg.publicView.game) this.shown = msg;
       // 開場、重新整理、回到大廳：鏡頭直接就位
       const now = this.shown?.publicView.game;
       if (!before !== !now || now?.result) this.camera.home(now);
@@ -247,8 +248,7 @@ export class ScreenScene extends Phaser.Scene {
       },
     });
     this.source.onScript((msg) => {
-      performer.arrive(msg.actions);
-      this.player.push(msg);
+      this.player.push({ ...msg, actions: performer.arrive(msg.actions) });
     });
   }
 

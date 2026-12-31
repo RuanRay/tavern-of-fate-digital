@@ -47,7 +47,8 @@
       "app-builder-lib>minimatch": "11.0.25",
       "@electron/universal>minimatch": "11.0.25",
       "minimatch@11": "11.0.25",
-      "app-builder-lib>semver": "7.8.6"
+      "app-builder-lib>semver": "7.8.6",
+      "ws@8": "8.23.4"
     }
   }
 }

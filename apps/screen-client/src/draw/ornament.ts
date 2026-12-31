@@ -19,11 +19,12 @@ export const fade = (color: string, a: number) =>
 export function baked(layer: Layer, key: string, r: Rect, paint: (c: Ctx) => void) {
   const { textures } = layer.scene;
   if (!textures.exists(key)) {
-    const canvas = textures.createCanvas(key, Math.ceil(r.w), Math.ceil(r.h));
-    if (canvas) {
-      paint(canvas.context);
-      canvas.refresh();
-    }
+    // 畫好才交給 Phaser：createCanvas 會先上傳一次空白的，大張貼圖等於多花一倍時間
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [Math.ceil(r.w), Math.ceil(r.h)];
+    const context = canvas.getContext('2d');
+    if (context) paint(context);
+    textures.addCanvas(key, canvas);
   }
   const img = layer.scene.add.image(r.x, r.y, key).setOrigin(0, 0);
   layer.add(img);

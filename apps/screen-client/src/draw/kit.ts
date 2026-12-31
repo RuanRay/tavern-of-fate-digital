@@ -1,6 +1,6 @@
 /** 大螢幕共用的繪圖小工具：文字、面板、發光框。尺寸、顏色、字型一律取自 ui-tokens。 */
 import Phaser from 'phaser';
-import { colors, fonts } from '@tavern/ui-tokens';
+import { colors, fonts, screenFontSize } from '@tavern/ui-tokens';
 import type { Rect } from '../layout.ts';
 
 export type Layer = Phaser.GameObjects.Container;
@@ -31,7 +31,12 @@ export const drawnTexts: DrawnText[] = [];
 /** 本次繪製的金色發光（A3：只有行動玩家卡與行動者所在格） */
 export const drawnGlows: Rect[] = [];
 
+/** 每種字型的行高量測。Phaser 每建立一段文字都會重量一次，占重畫時間的一半，量過就重用 */
+const fontMetrics = new Map<string, Phaser.Types.GameObjects.Text.TextMetrics>();
+
 export function text(layer: Layer, x: number, y: number, s: string, o: TextOpts) {
+  const font = `${!!o.bold}|${o.size}|${!!(o.number || o.stat)}`;
+  const metrics = fontMetrics.get(font);
   const t = layer.scene.add
     .text(x, y, s, {
       fontFamily: o.number || o.stat ? fonts.screenNumber : fonts.body,
@@ -39,9 +44,11 @@ export function text(layer: Layer, x: number, y: number, s: string, o: TextOpts)
       fontStyle: o.bold ? 'bold' : 'normal',
       color: o.color ?? colors.parchment,
       align: o.align ?? 'left',
+      ...(metrics && { metrics }),
       ...(o.wrap ? { wordWrap: { width: o.wrap, useAdvancedWrap: true } } : {}),
     })
     .setOrigin(...(o.origin ?? [0, 0]));
+  if (!metrics) fontMetrics.set(font, t.getTextMetrics());
   layer.add(t);
   drawnTexts.push({
     text: s,
@@ -50,6 +57,13 @@ export function text(layer: Layer, x: number, y: number, s: string, o: TextOpts)
     kind: o.stat ? 'stat' : o.number ? 'number' : 'text',
   });
   return t;
+}
+
+/** 開場先把每種字型量好，否則第一次用到的那個畫面要多花幾十毫秒 */
+export function measureFonts(layer: Layer): void {
+  for (const size of new Set(Object.values(screenFontSize)))
+    for (const number of [false, true])
+      for (const bold of [false, true]) text(layer, 0, 0, '', { size, number, bold }).destroy();
 }
 
 /** 卡牌圖：等比例縮進框內。還沒載入就不畫，留著底下的色塊 */

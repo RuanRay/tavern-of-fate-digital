@@ -11,7 +11,7 @@ import {
 } from '@tavern/ui-tokens';
 import { avatar, roleColor } from './icons.ts';
 import { graphics, hex, panel, text, type Layer } from './kit.ts';
-import { dot } from './ornament.ts';
+import { baked, dot } from './ornament.ts';
 
 const MAX_SEATS = 6;
 
@@ -138,17 +138,20 @@ function drawSeats(layer: Layer, seats: LobbySeat[]): void {
 
 /** QR Code：羊皮紙底黑格，邊緣留 4 格靜區 */
 function drawQr(layer: Layer, url: string, x: number, y: number, size: number): void {
-  panel(layer, { x, y, w: size, h: size }, colors.parchment);
-  if (!url) return;
-  const qr = qrcode(0, 'M');
-  qr.addData(url);
-  qr.make();
-  const n = qr.getModuleCount();
-  const cell = Math.floor(size / (n + 8));
-  const off = (size - cell * n) / 2;
-  const g = graphics(layer);
-  g.fillStyle(hex(colors.stage), 1);
-  for (let r = 0; r < n; r++)
-    for (let c = 0; c < n; c++)
-      if (qr.isDark(r, c)) g.fillRect(x + off + c * cell, y + off + r * cell, cell, cell);
+  if (!url) return void panel(layer, { x, y, w: size, h: size }, colors.parchment);
+  // 同一個網址只算一次：每次有人入座都會重畫大廳
+  baked(layer, `qr-${size}-${url}`, { x, y, w: size, h: size }, (c) => {
+    c.fillStyle = colors.parchment;
+    c.fillRect(0, 0, size, size);
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    const n = qr.getModuleCount();
+    const cell = Math.floor(size / (n + 8));
+    const off = Math.floor((size - cell * n) / 2);
+    c.fillStyle = colors.stage;
+    for (let row = 0; row < n; row++)
+      for (let col = 0; col < n; col++)
+        if (qr.isDark(row, col)) c.fillRect(off + col * cell, off + row * cell, cell, cell);
+  });
 }

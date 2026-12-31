@@ -94,8 +94,8 @@ test.describe('P2-15 固定種子', () => {
     const before = await version();
     await answerFirst(who);
     await expect(who.getByRole('dialog')).toHaveCount(0);
-    // 大螢幕先播完演出才畫新投影，最長等於伺服器的 ACK 上限（§11.4，8 秒）
-    await expect.poll(version, { timeout: 10_000 }).toBeGreaterThan(before);
+    // 大螢幕先播完演出才畫新投影，最長等於伺服器的 ACK 上限（§11.4，25 秒）
+    await expect.poll(version, { timeout: 27_000 }).toBeGreaterThan(before);
   });
 
   for (const [name, second, outcome] of [

@@ -56,6 +56,9 @@ export function createMenu(deps: Deps) {
   let home = true;
   let settings = false;
   let confirmNew = false;
+  let confirmLeave = false;
+  /** 已按離開遊戲，等伺服器回到開局前 */
+  let leaving = false;
   let records: { players: RecordRow[] | null; page: number } | null = null;
   deps.socket?.on('S2C_RECORD_BOARD', ({ players }) => {
     if (!records) return;
@@ -80,7 +83,13 @@ export function createMenu(deps: Deps) {
     // 桌面版會直接關掉；瀏覽器不讓網頁關閉使用者自己開的分頁，還在就請人動手
     setTimeout(() => deps.warn(M.quitByHand), 300);
   };
-  const openSettings = go(() => (settings = true));
+  const openSettings = go(() => ((settings = true), (confirmLeave = false)));
+  const leave = go(() => {
+    if (!confirmLeave) return void (confirmLeave = true);
+    settings = false;
+    leaving = true;
+    send('C2S_HOST_RETURN_LOBBY', {});
+  });
   const openRecords = go(() => {
     records = { players: null, page: 0 };
     send('C2S_LIST_RECORDS', {});
@@ -174,6 +183,13 @@ export function createMenu(deps: Deps) {
       louder: setVolume(10),
       rows,
       note: v.phase === 'LOBBY' ? '' : M.rulesLocked,
+      ...(v.game &&
+        !v.game.result && {
+          leave: {
+            label: confirmLeave ? M.confirmLeave : M.leave,
+            onClick: leave,
+          },
+        }),
       close: go(() => (settings = false)),
     });
   }
@@ -218,6 +234,7 @@ export function createMenu(deps: Deps) {
     home(layer: Layer, v: PublicView): boolean {
       // 結算頁按「回到標題」後，要等伺服器回到大廳才看得到首頁
       if (!pregame(v) && !v.game?.result) home = false;
+      else if (leaving) [home, leaving] = [true, false];
       if (!deps.socket || !pregame(v)) return false;
       backdrop(layer);
       if (!home) {

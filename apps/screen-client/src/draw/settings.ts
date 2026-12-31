@@ -31,6 +31,8 @@ export interface SettingsPanel {
   rows: SettingRow[];
   /** 沒有房規可改時的說明 */
   note: string;
+  /** 遊戲進行中才有：回首頁，進度留在存檔 */
+  leave?: { label: string; onClick: () => void };
   close: () => void;
 }
 
@@ -77,6 +79,11 @@ export function drawSettingsPanel(layer: Layer, p: SettingsPanel): void {
       origin: [0.5, 0.5],
     });
   const close = { x: L.width / 2 - 150, y: box.y + h - 120, w: 300, h: 72 };
+  if (p.leave) {
+    close.x = box.x + W - PAD - close.w;
+    const { label, onClick } = p.leave;
+    button(layer, { ...close, x: box.x + PAD, w: 360 }, label, onClick);
+  }
   button(layer, close, M.close, p.close, { kind: 'gem', size: F.number });
 }
 

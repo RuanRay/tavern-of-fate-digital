@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, newPhone, TABLE_SCREEN_KEY, test } from './table.ts';
 
 interface ScreenHooks extends Window {
-  __tavernButtons?: { label: string }[];
+  __tavernButtons?: { label: string; x: number; y: number; w: number; h: number }[];
   __tavernTexts?: { text: string }[];
 }
 const labels = (page: Page) =>
@@ -32,6 +32,34 @@ test.describe('大螢幕首頁', () => {
     await expect.poll(() => labels(page)).toContain('返回首頁');
     await page.keyboard.press('Escape');
     await expect.poll(() => labels(page)).toContain('開新局');
+  });
+
+  test('遊戲中從設定離開，回首頁後可以接續', async ({ page, browser, table }) => {
+    test.setTimeout(90_000);
+    for (const name of ['阿凱', '小芸', '大熊']) await newPhone(browser, table, name);
+    await page.goto(`${table.url}screen/?key=${TABLE_SCREEN_KEY}`);
+    const press = async (label: string) => {
+      await expect.poll(() => labels(page)).toContain(label);
+      const b = await page.evaluate(
+        (name) => (window as ScreenHooks).__tavernButtons?.find((x) => x.label === name),
+        label,
+      );
+      if (b) await page.mouse.click(b.x + b.w / 2, b.y + b.h / 2);
+    };
+    await press('開新局');
+    await press('開始遊戲');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'IN_GAME');
+    await press('設定');
+    await expect.poll(() => labels(page)).toContain('離開遊戲');
+    await press('離開遊戲');
+    // 第一次只是詢問
+    await expect.poll(() => labels(page)).toContain('確定離開（保留進度）');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'IN_GAME');
+    await press('確定離開（保留進度）');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'RESUME_LOBBY');
+    await press('繼續上一局');
+    await press('開始接續');
+    await expect(page.locator('body')).toHaveAttribute('data-phase', 'IN_GAME');
   });
 
   test('戰績與玩家列出來過的人', async ({ page, browser, table }) => {

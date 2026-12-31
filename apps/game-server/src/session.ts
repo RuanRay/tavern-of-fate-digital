@@ -97,7 +97,7 @@ export interface SessionOptions {
   onPause?: (pause: PauseInfo) => void;
   /** 送演出腳本給大螢幕；回傳是否有在線的大螢幕收到（沒有就不等待） */
   sendScript?: (msg: { scriptId: string; actions: VisualAction[] }) => boolean;
-  /** 等大螢幕 C2S_SCRIPT_ACK 的上限（§11.4，預設 8 秒） */
+  /** 等大螢幕 C2S_SCRIPT_ACK 的上限（§11.4，預設 25 秒） */
   scriptAckMs?: number;
   /** 進入 GAME_OVER 時通知（送 S2C_GAME_OVER） */
   onGameOver?: (result: GameResult) => void;
@@ -235,7 +235,11 @@ export class GameSession {
     if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdScript = msg.scriptId;
     this.heldFrom = Math.min(this.heldFrom, ...events.map((e) => e.seq));
-    this.holdTimer = setTimeout(() => this.releaseScript(), this.opts.scriptAckMs ?? 8_000);
+    this.holdTimer = setTimeout(() => this.releaseScript(), this.ackMs);
+  }
+
+  private get ackMs(): number {
+    return this.opts.scriptAckMs ?? 25_000;
   }
 
   /** 大螢幕播完（C2S_SCRIPT_ACK）；只認最新一段演出 */
@@ -250,6 +254,9 @@ export class GameSession {
     if (this.holdScript === null) return;
     this.holdScript = null;
     this.heldFrom = Infinity;
+    // 決策時間從看得到題目才開始算，不被演出吃掉
+    this.clearDecisionTimer();
+    this.armTimer();
     this.broadcast();
   }
 
@@ -544,7 +551,8 @@ export class GameSession {
   /** §13.5：輪到代行座位就自己行動（暫停中不動，繼續時 broadcast 會重新排） */
   private armBot(): void {
     const next = () => botAction(this.state, (id) => this.opts.seats()[id]?.bot ?? false);
-    if (this.paused || !next()) return this.botTimer.clear();
+    // 演出播完才行動，否則腳本越排越多，後面的一閃而過
+    if (this.paused || this.holdScript !== null || !next()) return this.botTimer.clear();
     if (this.botTimer.endsAt !== null) return;
     this.botTimer.start(this.opts.botDelayMs ?? 1_000, () => {
       const action = next();
@@ -577,7 +585,9 @@ export class GameSession {
     this.timerFor = id;
     const ms = this.opts.decisionTimeoutMs ?? this.state.houseRules.decisionTimeoutSec * 1000;
     this.decisionMs = ms;
-    this.decisionTimer.start(ms, () => {
+    // 演出中手機還看不到題目：先多留演出的時間，播完再重新計時
+    const hold = this.holdScript === null ? 0 : this.ackMs;
+    this.decisionTimer.start(ms + hold, () => {
       this.timerFor = null;
       this.dispatch({ type: 'TIMEOUT', decisionId: id });
     });

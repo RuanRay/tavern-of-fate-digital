@@ -388,7 +388,17 @@ function startGame(ctx: CommandContext): CommandResult {
 function returnToLobby(ctx: CommandContext): CommandResult {
   const { room } = ctx;
   if (!room.game) return invalid('已經在大廳');
-  if (room.game.state.phase !== 'GAME_OVER') return invalid('遊戲還沒結束');
+  if (room.game.state.phase !== 'GAME_OVER') {
+    // 大螢幕可以中途離開：進度留在存檔，回到「繼續上一局」（§13.1）
+    if (ctx.conn.role !== 'SCREEN') return invalid('遊戲還沒結束');
+    const saveId = room.game.state.gameId;
+    if (!ctx.storage || typeof restoreGame(ctx.storage, saveId) === 'string')
+      return invalid('目前無法存檔，離開會失去進度');
+    if (ctx.storage.warning() === 'SAVE_FAILED') return invalid('目前無法存檔，離開會失去進度');
+    room.game.setPaused(true);
+    ctx.joins.clear();
+    room.resumeSaveId = saveId;
+  }
   room.game.stop();
   room.viewVersion = room.nextVersion();
   room.game = null;

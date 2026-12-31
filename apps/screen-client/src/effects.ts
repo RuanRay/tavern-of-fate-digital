@@ -30,7 +30,16 @@ export type Effect =
       gem?: number;
       duel?: { attackerId: string; defenderId: string; name: string; rules: string };
     }
-  | { type: 'float'; playerId: string; text: string; tone: Tone; ms: number }
+  /** 玩家卡上的提示；有 drink（杯數）時改成中央大面板 */
+  | {
+      type: 'float';
+      playerId: string;
+      text: string;
+      tone: Tone;
+      ms: number;
+      drink?: number;
+      note?: string;
+    }
   /** ms 是每走一格的時間 */
   | { type: 'walk'; playerId: string; path: number[]; ms: number }
   /** 公開牌：中央翻面，翻完停 holdMs */
@@ -47,12 +56,17 @@ export type Effect =
   | { type: 'fly'; playerId: string; label: string; sub: string; back: string }
   | { type: 'none' };
 
-const SHORT = 700;
-const LONG = 1600;
+/** 停留時間（毫秒）：坐在沙發上的人要來得及抬頭看完 */
+const BRIEF = 1200;
+const SHORT = 1800;
+const LONG = 3000;
+/** 要讀一段說明的：道具、星座、聖物、對決 */
+const READ = 4500;
+const PLACE = 700;
 const STEP = 180;
 export const FLIP_MS = 400;
-export const HOLD_MS = 1200;
-export const FLY = { show: 600, move: 500, label: 600 };
+export const HOLD_MS = 3500;
+export const FLY = { show: 800, move: 500, label: 1200 };
 
 type Theme = HouseRulesConfig['penaltyTheme'];
 
@@ -79,16 +93,16 @@ const STAT_LABEL = {
 
 const EFFECTS: Table = {
   TURN_START: (a, name) => ({ ...banner(S.turnOf(name(a.playerId))), who: a.playerId }),
-  MOON_ADVANCE: (a) => banner(S.moon, S.moonValue(a.position, a.max)),
+  MOON_ADVANCE: (a) => banner(S.moon, S.moonValue(a.position, a.max), 'INFO', BRIEF),
   MOVE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: a.path, ms: STEP }),
-  PLACE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: [a.tileId], ms: SHORT }),
+  PLACE_TOKEN: (a) => ({ type: 'walk', playerId: a.playerId, path: [a.tileId], ms: PLACE }),
   STAT_CHANGE: (a) => ({
     type: 'float',
     playerId: a.playerId,
     text: S.change(STAT_LABEL[a.stat], a.from, a.to),
     // 醉意減少是好事，其他數值增加是好事
     tone: (a.stat === 'DRUNK' ? a.to < a.from : a.to > a.from) ? 'GOOD' : 'BAD',
-    ms: SHORT,
+    ms: BRIEF,
   }),
   REVEAL_TAROT: (a, name) => {
     const card = tarotTemplate(a.templateId);
@@ -125,7 +139,7 @@ const EFFECTS: Table = {
   CONSTELLATION_SWITCH: (a) => {
     const c = CONSTELLATION_BY_ID[a.to];
     return {
-      ...banner(S.moonFull, '', 'INFO', LONG),
+      ...banner(S.moonFull, '', 'INFO', READ),
       art: CONSTELLATION_BACK,
       star: c.name,
       headline: c.cardName,
@@ -141,14 +155,14 @@ const EFFECTS: Table = {
     const { attackerId, defenderId } = a;
     const [name, rules] = [game?.name ?? '', game?.rules ?? ''];
     return {
-      ...banner(S.duelTitle, name, 'INFO', LONG),
+      ...banner(S.duelTitle, name, 'INFO', READ),
       duel: { attackerId, defenderId, name, rules },
     };
   },
   ITEM_USED: (a, name) => {
     const item = ITEM_BY_ID[a.templateId];
     return {
-      ...banner(S.itemTitle, item?.text ?? '', 'INFO', LONG),
+      ...banner(S.itemTitle, item?.text ?? '', 'INFO', READ),
       headline: S.itemUsed(name(a.playerId), item?.name ?? ''),
       who: a.playerId,
       art: artPath(a.templateId),
@@ -164,7 +178,7 @@ const EFFECTS: Table = {
     const relic = RELIC_BY_ID[a.relicId];
     const who = a.playerId ? name(a.playerId) : '';
     return {
-      ...banner(S.relicTitle, '', 'INFO', LONG),
+      ...banner(S.relicTitle, '', 'INFO', READ),
       headline: relic.name,
       lines: [
         { line: [who, S.relicChange[a.change]].filter(Boolean).join('・') },
@@ -185,7 +199,9 @@ const EFFECTS: Table = {
       playerId: a.playerId,
       text: bot ? S.drinkBot(who) : say(who, a.amount),
       tone: 'BAD',
-      ms: SHORT,
+      ms: bot ? BRIEF : LONG,
+      ...(bot ? {} : { drink: a.amount }),
+      ...('note' in a ? { note: String(a.note) } : {}),
     };
   },
   TOAST: (a) => banner(a.text, '', a.tone, LONG),
@@ -204,8 +220,21 @@ const EFFECTS: Table = {
   GAME_OVER: () => banner(S.gameOver, '', 'INFO', LONG),
 };
 
-/** 一段演出最長播多久：要短於伺服器等 ACK 的 8 秒（§11.4），否則手機會比大螢幕先知道結果 */
-export const SCRIPT_MAX_MS = 7000;
+/** 一段演出最長播多久：要短於伺服器等 ACK 的 25 秒（§11.4），否則手機會比大螢幕先知道結果 */
+export const SCRIPT_MAX_MS = 23_000;
+
+/** 喝酒後面緊跟的「某某喝 n（原因）」併進喝酒面板，不必連跳兩次 */
+export function tidy(actions: VisualAction[], theme?: Theme): VisualAction[] {
+  if (theme === 'PURE_BOARDGAME') return actions;
+  return actions.flatMap((a, i) => {
+    const [before, after] = [actions[i - 1], actions[i + 1]];
+    const reason = (x?: VisualAction) =>
+      x?.kind === 'TOAST' ? /喝 \d+（(.+)）$/.exec(x.text)?.[1] : undefined;
+    if (before?.kind === 'DRINK' && reason(a)) return [];
+    const note = a.kind === 'DRINK' ? reason(after) : undefined;
+    return [note ? { ...a, note } : a];
+  });
+}
 
 /** 一個演出分成幾步、每步多久 */
 export function stepsOf(e: Effect): number[] {

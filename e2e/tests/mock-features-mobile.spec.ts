@@ -62,6 +62,14 @@ test('黑市：折扣劃掉原價、買後剩幾晶石、買不起的變灰並�
   await expect(panel.getByRole('button', { name: /按住購買/ })).toContainText('-3 晶石');
   await panel.getByRole('button', { name: second.label }).click();
   await expect(panel).not.toContainText('需再棄');
+  // 看了不想買：回到貨架挑別的，還在黑市裡，沒有送出「不買」
+  await expect(panel.getByRole('button', { name: none.label, exact: true })).toHaveCount(0);
+  await panel.getByRole('button', { name: '不買這個，返回黑市' }).click();
+  await expect(panel.getByRole('button', { name: /按住購買/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: first.label })).toBeEnabled();
+  expect((await sent(page)) ?? []).toEqual([]);
+  await panel.getByRole('button', { name: none.label, exact: true }).click();
+  await expect.poll(async () => (await sent(page))?.length).toBe(1);
 });
 
 test('等待時提示下一位是你；對決顯示輸贏結果', async ({ page }) => {

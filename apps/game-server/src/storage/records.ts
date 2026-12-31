@@ -184,6 +184,19 @@ export class RecordsDb {
     };
   }
 
+  /** 大螢幕的「戰績與玩家」：最近出現的在前。不帶 profileId——拿到它就能冒用那個人的戰績 */
+  board(): { nickname: string; games: number; wins: number; lastSeenAt: number }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT f.nickname AS nickname, COUNT(p.game_id) AS games, COALESCE(SUM(p.won), 0) AS wins,
+                f.last_seen_at AS lastSeenAt
+         FROM player_profiles f LEFT JOIN game_result_players p ON p.profile_id = f.profile_id
+         GROUP BY f.profile_id ORDER BY f.last_seen_at DESC`,
+      )
+      .all() as { nickname: string; games: number; wins: number; lastSeenAt: number }[];
+    return rows.map((r) => ({ ...r }));
+  }
+
   /** 玩家刪除自己的玩家資料與戰績（C2S_DELETE_MY_RECORDS） */
   deleteProfile(profileId: string): boolean {
     this.db.exec('BEGIN');

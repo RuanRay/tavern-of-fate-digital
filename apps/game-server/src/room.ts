@@ -72,6 +72,8 @@ export class Room {
   houseRules: HouseRulesConfig = DEFAULT_HOUSE_RULES;
   /** 大廳自選的角色（playerId → 角色），只在 roleMode 為 PICK 時有內容（§14） */
   readonly pickedRoles = new Map<string, RoleId>();
+  /** 大廳中表示不喝酒的玩家（playerId），只給房主看 */
+  readonly noAlcohol = new Set<string>();
   /** 大廳投影目前的版本；遊戲中的版本在 game.stateVersion */
   viewVersion = 0;
   /** 伺服器公告（換機、暫代房主、撤銷、伺服器擲骰裁決），公開顯示 */
@@ -137,6 +139,7 @@ export class Room {
     this.seats.splice(this.seats.indexOf(seat), 1);
     this.takeovers.delete(seat.seatIndex);
     this.pickedRoles.delete(seat.playerId);
+    this.noAlcohol.delete(seat.playerId);
   }
 
   /** 清掉符合條件的座位；房主被清掉時由剩下的第一位接任 */

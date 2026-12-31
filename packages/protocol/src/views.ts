@@ -90,6 +90,8 @@ export interface DuelPublicState {
   tieCount: number;
   adjudicatorId: string | null;
   winnerId: string | null;
+  /** 輸贏的結果說明；只算公開看得到的加減，不透露手上的反應道具。由伺服器填 */
+  stakes?: string;
 }
 
 export interface LogEntry {
@@ -153,6 +155,8 @@ export interface PublicGameView {
   actionCount: number;
   /** 目前是第幾輪（從 1 起）；由伺服器填 */
   round?: number;
+  /** 下一個行動的玩家（跳過這次要暫停的人）；最後一輪沒有下一位時省略。由伺服器填 */
+  nextPlayerId?: string;
   /** 正在詢問跟注時才有；由伺服器填 */
   casino?: CasinoPublic;
   isFinalRound: boolean;
@@ -219,7 +223,17 @@ export interface PublicView {
     seats: LobbySeat[];
     canStart: boolean;
     startBlockReason: string | null;
-    resumable: { saveId: string; savedAt: number; nicknames: string[] }[];
+    /** round、playedMs（扣掉暫停）、moon：舊存檔沒有記錄時省略 */
+    resumable: {
+      saveId: string;
+      savedAt: number;
+      nicknames: string[];
+      round?: number;
+      playedMs?: number;
+      moon?: { position: number; max: number };
+    }[];
+    /** 以目前人數開局時的月相上限與起始晶石（末位較多；角色加減另計） */
+    setup?: { moonMax: number; crystals: number; lastSeatCrystals: number };
   } | null;
   game: PublicGameView | null;
   log: LogEntry[];
@@ -283,6 +297,8 @@ export interface PrivateView {
     }[];
     /** 玩家的暫停請求（§13.8），最新在後；房主暫停或繼續後清空。沒有時省略 */
     pauseRequests?: { playerId: string; nickname: string; at: number }[];
+    /** 大廳中表示不喝酒的玩家暱稱（C2S_NO_ALCOHOL）；只在含酒精的模式帶出，沒有時省略 */
+    noAlcohol?: string[];
   } | null;
   /** 非房主的對決裁決者（房主是當事人時） */
   duelVerdict: DuelVerdictRequest | null;

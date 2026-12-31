@@ -36,6 +36,10 @@ export const C2S_PAYLOADS = {
   }),
   C2S_RECLAIM_SEAT: z.object({ seatIndex: z.number().int().min(0).max(5), seatPin: pin4 }),
   C2S_PICK_ROLE: z.object({ roleId: RoleIdSchema.nullable() }),
+  /** 開局前改自己的暱稱 */
+  C2S_RENAME: z.object({ nickname }),
+  /** 開局前私下告訴房主自己不喝酒（只有房主看得到） */
+  C2S_NO_ALCOHOL: z.object({}),
   C2S_HOST_UPDATE_LOBBY: z.object({
     houseRules: HouseRulesConfigSchema.optional(),
     kickPlayerId: z.string().max(40).optional(),
@@ -74,6 +78,8 @@ export const C2S_PAYLOADS = {
   }),
   C2S_GET_MY_RECORDS: z.object({}),
   C2S_DELETE_MY_RECORDS: z.object({}),
+  /** 大螢幕首頁的「戰績與玩家」，以 S2C_RECORD_BOARD 回覆 */
+  C2S_LIST_RECORDS: z.object({}),
   C2S_CREATE_PROFILE_TRANSFER: z.object({}),
   C2S_LIST_PROFILES: z.object({}),
   C2S_LINK_PROFILE: z.union([
@@ -179,8 +185,12 @@ export interface SaveSummary {
   finished: boolean;
   /** 進行中的那一局：不能刪除（§13.7） */
   active: boolean;
-  /** 目前回合數；讀不到存檔資訊時為 0 */
+  /** 存到第幾輪；讀不到存檔資訊時為 0 */
   round: number;
+  /** 本局時間（扣掉暫停） */
+  playedMs?: number;
+  /** 月相；舊存檔沒有 */
+  moon?: { position: number; max: number };
 }
 
 export type PrivateEvent =
@@ -236,6 +246,10 @@ export interface ServerToClientEvents {
     status: 'WAITING_HOST' | 'WAITING_TURN_END' | 'REJECTED' | 'EXPIRED' | 'JOINED';
   }) => void;
   S2C_MY_RECORDS: (payload: PlayerRecordSummary) => void;
+  /** 只有公開可看的累計；不含 profileId（等同戰績憑證）、PIN 與喝酒杯數 */
+  S2C_RECORD_BOARD: (payload: {
+    players: { nickname: string; games: number; wins: number; lastSeenAt: number }[];
+  }) => void;
   S2C_PROFILE_TRANSFER_CODE: (payload: { code: string; expiresAt: number }) => void;
   S2C_PROFILE_LIST: (payload: {
     profiles: { profileId: string; nickname: string; lastSeenAt: number }[];
